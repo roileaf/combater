@@ -40,11 +40,13 @@ function provokes(event, ctx, { moveOnly = false } = {}) {
 function acNote(event, bonus) {
   if (event.total === null || event.dc === null) return true;
   const margin = event.total - event.dc;
+  // The bonus goes onto the AC the attack was rolled against (see amend.js).
+  const amend = { side: "dc", bonus, type: "circumstance" };
   if (event.outcome === "criticalSuccess" && margin >= 10 && margin - bonus < 10) {
-    return { note: t("Reactions.NoteCritToHit", "+{bonus} AC turns this critical hit into a hit.", { bonus }) };
+    return { note: t("Reactions.NoteCritToHit", "+{bonus} AC turns this critical hit into a hit.", { bonus }), amend };
   }
   if (event.outcome === "success" && margin >= 0 && margin - bonus < 0) {
-    return { note: t("Reactions.NoteHitToMiss", "+{bonus} AC turns this hit into a miss.", { bonus }) };
+    return { note: t("Reactions.NoteHitToMiss", "+{bonus} AC turns this hit into a miss.", { bonus }), amend };
   }
   return { note: t("Reactions.NoteStillHits", "+{bonus} AC would not change this result.", { bonus }), wasted: true };
 }
@@ -83,7 +85,9 @@ function focusLeft(actor) {
 function ampedGuidance(event, ctx) {
   if (!GUIDANCE_CHECKS.has(event.kind) || !ctx.sourceIsAlly || !FAILED.has(event.outcome)) return false;
   if (!(ctx.distanceFeet <= PSI_GUIDANCE_RANGE) || focusLeft(ctx.reactor.actor) < 1) return false;
-  const bonus = Math.ceil(actorLevel(ctx.reactor.actor) / 2) >= 6 ? 2 : 1;
+  // A status bonus the roll already had does not stack with guidance's: only the difference counts.
+  const bonus = (Math.ceil(actorLevel(ctx.reactor.actor) / 2) >= 6 ? 2 : 1) - Math.max(0, Number(event.statusBonus) || 0);
+  if (!(bonus > 0)) return false;
   if (event.total === null || event.dc === null) {
     return { note: t("Reactions.NoteGuidanceUnknown", "Only if +{bonus} would change the result.", { bonus }) };
   }
@@ -93,6 +97,7 @@ function ampedGuidance(event, ctx) {
     note: event.outcome === "criticalFailure"
       ? t("Reactions.NoteGuidanceCritFail", "+{bonus} turns this critical failure into a failure.", { bonus })
       : t("Reactions.NoteGuidanceFail", "+{bonus} turns this failure into a success.", { bonus }),
+    amend: { side: "roll", bonus, type: "status" },
   };
 }
 
@@ -148,9 +153,17 @@ export const REACTION_RULES = Object.freeze({
       return { note: t("Reactions.NoteShieldBlock", "Hardness {hardness} against {amount} damage (before resistances).", { hardness, amount: event.amount }) };
     },
   },
+  // Raising the shield as the blow lands: offered when its AC bonus changes the result (or the
+  // numbers are not on the card to tell).
   "reactive-shield": {
-    match: (event, ctx) => hitsReactor(event, ctx) && !event.ranged && Boolean(shieldOf(ctx.reactor.actor)?.itemId)
-      && !shieldRaised(ctx.reactor.actor),
+    raiseShield: true,
+    match(event, ctx) {
+      const shield = shieldOf(ctx.reactor.actor);
+      if (!hitsReactor(event, ctx) || event.ranged || !shield?.itemId || shieldRaised(ctx.reactor.actor)) return false;
+      const bonus = Number(shield.ac);
+      const note = acNote(event, Number.isFinite(bonus) && bonus > 0 ? bonus : 2);
+      return note?.wasted ? false : note;
+    },
   },
   "nimble-dodge": { match: (event, ctx) => (hitsReactor(event, ctx) ? acNote(event, 2) : false) },
   ferocity: {

@@ -99,6 +99,15 @@ function damageTypes(message) {
   return [...types];
 }
 
+// The largest status bonus already on a roll: another status bonus only adds the difference.
+function statusBonus(flags) {
+  let best = 0;
+  for (const modifier of list(flags?.modifiers)) {
+    if (modifier?.type === "status" && modifier.enabled !== false && modifier.ignored !== true) best = Math.max(best, numeric(modifier.modifier) ?? 0);
+  }
+  return best;
+}
+
 function actionSlug(options) {
   for (const option of options) {
     const match = /^(?:origin:)?action:([a-z0-9-]+)$/.exec(option);
@@ -157,6 +166,7 @@ export function messageTriggerEvent(message, combat) {
     outcome: context?.outcome ?? null,
     total: isDamage ? null : total,
     dc: numeric(context?.dc?.value),
+    statusBonus: statusBonus(flags),
     traits,
     options,
     ranged: options.some((option) => option === "item:ranged" || option === "ranged"),

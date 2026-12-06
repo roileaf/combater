@@ -163,6 +163,7 @@ export function promptSpecs(event, matches, deps = {}) {
               name: option.name,
               confidence: option.confidence,
               note: redacted ? "" : option.note ?? "",
+              amend: option.amend ?? null,
               triggerText: option.triggerText ?? "",
               strikes: option.strikes ?? [],
               strikeTargetTokenId: option.strikeTargetTokenId ?? null,

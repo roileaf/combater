@@ -13,7 +13,10 @@ import { requestReactionPromptResolve } from "../socket.js";
 import { isDnd5e } from "../system.js";
 import { useDnd5eReaction } from "../systems/dnd5e/reaction-prompts.js";
 import { ownsTurn, reactionUsed, sendTurnControlRequest, sundryCountsReactionUse, turnIdentity } from "../state/turn-controls.js";
+import { amendUpdate } from "./amend.js";
 import { ROW_STATE, liveRowState, promptFlag, refreshVisibleReactionCards } from "./card.js";
+import { ruleFor } from "./rules.js";
+import { isPf2eFamily, systemId } from "../system.js";
 
 // Rows being used right now on this client, so a double-click rolls once.
 const busy = new Set();
@@ -51,11 +54,46 @@ export async function handleReactionPromptResolve(payload = {}) {
   const rows = resolvedRows(flag, payload);
   if (rows.every((row, index) => row === flag.rows[index])) return false;
   await message.update({ [`flags.${MODULE_ID}.reactionPrompt.rows`]: rows });
+  if (payload.state === ROW_STATE.USED) {
+    try {
+      await amendTriggeringRoll(flag, payload);
+    } catch (error) {
+      console.warn(`${MODULE_ID} | reaction amend`, error);
+    }
+  }
   return true;
 }
 
-async function resolveRow(message, combatantId, state, usedName = "") {
-  const payload = { messageId: message.id, combatantId, state, usedName };
+// The word PF2e uses for a degree of success on a card: "Hit" for an attack, "Success" otherwise.
+function degreeLabel(attack) {
+  return (outcome) => {
+    const key = `PF2E.Check.Result.Degree.${attack ? "Attack" : "Check"}.${outcome}`;
+    const text = globalThis.game?.i18n?.localize?.(key);
+    return text && text !== key ? text : outcome;
+  };
+}
+
+// GM side: the reaction that was used adds its bonus to the roll that triggered it (see amend.js).
+async function amendTriggeringRoll(flag, payload) {
+  if (!isPf2eFamily()) return false;
+  const row = flag.rows?.find((entry) => entry.combatantId === payload.combatantId);
+  const option = row?.options?.find((entry) => entry.reactionId === payload.reactionId) ?? null;
+  const trigger = option?.amend ? globalThis.game?.messages?.get?.(flag.eventId) : null;
+  if (!trigger) return false;
+  const system = systemId();
+  const result = amendUpdate(trigger, option.amend, {
+    key: `${flag.eventId}:${payload.combatantId}:${payload.reactionId}`,
+    label: option.name,
+    systemId: system,
+    degreeLabel: degreeLabel(trigger.flags?.[system]?.context?.type === "attack-roll"),
+  });
+  if (!result) return false;
+  await trigger.update(result.update);
+  return true;
+}
+
+async function resolveRow(message, combatantId, state, usedName = "", reactionId = null) {
+  const payload = { messageId: message.id, combatantId, state, usedName, reactionId };
   if (isActiveGM()) return handleReactionPromptResolve.call({ socketdata: { userId: globalThis.game.user.id } }, payload);
   return requestReactionPromptResolve(payload);
 }
@@ -106,6 +144,16 @@ async function spendReaction(combat, combatant, { strike }) {
     ...turnIdentity(combat), action: "reaction", reactionId: combatant.id, used: true,
     sundryCounted: sundryCountsReactionUse({ strike }),
   });
+}
+
+// Reactive Shield is a Raise a Shield: put the shield up the way the system's own action does.
+async function raiseShield(actor) {
+  if (!isPf2eFamily() || actor?.heldShield?.isRaised === true || actor?.attributes?.shield?.raised === true) return;
+  try {
+    await globalThis.game?.pf2e?.actions?.raiseAShield?.({ actors: [actor] });
+  } catch (error) {
+    console.warn(`${MODULE_ID} | raise a shield`, error);
+  }
 }
 
 // executeOpenItem falls back to opening the sheet or a guidance note when the reaction could not
@@ -161,7 +209,8 @@ export async function useReactionFromCard({ message, combatantId, reactionId, st
     // Before the fight begins (a reaction to rolling initiative) there is no turn to spend it in,
     // and every creature regains its reaction when its first turn starts.
     if (combat?.started) await spendReaction(combat, combatant, { strike });
-    await resolveRow(message, combatantId, ROW_STATE.USED, option.name);
+    if (ruleFor(option.slug, option.name)?.raiseShield) await raiseShield(actor);
+    await resolveRow(message, combatantId, ROW_STATE.USED, option.name, option.reactionId);
     return true;
   } finally {
     busy.delete(key);

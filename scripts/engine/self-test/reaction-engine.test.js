@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { EVENT_KIND, actionKey, conditionTriggerEvent, initiativeTriggerEvent, liveStamp, messageTriggerEvent, moveTriggerEvent, turnStamp, turnTriggerEvent } from "../../reactions/events.js";
 import { feetBetween, pathPassesWithin } from "../../reactions/geometry.js";
 import { matchReactions } from "../../reactions/matcher.js";
+import { amendUpdate, amendedCheck, amendedFlavor, amendedRollData, checkDegree } from "../../reactions/amend.js";
 import { championAuraFeet, ruleFor } from "../../reactions/rules.js";
 import { PERCEIVE, eventSentence, promptSpecs } from "../../reactions/prompt.js";
 import { cardHtml, rowState } from "../../reactions/card.js";
@@ -246,6 +247,24 @@ const combatant = (id, actorDoc, tokenDoc) => ({ id, actorId: actorDoc.id, token
   assert.equal(matchReactions(damageOn("shd"), shieldFight, deps()).length, 0, "shield not raised");
   shieldActor.attributes.shield.raised = true;
   assert.equal(matchReactions(damageOn("rog"), shieldFight, deps()).length, 0, "someone else is damaged");
+
+  // Reactive Shield: an enemy's melee hit, shield in hand and not raised, and only when the shield's
+  // AC changes the result. The card carries what using it does to that roll.
+  const reactiveActor = actor("rsa", "party", [reactionItem("rsf", "Reactive Shield")], { attributes: { shield: { raised: false, hardness: 5, itemId: "sh", ac: 2 } } });
+  const reactiveFight = { ...fight, combatants: [...fight.combatants, combatant("crs", reactiveActor, doc("rst", 100, 100))] };
+  const hitOn = (total, outcome = "success", options = ["item:melee"]) => messageTriggerEvent(message({
+    type: "attack-roll", outcome, dc: { value: 20 }, target: { token: "Scene.s.Token.rst", actor: "Actor.rsa" }, options,
+  }, { rolls: [{ total }] }), reactiveFight);
+  const shieldUpFor = (event) => matchReactions(event, reactiveFight, deps()).filter((match) => match.slug === "reactive-shield");
+  assert.deepEqual(shieldUpFor(hitOn(21)).map((match) => [match.note, match.amend]), [["+2 AC turns this hit into a miss.", { side: "dc", bonus: 2, type: "circumstance" }]]);
+  assert.equal(shieldUpFor(hitOn(31, "criticalSuccess"))[0].note, "+2 AC turns this critical hit into a hit.");
+  assert.equal(shieldUpFor(hitOn(25)).length, 0, "the shield would not change this hit");
+  assert.equal(shieldUpFor(hitOn(21, "success", ["item:ranged"])).length, 0, "a ranged Strike");
+  assert.equal(shieldUpFor(hitOn(15, "failure")).length, 0, "a miss");
+  reactiveActor.attributes.shield.raised = true;
+  assert.equal(shieldUpFor(hitOn(21)).length, 0, "the shield is already raised");
+  reactiveActor.attributes.shield.raised = false;
+  assert.equal(ruleFor("reactive-shield").raiseShield, true);
 
   // Champion reactions: an enemy damages an ally (or the champion), everyone inside the aura.
   const championActor = actor("p", "party", [
@@ -936,6 +955,82 @@ const combatant = (id, actorDoc, tokenDoc) => ({ id, actorId: actorDoc.id, token
   assert.match(reactionListBlock({ combatant: fighter, reactions: [] }), /no reactions/);
   assert.match(reactionListBlock({ combatant: fighter, reactions, used: true }), /already used/);
   assert.match(reactionListBlock({ combatant: fighter, reactions, block: { slug: "stunned", name: "Stunned" } }), /Stunned/);
+}
+
+// --- amending the triggering roll -----------------------------------------------------------------
+{
+  assert.equal(checkDegree({ total: 16, dc: 16 }), "success");
+  assert.equal(checkDegree({ total: 15, dc: 16 }), "failure");
+  assert.equal(checkDegree({ total: 26, dc: 16 }), "criticalSuccess");
+  assert.equal(checkDegree({ total: 6, dc: 16 }), "criticalFailure");
+  assert.equal(checkDegree({ total: 15, dc: 16, natural: 20 }), "success", "a natural 20 is one step better");
+  assert.equal(checkDegree({ total: 16, dc: 16, natural: 1 }), "failure");
+  assert.equal(checkDegree({ total: null, dc: 16 }), null);
+
+  // Guidance on the roll, a shield on the AC.
+  assert.deepEqual(amendedCheck({ total: 15, dc: 16, outcome: "failure" }, { side: "roll", bonus: 1 }),
+    { total: 16, dc: 16, from: "failure", outcome: "success", unadjusted: "success", changed: true });
+  assert.equal(amendedCheck({ total: 6, dc: 16, outcome: "criticalFailure" }, { side: "roll", bonus: 1 }).outcome, "failure");
+  assert.deepEqual(amendedCheck({ total: 17, dc: 17, outcome: "success" }, { side: "dc", bonus: 2 }),
+    { total: 17, dc: 19, from: "success", outcome: "failure", unadjusted: "failure", changed: true });
+  assert.equal(amendedCheck({ total: 29, dc: 19, outcome: "criticalSuccess" }, { side: "dc", bonus: 2 }).outcome, "success");
+  assert.equal(amendedCheck({ total: 12, dc: 16, outcome: "failure" }, { side: "roll", bonus: 1 }).changed, false, "still a failure");
+  // A degree PF2e had already improved stays improved: the result moves by the same number of steps.
+  assert.equal(amendedCheck({ total: 15, dc: 16, outcome: "success" }, { side: "roll", bonus: 1 }).outcome, "criticalSuccess");
+  assert.equal(amendedCheck({ total: null, dc: 16 }, { side: "roll", bonus: 1 }), null);
+  assert.equal(amendedCheck({ total: 15, dc: 16 }, { side: "roll", bonus: 0 }), null);
+
+  // The card, as PF2e writes it.
+  const flavor = '<h4 class="action"><strong>Melee Strike: Dogslicer</strong></h4><div class="target-dc-result">\n'
+    + '    <div class="target-dc"><span data-whose="opposer">Target: RT Guard</span> <span data-visibility="gm" data-whose="opposer">(AC 17)</span></div>\n'
+    + '    <div class="result degree-of-success">Result: <span class="success">Hit</span> <span data-visibility="gm" data-whose="opposer">by +0</span></div>\n'
+    + '</div><hr><div class="tags modifiers"><span class="tag tag_transparent" data-slug="base">Modifier +7</span></div>';
+  const labels = (outcome) => ({ success: "Hit", failure: "Miss", criticalSuccess: "Critical Hit", criticalFailure: "Critical Miss" })[outcome];
+  const shielded = amendedFlavor(flavor, { check: { total: 17, dc: 19, outcome: "failure" }, was: { total: 17, dc: 17 }, degreeLabel: labels, tag: "Reactive Shield +2 AC" });
+  assert.match(shielded, /\(AC 19\)/);
+  assert.match(shielded, /<span class="failure">Miss<\/span>/);
+  assert.match(shielded, /by -2<\/span>/);
+  assert.match(shielded, /Modifier \+7<\/span><span class="tag tag_transparent combater-amended"[^>]*>Reactive Shield \+2 AC<\/span><\/div>$/);
+  assert.doesNotMatch(shielded, /AC 17|>Hit</);
+  const guided = amendedFlavor(flavor, { check: { total: 18, dc: 17, outcome: "success" }, was: { total: 17, dc: 17 }, degreeLabel: labels, tag: "Guidance +1" });
+  assert.match(guided, /\(AC 17\)/, "the AC is untouched");
+  assert.match(guided, /by \+1<\/span>/);
+  assert.match(amendedFlavor("", { check: { total: 1, dc: 1, outcome: "success" }, was: { total: 0, dc: 1 }, tag: "Guidance +1" }), /combater-amended/, "a card with no modifier row gets one");
+
+  // The roll: the modifier, the formula, the total and the stored degree all move.
+  const rollData = { class: "CheckRoll", formula: "1d20 + 9", total: 15, options: { totalModifier: 9, degreeOfSuccess: 1 },
+    terms: [{ class: "Die", number: 1, faces: 20, results: [{ result: 6, active: true }] }, { class: "OperatorTerm", operator: "+" }, { class: "NumericTerm", number: 9 }] };
+  const bumped = amendedRollData(rollData, { bonus: 1, outcome: "success" });
+  assert.deepEqual([bumped.formula, bumped.total, bumped.options.totalModifier, bumped.options.degreeOfSuccess, bumped.terms.at(-1).number], ["1d20 + 10", 16, 10, 2, 10]);
+  assert.equal(rollData.total, 15, "the original is not touched");
+  const penalised = amendedRollData({ ...rollData, formula: "1d20 - 1", terms: [rollData.terms[0], { class: "OperatorTerm", operator: "-" }, { class: "NumericTerm", number: 1 }] }, { bonus: 2 });
+  assert.deepEqual([penalised.formula, penalised.terms.at(-2).operator, penalised.terms.at(-1).number], ["1d20 + 1", "+", 1]);
+  const bare = amendedRollData({ formula: "1d20", total: 6, terms: [rollData.terms[0]] }, { bonus: 1 });
+  assert.deepEqual([bare.formula, bare.total, bare.terms.length], ["1d20 + 1", 7, 3]);
+
+  // The whole update, and never twice for the same use.
+  const rolled = { ...rollData, dice: [{ faces: 20, results: [{ result: 6, active: true }] }], toJSON: () => rollData };
+  const card = { flavor, rolls: [rolled], flags: { pf2e: { context: { type: "attack-roll", outcome: "failure", dc: { value: 16, slug: "armor" } }, modifiers: [{ label: "Expert", modifier: 9, type: "proficiency" }] } } };
+  const guidance = amendUpdate(card, { side: "roll", bonus: 1, type: "status" }, { key: "k1", label: "Guidance (Amped)", degreeLabel: labels });
+  assert.equal(guidance.update["flags.pf2e.context.outcome"], "success");
+  assert.equal(JSON.parse(guidance.update.rolls[0]).total, 16);
+  assert.deepEqual(guidance.update["flags.pf2e.modifiers"].map((entry) => [entry.label, entry.modifier, entry.type]), [["Expert", 9, "proficiency"], ["Guidance (Amped)", 1, "status"]]);
+  assert.deepEqual(guidance.update["flags.pf2e-combater.amended"], [{ key: "k1", label: "Guidance (Amped)", bonus: 1, side: "roll", from: "failure", to: "success" }]);
+  assert.match(guidance.update.flavor, /Guidance \(Amped\) \+1</);
+  const again = { ...card, flags: { ...card.flags, "pf2e-combater": { amended: guidance.update["flags.pf2e-combater.amended"] } } };
+  assert.equal(amendUpdate(again, { side: "roll", bonus: 1 }, { key: "k1", label: "Guidance (Amped)" }), null, "the same use amends once");
+  const shieldUp = amendUpdate({ ...card, flags: { pf2e: { context: { type: "attack-roll", outcome: "success", dc: { value: 15, slug: "armor" } } } } }, { side: "dc", bonus: 2 }, { key: "k2", label: "Reactive Shield", degreeLabel: labels });
+  assert.equal(shieldUp.update["flags.pf2e.context.dc.value"], 17);
+  assert.equal(shieldUp.update["flags.pf2e.context.outcome"], "failure");
+  assert.equal(shieldUp.update.rolls, undefined, "raising the AC leaves the roll alone");
+  assert.match(shieldUp.update.flavor, /Reactive Shield \+2 AC</);
+  assert.equal(amendUpdate({ flags: {}, rolls: [] }, { side: "roll", bonus: 1 }), null);
+
+  // A status bonus already on the roll does not stack with guidance's.
+  const blessed = messageTriggerEvent({ id: "sb", flags: { pf2e: { context: { type: "skill-check", outcome: "failure", dc: { value: 20 } },
+    modifiers: [{ type: "status", modifier: 1, enabled: true }, { type: "status", modifier: 3, enabled: false }, { type: "circumstance", modifier: 2, enabled: true }] } },
+    speaker: { token: "rog", actor: "r" }, whisper: [], rolls: [{ total: 19 }] }, { id: "c", started: true, round: 1, turn: 0 });
+  assert.equal(blessed.statusBonus, 1);
 }
 
 console.log("Reaction engine tests passed.");

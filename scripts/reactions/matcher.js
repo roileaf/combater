@@ -175,6 +175,8 @@ export function matchReactions(event, combat, deps = {}) {
         name: reaction.name,
         confidence,
         note: typeof result === "object" && result.note ? result.note : "",
+        // What using it does to the triggering roll, when that is a number on the card.
+        amend: typeof result === "object" && result.amend ? result.amend : null,
         triggerText: confidence === "possible" ? reaction.trigger : "",
         strikes,
         strikeTargetTokenId: rule?.strike ? strikeTarget?.id ?? null : null,
