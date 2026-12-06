@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.0]
+
+### Added
+
+- **A reaction's bonus is applied to the roll that triggered it** (PF2e and Starfinder 2e). Using amped guidance from its prompt adds the status bonus to the ally's attack, save, Perception or skill roll: the bonus is listed, the total goes up and the result changes (Failure to Success, Critical Failure to Failure). Using Reactive Shield, Nimble Dodge or Guardian's Deflection raises the AC on the attack's chat card and turns the hit into a miss. The roll's card shows what changed it.
+- **Reactive Shield raises the shield** when used from its prompt.
+
+### Changed
+
+- **Reactive Shield is only offered when it matters**: a melee Strike hits, the shield is not raised, and the shield's AC bonus would change the result.
+- **Amped guidance accounts for a status bonus already on the roll**, so it is not offered when the ally's existing bonus would make it do nothing.
+
 ## [3.1.2]
 
 ### Fixed
