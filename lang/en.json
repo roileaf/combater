@@ -2335,8 +2335,15 @@
     },
     "Sf2e": {
       "Feature": {
-        "VitalityRecharge": "Vitality network recharge"
+        "VitalityRecharge": "Vitality network recharge",
+        "ForceField": "Force Field"
       },
+      "ForceField": {
+        "Absorbed": "The Force Field absorbed {amount} damage.",
+        "Broke": "Breaking in the process.",
+        "PassedThrough": "{amount} damage passed through the Force Field due to its damage type."
+      },
+      "ForceFieldCrit": "Your Force Field might negate the crit! Flat check: @Check[flat|dc:{dc}]",
       "Vitality": {
         "Title": "Vitality Network Healing",
         "Healing": "Healing",

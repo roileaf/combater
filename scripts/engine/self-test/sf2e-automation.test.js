@@ -5,6 +5,9 @@ import { readSf2eAutomationActions } from "../../readers/sf2e-automation-reader.
 import { builderAtomicActionsForStep } from "../action/builder/atomize.js";
 import { isPassiveWriter } from "../../systems/sf2e/automation/writer.js";
 import { registerSf2eAutomation } from "../../systems/sf2e/automation/index.js";
+import {
+  CRIT_DC, FORCE_FIELD_SLUG, regenBadge, registerForceField, soakDamage, SOAK_TYPES, TIERS, tierFromBadge,
+} from "../../systems/sf2e/automation/force-field.js";
 
 const savedGame = globalThis.game;
 const savedHooks = globalThis.Hooks;
@@ -141,6 +144,92 @@ try {
     console.error = savedError;
     console.warn = savedWarn;
     globalThis.CONFIG = savedConfig;
+  }
+
+  // Force Field: soak only the listed damage types, in order, until the badge is spent.
+  assert.deepEqual(soakDamage([{ type: "fire", total: 8 }, { type: "mental", total: 5 }], 6), {
+    instances: [{ type: "fire", total: 2 }, { type: "mental", total: 5 }],
+    absorbed: 6,
+    passedThrough: 5,
+    broke: true,
+  });
+  assert.deepEqual(soakDamage([{ type: "mental", total: 4 }, { type: "poison", total: 3 }], 10), {
+    instances: [{ type: "mental", total: 4 }, { type: "poison", total: 3 }],
+    absorbed: 0,
+    passedThrough: 7,
+    broke: false,
+  });
+  const partial = soakDamage([{ type: "slashing", total: 3 }], 14);
+  assert.deepEqual(partial.instances, [{ type: "slashing", total: 0 }]);
+  assert.equal(partial.absorbed, 3);
+  assert.equal(partial.broke, false);
+  assert.equal(FORCE_FIELD_SLUG, "effect-force-field");
+  assert.equal(SOAK_TYPES.has("plasma") && SOAK_TYPES.has("vitality") && !SOAK_TYPES.has("mental"), true);
+
+  // Tiers: exact badge, adoption of a part-spent badge, explicit max, out of range.
+  assert.deepEqual(tierFromBadge(14), { regen: 3, max: 14 });
+  assert.deepEqual(tierFromBadge(11), { regen: 3, max: 14 });
+  assert.deepEqual(tierFromBadge(9, 20), { regen: 4, max: 20 });
+  assert.equal(tierFromBadge(50), null);
+  assert.equal(regenBadge(12, TIERS[14]), 14);
+  assert.equal(regenBadge(2, TIERS[6]), 4);
+  assert.equal(CRIT_DC[3] === 20 && CRIT_DC[8] === 15, true);
+
+  // applyDamage wrap: the original sees the soaked total, and every total is restored afterwards.
+  const savedCfg = globalThis.CONFIG;
+  try {
+    let seen = null;
+    class FakeActor {
+      async applyDamage(args) { seen = args.damage.total; return this; }
+    }
+    hooks.length = 0;
+    SKIPPED_FEATURES.length = 0;
+    const gm = { id: "gm", isSelf: true };
+    globalThis.game = { system: { id: "sf2e" }, settings: settingsOn(true), modules: new Map(), users: Object.assign([gm], { activeGM: gm }), user: gm };
+    globalThis.CONFIG = { PF2E: { Actor: { documentClasses: { character: FakeActor } } } };
+    registerForceField(null);
+    const badgeUpdates = [];
+    const field = { type: "effect", slug: "effect-force-field", flags: {}, system: { badge: { value: 6, max: null } }, update: async (data) => { badgeUpdates.push(data); } };
+    const target = Object.assign(new FakeActor(), { uuid: "Actor.t", items: [field] });
+    const fire = { type: "fire", _total: 8 };
+    const damage = { instances: [fire], _total: 8, get total() { return this._total; } };
+    await target.applyDamage({ damage });
+    assert.equal(seen, 2, "the original sees the soaked total");
+    assert.equal(fire._total, 8, "instance total restored");
+    assert.equal(damage._total, 8, "damage total restored");
+    assert.deepEqual(badgeUpdates, [{ "system.badge.value": 0 }]);
+
+    // libWrapper, when present, registers a WRAPPER per actor type.
+    const registered = [];
+    hooks.length = 0;
+    globalThis.CONFIG = { PF2E: { Actor: { documentClasses: { character: class {}, npc: class {}, hazard: class {} } } } };
+    registerForceField({ register: (...args) => registered.push(args) });
+    assert.deepEqual(registered.map(([id, target, , type]) => [id, target, type]), ["character", "npc", "hazard"].map((type) => [
+      "pf2e-combater", `CONFIG.PF2E.Actor.documentClasses.${type}.prototype.applyDamage`, "WRAPPER",
+    ]));
+
+    // Start of turn: a field with no tier flag is adopted from its badge, then regenerates.
+    const flagWrites = [];
+    const regenField = { type: "effect", slug: "effect-force-field", flags: {}, system: { badge: { value: 9, max: null } }, update: async (data) => { badgeUpdates.push(data); } };
+    const regenActor = { flags: {}, items: [regenField], setFlag: async (...args) => { flagWrites.push(args); } };
+    badgeUpdates.length = 0;
+    for (const [name, fn] of hooks) if (name === "pf2e.startTurn") await fn({ actor: regenActor });
+    assert.deepEqual(flagWrites, [["pf2e-combater", "forceFieldTier", { regen: 3, max: 14 }]], "adopted tier 14");
+    assert.deepEqual(badgeUpdates, [{ "system.badge.value": 12 }]);
+
+    // Upstream active: Force Field stands down entirely.
+    hooks.length = 0;
+    SKIPPED_FEATURES.length = 0;
+    globalThis.game.modules = new Map([["sf2e-anachronism-automation", { active: true }]]);
+    const untouched = class { applyDamage() {} };
+    const originalApply = untouched.prototype.applyDamage;
+    globalThis.CONFIG = { PF2E: { Actor: { documentClasses: { character: untouched } } } };
+    registerForceField(null);
+    assert.equal(hooks.length, 0);
+    assert.equal(untouched.prototype.applyDamage, originalApply, "no wrap");
+    assert.deepEqual(SKIPPED_FEATURES, ["Sf2e.Feature.ForceField"]);
+  } finally {
+    globalThis.CONFIG = savedCfg;
   }
 } finally {
   globalThis.game = savedGame;
