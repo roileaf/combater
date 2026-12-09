@@ -493,11 +493,14 @@ try {
         actor.items = armors.map((a) => makeDoc({ type: "armor", uuid: `Item.${a.id}`, parent: actor, system: { equipped: { inSlot: a.worn }, subitems: [], traits: { value: [] }, level: { value: a.level } } }));
         actor.createEmbeddedDocuments = async (_type, list) => list.map((data) => {
           const effect = makeDoc({ ...data, slug: data.system.slug, parent: actor });
-          effect.delete = async () => {
+          // Like Foundry, the hook is fired but not awaited, so a hook-driven write would race the caller.
+          effect.delete = async (options = {}) => {
             actor.items = actor.items.filter((i) => i !== effect);
-            await fire("deleteItem", effect, {}, "me");
+            void fire("deleteItem", effect, options, "me");
           };
+          effect.updates = [];
           effect.update = async (patch) => {
+            effect.updates.push(patch);
             Object.assign(effect.system, patch.system ?? {});
             effect.name = patch.name ?? effect.name;
             effect.img = patch.img ?? effect.img;
@@ -508,17 +511,32 @@ try {
         return actor;
       };
       const effectsOf = (actor, slug) => actor.items.filter((i) => i.type === "effect" && i.slug === slug);
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
       const actor = makeActor([{ id: "w", worn: true, level: 2 }, { id: "s", worn: false, level: 3 }]);
-      await toggleEnvironmentalProtection({ actor });
+      assert.deepEqual(await toggleEnvironmentalProtection({ actor }), { on: true });
       assert.equal(actor.flags["pf2e-combater"].envProtectionOn, true);
       assert.equal(effectsOf(actor, "environmental-protection-on").length, 1);
       assert.equal(effectsOf(actor, "environmental-protection-off").length, 0);
       assert.equal(actor.items[0].flags["pf2e-combater"].envProtectionCharges, 1, "one of two charges spent");
       assert.equal(actor.items[1].flags["pf2e-combater"].envProtectionCharges, 3, "spare untouched");
-      await toggleEnvironmentalProtection({ actor });
+      // Turning off writes the state itself, before any (unawaited) hook could, and only once.
+      assert.deepEqual(await toggleEnvironmentalProtection({ actor }), { on: false });
       assert.equal(actor.flags["pf2e-combater"].envProtectionOn, false);
       assert.equal(effectsOf(actor, "environmental-protection-on").length, 0);
       assert.equal(effectsOf(actor, "environmental-protection-off").length, 1);
+      await settle();
+      assert.equal(effectsOf(actor, "environmental-protection-off").length, 1, "no duplicate OFF effect");
+      // A refused turn-on (exposed armor, no charge) is a failure and changes nothing.
+      const exposed = makeActor([{ id: "w", worn: true, level: 2 }]);
+      exposed.items[0].system.traits.value = ["exposed"];
+      assert.equal(await toggleEnvironmentalProtection({ actor: exposed }), null);
+      assert.notEqual(exposed.flags["pf2e-combater"]?.envProtectionOn, true);
+      assert.equal(effectsOf(exposed, "environmental-protection-on").length, 0);
+      const drained = makeActor([{ id: "w", worn: true, level: 2 }]);
+      await drained.items[0].setFlag("pf2e-combater", "envProtectionCharges", 0);
+      assert.equal(await toggleEnvironmentalProtection({ actor: drained }), null);
+      assert.notEqual(drained.flags["pf2e-combater"]?.envProtectionOn, true);
+      assert.equal(effectsOf(drained, "environmental-protection-on").length, 0);
       await resetEnvironmentalProtection({ actor });
       assert.equal(actor.items[0].flags["pf2e-combater"].envProtectionCharges, 2, "reset refills");
       // No worn armor: warn, change nothing.
@@ -537,6 +555,7 @@ try {
       assert.equal(adopted.flags["pf2e-combater"].envProtectionOn, true, "adopted");
       assert.equal(effectsOf(adopted, "environmental-protection-on")[0], legacyOn);
       assert.deepEqual(legacyOn.system.duration, { unit: "rounds", value: 5 }, "effect untouched");
+      assert.equal(legacyOn.updates.length, 0, "adopted effect is never updated");
       // Unequipping the worn armor ends protection.
       adopted.items[0].system.equipped.inSlot = false;
       await fire("updateItem", adopted.items[0], { system: { equipped: { inSlot: false } } }, {}, "me");
@@ -555,6 +574,7 @@ try {
       expiring.system.start = { value: 1000 };
       globalThis.game.time.worldTime = 1000 + 14400 * 6 + 12;
       await expiring.delete();
+      await settle();
       const renewed = effectsOf(renew, "environmental-protection-on")[0];
       assert.ok(renewed, "renewed");
       assert.equal(renew.items[0].flags["pf2e-combater"].envProtectionCharges, 1);
@@ -565,6 +585,7 @@ try {
       lastOn.system.expired = true;
       lastOn.system.start = { value: 0 };
       await lastOn.delete();
+      await settle();
       assert.equal(last.flags["pf2e-combater"].envProtectionOn, false, "out of charges");
       assert.equal(effectsOf(last, "environmental-protection-on").length, 0);
     } finally {

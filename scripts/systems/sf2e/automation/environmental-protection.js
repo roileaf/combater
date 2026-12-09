@@ -108,8 +108,12 @@ async function protectionState(actor) {
   return on;
 }
 
+// Deletions we make ourselves carry this option so the deleteItem hook leaves state to the caller;
+// Foundry doesn't await hooks, so a hook-driven write would race the caller's own.
+const OWN_DELETE = { pf2eCombaterEnvToggle: true };
+
 async function deleteAll(effects) {
-  for (const effect of effects) await effect.delete();
+  for (const effect of effects) await effect.delete(OWN_DELETE);
 }
 
 async function summarize(armor) {
@@ -127,7 +131,9 @@ async function syncDisplay(actor, deficit = 0) {
     return;
   }
   const worn = wornArmor(actor);
+  const adopting = flagOf(actor, "envProtectionOn") === undefined && onEffects.length > 0;
   let on = await protectionState(actor);
+  if (adopting) return; // an existing ON effect is adopted as it is
   let spent = false;
   if (on) {
     if (!worn) {
@@ -199,13 +205,10 @@ export async function toggleEnvironmentalProtection({ actor } = {}) {
       return null;
     }
     if (await protectionState(actor)) {
-      const effect = effectsOf(actor, ON_SLUG)[0];
-      if (effect) await effect.delete();
-      else await setProtectionState(actor, false);
-    } else {
-      await setProtectionState(actor, true);
+      await endProtection(actor);
+      return { on: false };
     }
-    return { on: flagOf(actor, "envProtectionOn") === true };
+    return await setProtectionState(actor, true) ? { on: true } : null;
   } catch (err) {
     console.error("pf2e-combater | Environmental Protection toggle failed", err);
     return null;
@@ -241,6 +244,7 @@ const guarded = (name, body) => async (item, ...rest) => {
   try {
     const userId = rest[rest.length - 1];
     if (globalThis.game?.system?.id !== "sf2e" || userId !== globalThis.game.user.id || !item?.parent?.items) return;
+    if (rest[0]?.pf2eCombaterEnvToggle === true) return;
     await body(item, ...rest);
   } catch (err) {
     console.error(`pf2e-combater | Environmental Protection ${name} hook failed`, err);
@@ -261,11 +265,10 @@ async function onEffectDeleted(effect) {
   await setProtectionState(actor, true, Math.min(0, Math.ceil(overdue / 6)));
 }
 
-// Protection can't outlive the worn armor: drop the ON effect (its deletion turns the state off).
+// Turn protection off by intent: drop the ON effect and write the state ourselves (one code path).
 async function endProtection(actor) {
-  const effects = effectsOf(actor, ON_SLUG);
-  if (effects.length) await deleteAll(effects);
-  else await setProtectionState(actor, false);
+  await deleteAll(effectsOf(actor, ON_SLUG));
+  await setProtectionState(actor, false);
 }
 
 export function registerEnvironmentalProtection() {
