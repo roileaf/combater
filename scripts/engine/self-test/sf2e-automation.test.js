@@ -163,6 +163,11 @@ try {
   assert.deepEqual(partial.instances, [{ type: "slashing", total: 0 }]);
   assert.equal(partial.absorbed, 3);
   assert.equal(partial.broke, false);
+  const negative = soakDamage([{ type: "fire", total: -2 }, { type: "fire", total: 5 }, { type: "mental", total: -1 }], 6);
+  assert.equal(negative.absorbed, 5, "a negative instance never lowers absorbed");
+  assert.equal(negative.passedThrough, 0);
+  assert.equal(negative.broke, false);
+  assert.equal(negative.instances.every((instance) => instance.total >= 0), true);
   assert.equal(FORCE_FIELD_SLUG, "effect-force-field");
   assert.equal(SOAK_TYPES.has("plasma") && SOAK_TYPES.has("vitality") && !SOAK_TYPES.has("mental"), true);
 
@@ -198,6 +203,18 @@ try {
     assert.equal(fire._total, 8, "instance total restored");
     assert.equal(damage._total, 8, "damage total restored");
     assert.deepEqual(badgeUpdates, [{ "system.badge.value": 0 }]);
+
+    // A negative raw instance total (e.g. 1d4-3) never refills the badge or lowers the total.
+    badgeUpdates.length = 0;
+    field.system.badge.value = 6;
+    const minus = { type: "fire", _total: -3 };
+    const plus = { type: "fire", _total: 4 };
+    const mixed = { instances: [minus, plus], _total: 4, get total() { return this._total; } };
+    await target.applyDamage({ damage: mixed });
+    assert.equal(seen, 0, "the negative part adds nothing");
+    assert.deepEqual(badgeUpdates, [{ "system.badge.value": 2 }], "badge only goes down");
+    assert.equal(minus._total, -3, "negative raw total restored");
+    assert.equal(mixed._total, 4);
 
     // libWrapper, when present, registers a WRAPPER per actor type.
     const registered = [];

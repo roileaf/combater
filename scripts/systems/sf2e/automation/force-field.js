@@ -39,12 +39,14 @@ export function soakDamage(instances, badge) {
   const pool = Math.max(Number(badge) || 0, 0);
   let absorbed = 0;
   let passedThrough = 0;
-  const soaked = instances.map(({ type, total }) => {
+  const soaked = instances.map(({ type, total: raw }) => {
+    // A negative part (e.g. 1d4-3) deals nothing; it must never refill the pool.
+    const total = Math.max(Number(raw) || 0, 0);
     if (!SOAK_TYPES.has(type)) {
       passedThrough += total;
       return { type, total };
     }
-    const taken = Math.min(total, pool - absorbed);
+    const taken = Math.max(0, Math.min(total, pool - absorbed));
     absorbed += taken;
     return { type, total: total - taken };
   });
@@ -110,7 +112,7 @@ async function soakingApplyDamage(wrapped, args) {
   const originalTotals = instances.map((instance) => instance._total);
   const originalTotal = damage._total;
   try {
-    const result = soakDamage(instances.map((instance) => ({ type: instance.type, total: Math.floor(instance._total) })), badge);
+    const result = soakDamage(instances.map((instance) => ({ type: instance.type, total: Math.max(Math.floor(instance._total) || 0, 0) })), badge);
     result.instances.forEach((soaked, index) => { instances[index]._total = soaked.total; });
     damage._total = result.instances.reduce((sum, soaked) => sum + soaked.total, 0);
     if (result.absorbed > 0 || result.passedThrough > 0) pendingNotes.set(this.uuid, noteFor(result));
