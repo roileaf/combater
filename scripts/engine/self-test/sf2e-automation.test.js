@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createSf2eApi } from "../../systems/sf2e/api.js";
 import { anachronismActive, SKIPPED_FEATURES } from "../../systems/sf2e/automation/coexistence.js";
 import { rechargeAmount, registerVitalityRecharge, transferCap, transferVitality, vitalityNetwork } from "../../systems/sf2e/automation/vitality-network.js";
 import { readSf2eAutomationActions } from "../../readers/sf2e-automation-reader.js";
@@ -771,4 +772,29 @@ try {
 } finally {
   globalThis.game = savedGame;
   globalThis.Hooks = savedHooks;
+}
+
+// api.sf2e macros
+{
+  const savedGame = globalThis.game;
+  const savedUi = globalThis.ui;
+  const savedCanvas = globalThis.canvas;
+  try {
+    assert.deepEqual(Object.keys(createSf2eApi()).sort(),
+      ["iomedaesShield", "resetEnvironmentalProtection", "toggleEnvironmentalProtection", "transferVitality"]);
+
+    const warned = [];
+    globalThis.ui = { notifications: { warn: (m) => warned.push(m) } };
+    globalThis.canvas = { tokens: { controlled: [] } };
+    globalThis.game = { actors: { get: () => null }, user: { character: null, targets: new Set() } };
+    const api = createSf2eApi();
+    for (const name of Object.keys(api)) await api[name]();
+    assert.equal(warned.length, 4, "each macro warns when no actor is available");
+    await api.transferVitality("missing-id");
+    assert.equal(warned.length, 5, "an unknown actor id warns too");
+  } finally {
+    globalThis.game = savedGame;
+    globalThis.ui = savedUi;
+    globalThis.canvas = savedCanvas;
+  }
 }

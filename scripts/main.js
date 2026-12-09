@@ -79,6 +79,7 @@ import { initAnimaterIntegration } from "./integrations/animater.js";
 import { isPlannableActor, isPlannableCombatant } from "./rules/actor-eligibility.js";
 import { respondLiveEngineMatrixPing, runLiveEngineMatrix } from "./runtime/live-engine-matrix.js";
 import { createCombaterApi } from "./api/index.js";
+import { createSf2eApi } from "./systems/sf2e/api.js";
 import { applyPanelExecutionResult, revertPanelDraftStep } from "./ui/panel/execution-workflow.js";
 
 let activePanel = null;
@@ -440,6 +441,8 @@ Hooks.once("init", () => {
     module.api = Object.freeze({
       ...(module.api ?? {}),
       runLiveEngineMatrix,
+      // SF2e macros (API.md), replacing the sf2e-anachronism-automation ones.
+      ...(game.system?.id === "sf2e" ? { sf2e: createSf2eApi() } : {}),
       // The scripting API for macros and other modules (API.md).
       ...createCombaterApi({
         panelFor: panelForApi,

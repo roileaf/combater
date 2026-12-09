@@ -2,7 +2,23 @@
 
 ## [3.4.4]
 
+### Added
+
+- **Starfinder 2e automation, replacing the SF2e Anachronism Automation module.** Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT). It only runs in Starfinder 2e worlds.
+  - **Vitality network recharge.** A mystic's vitality network recharges at the start of their turn.
+  - **Transfer Vitality** is an action in the panel. It asks how much to heal, rolls the healing on the ally you target and spends the network.
+  - **Force Field.** Damage is soaked by the force field's hit points (mental and other types it does not cover go through) and the field regenerates. A critical hit shows a reminder. The absorption note on the damage card shows only on the client that applied the damage.
+  - **Iomedae's Shield** is an action in the panel. A player's shield on an ally they do not own is applied through the GM.
+  - **Environmental protection** with charges and a toggle action. Turning it on gives an effect lasting 24 hours, turning it off gives an OFF effect, and a reset refills the charges.
+  - **Kill Steal** only prompts after 2 hits or a critical hit this turn.
+  - **Battery recharge button** on the character sheet refills the batteries in inventory.
+  - **`api.sf2e` macros** (`transferVitality`, `iomedaesShield`, `toggleEnvironmentalProtection`, `resetEnvironmentalProtection`; see [API.md](API.md)). Upstream's `getEm` has no equivalent: the panel's Get 'Em! action already applies the effect, including Lead by Example.
+  - **Stands down when SF2e Anachronism Automation is active.** Combater skips these features, tells the GM which ones and leaves the module's macros working. Turn the module off to use Combater's.
+  - Pathfinder 2e worlds that use Anachronism content are not covered.
+
 ### Fixed
+
+- **Vitality network recharge was wrong for a legendary spell DC.** The recharge amount for a legendary proficiency rank is now 8.
 
 - **Enrage barbarians at combat start ignored Quick-Tempered's requirements.** A barbarian in heavy armor or encumbered was enraged anyway. They are now left alone, as the rules say.
 

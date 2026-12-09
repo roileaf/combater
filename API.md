@@ -145,6 +145,29 @@ if (plan) {
 }
 ```
 
+## SF2e macros (`api.sf2e`)
+
+Only present in Starfinder 2e worlds. These replace the macros of the SF2e Anachronism Automation module, so a world that used them can switch to Combater. They are separate from the GM-only planner methods above: players can call them too.
+
+```js
+const sf2e = game.modules.get("pf2e-combater").api.sf2e;
+await sf2e.transferVitality();
+```
+
+Every function takes an optional `actorId`. Without it, the actor is the controlled token's, else your assigned character. With neither, you get a warning and nothing happens. Functions that need targets read your current targets (`game.user.targets`).
+
+| Upstream | Combater |
+| --- | --- |
+| `game.modules.get("sf2e-anachronism-automation").macros.transferVitality()` | `game.modules.get("pf2e-combater").api.sf2e.transferVitality(actorId?)` |
+| `game.modules.get("sf2e-anachronism-automation").macros.iomedaesShield()` | `game.modules.get("pf2e-combater").api.sf2e.iomedaesShield(actorId?)` |
+| `game.modules.get("sf2e-anachronism-automation").macros.toggleEnvironmentalProtection()` | `game.modules.get("pf2e-combater").api.sf2e.toggleEnvironmentalProtection(actorId?)` |
+| `game.modules.get("sf2e-anachronism-automation").macros.resetEnvironmentalProtection()` | `game.modules.get("pf2e-combater").api.sf2e.resetEnvironmentalProtection(actorId?)` |
+| `game.modules.get("sf2e-anachronism-automation").macros.getEm()` | No equivalent. The Combater panel's Get 'Em! action already applies the effect, including Lead by Example. |
+
+- `transferVitality` opens the healing dialog. With exactly one target, the heal is aimed at it; otherwise the dialog still runs and the card has no target. It returns `{ healed }`, or `null` when nothing was healed.
+- `iomedaesShield` shields every targeted ally. A player's shield on an ally they do not own is applied by the GM. It returns `{ shielded, skipped }`, `{ shielded: [], skipped: [], delegated: true }` when the GM applies it, or `null`.
+- `toggleEnvironmentalProtection` turns the protection effect on or off. `resetEnvironmentalProtection` refills its charges.
+
 ## Not in this version
 
 A context snapshot, a player-safe view, writing hand-built steps, and hooks for plans, undo and turn end.

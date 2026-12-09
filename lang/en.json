@@ -2343,6 +2343,9 @@
       "NoFocusForAmp": "No Focus Points left to amp this cantrip."
     },
     "Sf2e": {
+      "Api": {
+        "NoActor": "Select a token or pass an actor id."
+      },
       "Feature": {
         "VitalityRecharge": "Vitality network recharge",
         "ForceField": "Force Field",
