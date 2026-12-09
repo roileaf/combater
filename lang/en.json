@@ -1050,6 +1050,7 @@
       "ShieldGranted": "Shielded {n}.",
       "ShieldDelegated": "Iomedae's Shield sent to SF2e Anachronism Automation.",
       "ShieldFailed": "Iomedae's Shield was not applied.",
+      "ShieldNobody": "Nobody could receive Iomedae's Shield.",
       "EnvProtectionOn": "Environmental Protection is on.",
       "EnvProtectionOff": "Environmental Protection is off.",
       "EnvProtectionDelegated": "Environmental Protection sent to SF2e Anachronism Automation.",
@@ -2384,7 +2385,8 @@
         "ImmunityDescription": "Recently protected by Iomedae's Shield. Immune to it for 1 hour.",
         "TooMany": "Iomedae's Shield covers at most {n} allies!",
         "StillImmune": "{names} still immune to Iomedae's Shield.",
-        "NoGm": "No GM is connected, so Iomedae's Shield could not reach: {names}."
+        "NoGm": "No GM is connected, so Iomedae's Shield could not reach: {names}.",
+        "Hostile": "Iomedae's Shield only protects allies, so it skips: {names}."
       },
       "UpstreamMacroMissing": "SF2e Anachronism Automation is active but its {macro} macro is missing.",
       "ForceFieldCrit": "Your Force Field might negate the crit! Flat check: @Check[flat|dc:{dc}]",

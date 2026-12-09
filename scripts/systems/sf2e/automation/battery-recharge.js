@@ -23,8 +23,10 @@ async function rechargeAll(actor) {
     globalThis.ui?.notifications?.info?.(t("Sf2e.NoBatteries", "No batteries found in inventory."));
     return;
   }
+  // A battery without a numeric max (bad data) is skipped so the rest still recharge.
+  const chargeable = batteries.filter((battery) => Number.isFinite(battery.system?.uses?.max));
   try {
-    await Promise.all(batteries.map((battery) => battery.update({ "system.uses.value": battery.system.uses.max })));
+    await Promise.all(chargeable.map((battery) => battery.update({ "system.uses.value": battery.system.uses.max })));
   } catch (err) {
     console.error("pf2e-combater | Battery recharge failed", err);
     globalThis.ui?.notifications?.error?.(t("Sf2e.BatteryRechargeFailed", "Recharging batteries failed. See the console for details."));
@@ -40,7 +42,7 @@ export function registerBatteryRecharge() {
   // The SF2e system reuses the PF2e character sheet class (CharacterSheetPF2e in sf2e.mjs).
   Hooks.on("renderCharacterSheetPF2e", (app, html) => {
     try {
-      if (!setting(SETTINGS.sf2eBatteryButton)) return;
+      if (!app?.actor?.isOwner || !setting(SETTINGS.sf2eBatteryButton)) return;
       const root = html instanceof HTMLElement ? html : html?.[0];
       if (!root || root.querySelector(`#${BUTTON_ID}`)) return;
       const currency = root.querySelector(".coinage .currency");

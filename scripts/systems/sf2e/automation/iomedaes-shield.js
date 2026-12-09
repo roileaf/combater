@@ -57,13 +57,22 @@ function effectForKind(kind, caster) {
   return null;
 }
 
+const hasImmunity = (actor) => [...(actor?.items ?? [])].some((item) => item.type === "effect" && item.slug === IMMUNITY_SLUG);
+
 // GM side of the socket: put the shield or its immunity on an actor the requesting player doesn't own.
+// A plain function: socketlib calls it with `this.socketdata.userId` naming the requester, who must
+// own the caster. The client writes the immunity first, so a shield is refused without one and a
+// second immunity is refused, which keeps a crafted request from stacking shields.
 export async function applySf2eEffect({ actorUuid, casterUuid, kind } = {}) {
   try {
     if (!globalThis.game?.user?.isGM) return false;
     const actor = await globalThis.fromUuid?.(actorUuid);
     const caster = await globalThis.fromUuid?.(casterUuid);
     if (typeof actor?.createEmbeddedDocuments !== "function" || !caster) return false;
+    const requester = globalThis.game.users?.get?.(this?.socketdata?.userId);
+    if (!requester || !caster.testUserPermission?.(requester, "OWNER")) return false;
+    if (kind === "immunity" && hasImmunity(actor)) return false;
+    if (kind === "shield" && !hasImmunity(actor)) return false;
     const effectData = effectForKind(kind, caster);
     if (!effectData) return false;
     const created = await actor.createEmbeddedDocuments("Item", [effectData]);
@@ -74,8 +83,6 @@ export async function applySf2eEffect({ actorUuid, casterUuid, kind } = {}) {
   }
 }
 
-const hasImmunity = (actor) => [...(actor?.items ?? [])].some((item) => item.type === "effect" && item.slug === IMMUNITY_SLUG);
-
 async function applyEffect(recipient, kind, caster) {
   if (recipient.isOwner) {
     const created = await recipient.createEmbeddedDocuments("Item", [effectForKind(kind, caster)]);
@@ -84,22 +91,38 @@ async function applyEffect(recipient, kind, caster) {
   return requestApplySf2eEffect({ actorUuid: recipient.uuid, casterUuid: caster.uuid, kind });
 }
 
+// Hostile: on opposite sides (PF2e alliance), or, when either has no alliance, opposite token dispositions.
+function isHostile(token, caster, casterToken) {
+  const theirs = token?.actor?.alliance;
+  const ours = caster?.alliance;
+  if (theirs && ours) return theirs !== ours;
+  const disposition = Number(token?.document?.disposition ?? token?.disposition);
+  const own = Number(casterToken?.document?.disposition ?? casterToken?.disposition);
+  return Number.isFinite(disposition) && Number.isFinite(own) && disposition * own < 0;
+}
+
 export async function iomedaesShield({ actor, targets = [] } = {}) {
   try {
     if (!actor) return null;
+    const casterToken = actor.getActiveTokens?.()[0];
+    const hostile = [...targets].filter((token) => token?.actor && token.actor !== actor && isHostile(token, actor, casterToken));
+    if (hostile.length) {
+      const names = hostile.map((token) => token.name ?? token.actor.name).join(", ");
+      globalThis.ui?.notifications?.warn?.(t("Sf2e.Shield.Hostile", "Iomedae's Shield only protects allies, so it skips: {names}.", { names }));
+    }
+    const friendly = [...targets].filter((token) => !hostile.includes(token));
     if (anachronismActive()) {
-      if (!await delegateToUpstream("iomedaesShield", { label: t("Sf2e.Shield.Title", "Iomedae's Shield"), targets })) return null;
+      if (!await delegateToUpstream("iomedaesShield", { label: t("Sf2e.Shield.Title", "Iomedae's Shield"), targets: friendly })) return null;
       return { shielded: [], skipped: [], delegated: true };
     }
-    const allies = [...targets].filter((token) => token?.actor && token.actor !== actor);
+    const allies = friendly.filter((token) => token?.actor && token.actor !== actor);
     if (allies.length > MAX_ALLIES) {
       globalThis.ui?.notifications?.warn?.(t("Sf2e.Shield.TooMany", "Iomedae's Shield covers at most {n} allies!", { n: MAX_ALLIES }));
       return null;
     }
-    const casterToken = actor.getActiveTokens?.()[0];
     const recipients = (casterToken ? [casterToken, ...allies] : allies).map((token) => token.actor);
     if (!casterToken) recipients.unshift(actor);
-        const shielded = [];
+    const shielded = [];
     const skipped = [];
     const unreachable = [];
     const immune = [];

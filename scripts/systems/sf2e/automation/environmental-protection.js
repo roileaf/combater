@@ -128,6 +128,7 @@ async function syncDisplay(actor, deficit = 0) {
   const offEffects = effectsOf(actor, OFF_SLUG);
   if (!armors.some((armor) => armorProtects(armor, opts))) {
     await deleteAll([...offEffects, ...onEffects]);
+    if (flagOf(actor, "envProtectionOn") === true) await actor.setFlag(MODULE_ID, "envProtectionOn", false);
     return;
   }
   const worn = wornArmor(actor);

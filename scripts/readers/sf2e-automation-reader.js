@@ -54,7 +54,7 @@ function readIomedaesShield(actor) {
 
 // A free toggle the user presses by hand: "browse-only" keeps it out of the planner and auto-fill.
 function readEnvironmentalProtection(actor) {
-  if (globalThis.game?.system?.id !== "sf2e" || !wornArmorProtects(actor)) return [];
+  if (!wornArmorProtects(actor)) return [];
   const on = isProtectionOn(actor);
   return [{
     id: "environmental-protection",
@@ -76,5 +76,6 @@ function readEnvironmentalProtection(actor) {
 }
 
 export function readSf2eAutomationActions(actor) {
+  if (globalThis.game?.system?.id !== "sf2e") return [];
   return [...readTransferVitality(actor), ...readIomedaesShield(actor), ...readEnvironmentalProtection(actor)];
 }

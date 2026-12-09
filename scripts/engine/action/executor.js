@@ -243,13 +243,15 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
       ? { status: "done", patch: executionPatch(patch, "done", { result: t("Exec.Transferred", "Transferred {n} HP.", { n: transferred.healed }) }) }
       : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.TransferCancelled", "Transfer Vitality cancelled.") }), error: t("Exec.TransferCancelled", "Transfer Vitality cancelled.") };
   } else if (resolvedAction?.executable === "iomedaes-shield") {
-    // Allies come from the user's Foundry targets, plus the planned one when it isn't among them.
-    const shieldTargets = new Set(globalThis.game?.user?.targets ?? []);
-    if (target?.token) shieldTargets.add(target.token);
-    const outcome = await iomedaesShield({ actor, targets: [...shieldTargets] });
-    result = outcome
-      ? { status: "done", patch: executionPatch(patch, "done", { result: outcome.delegated ? t("Exec.ShieldDelegated", "Iomedae's Shield sent to SF2e Anachronism Automation.") : t("Exec.ShieldGranted", "Shielded {n}.", { n: outcome.shielded.length }) }) }
-      : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") }), error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") };
+    // The step's own targets only: the user's Foundry targets are often the enemy just struck.
+    const shieldTargets = target?.tokens ?? (target?.token ? [target.token] : []);
+    const outcome = await iomedaesShield({ actor, targets: shieldTargets });
+    const error = !outcome ? t("Exec.ShieldFailed", "Iomedae's Shield was not applied.")
+      : !outcome.delegated && !outcome.shielded.length ? t("Exec.ShieldNobody", "Nobody could receive Iomedae's Shield.")
+        : null;
+    result = error
+      ? { status: "failed", patch: executionPatch(patch, "failed", { error }), error }
+      : { status: "done", patch: executionPatch(patch, "done", { result: outcome.delegated ? t("Exec.ShieldDelegated", "Iomedae's Shield sent to SF2e Anachronism Automation.") : t("Exec.ShieldGranted", "Shielded {n}.", { n: outcome.shielded.length }) }) };
   } else if (resolvedAction?.executable === "environmental-protection") {
     const outcome = await toggleEnvironmentalProtection({ actor });
     result = outcome

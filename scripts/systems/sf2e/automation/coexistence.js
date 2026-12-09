@@ -1,4 +1,5 @@
 import { t } from "../../../i18n.js";
+import { setTokenTargets } from "../../../engine/execution/targets.js";
 // Coexistence with the third-party module this automation layer replaces. While it is active, any
 // feature it also runs stands down so nothing is applied twice.
 
@@ -21,15 +22,8 @@ export async function delegateToUpstream(macroName, { label = macroName, targets
     globalThis.ui?.notifications?.warn?.(t("Sf2e.UpstreamMacroMissing", "SF2e Anachronism Automation is active but its {macro} macro is missing.", { macro: label }));
     return false;
   }
-  if (targets) {
-    const current = globalThis.game.user.targets;
-    if (typeof current?.clear === "function" && typeof current?.add === "function") {
-      current.clear();
-      for (const token of targets) current.add(token);
-    } else {
-      globalThis.game.user.targets = new Set(targets);
-    }
-  }
+  // Through token.setTarget, so the target markers and the other clients follow.
+  if (targets) setTokenTargets([...targets]);
   const token = actor?.getActiveTokens?.()[0];
   if (token && typeof token.control === "function") token.control({ releaseOthers: true });
   await macro();

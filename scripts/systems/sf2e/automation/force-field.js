@@ -65,13 +65,21 @@ export function regenBadge(current, tier) {
   return Math.min((Number(current) || 0) + tier.regen, tier.max);
 }
 
-function forceFieldEffect(actor) {
-  return actor?.items?.find?.((item) => item.type === "effect" && item.slug === FORCE_FIELD_SLUG) ?? null;
+// Every Force Field effect, in creation order: an actor can carry its own next to Iomedae's Shields.
+function forceFieldEffects(actor) {
+  return [...(actor?.items ?? [])].filter((item) => item.type === "effect" && item.slug === FORCE_FIELD_SLUG);
 }
 
 function isIomedaesShield(effect) {
   return Boolean(effect?.flags?.[MODULE_ID]?.iomedaesShield || effect?.flags?.[ANACHRONISM_MODULE_ID]?.iomedaesShield);
 }
+
+// The actor's own (tiered) field, never a shield someone else gave them.
+function ownForceField(actor) {
+  return forceFieldEffects(actor).find((effect) => !isIomedaesShield(effect)) ?? null;
+}
+
+const badgeOf = (effect) => Number(effect?.system?.badge?.value) || 0;
 
 // The upstream module tracked the tier as an actor flag holding the regeneration.
 function upstreamTier(actor) {
@@ -104,19 +112,35 @@ async function soakingApplyDamage(wrapped, args) {
   const damage = args?.damage;
   const instances = Array.isArray(damage?.instances) ? damage.instances : null;
   if (!instances || args[SOAKED] || !setting(SETTINGS.sf2eForceFieldSoak) || !((damage.total ?? 0) > 0)) return wrapped(args);
-  const effect = forceFieldEffect(this);
-  const badge = Number(effect?.system?.badge?.value) || 0;
-  if (badge <= 0) return wrapped(args);
+  // Each field with hit points left soaks in turn; what one leaves carries into the next.
+  const fields = forceFieldEffects(this).filter((effect) => badgeOf(effect) > 0);
+  if (!fields.length) return wrapped(args);
+
+  let remaining = instances.map((instance) => ({ type: instance.type, total: Math.max(Math.floor(instance._total) || 0, 0) }));
+  const drained = [];
+  let absorbed = 0;
+  let broke = false;
+  let passedThrough = 0;
+  for (const [index, effect] of fields.entries()) {
+    const badge = badgeOf(effect);
+    const result = soakDamage(remaining, badge);
+    remaining = result.instances;
+    if (index === 0) passedThrough = result.passedThrough;
+    if (result.absorbed > 0) drained.push([effect, badge - result.absorbed]);
+    absorbed += result.absorbed;
+    broke ||= result.broke;
+  }
+  if (absorbed > 0 || passedThrough > 0) pendingNotes.set(this.uuid, noteFor({ absorbed, passedThrough, broke }));
+  // Nothing soaked: leave the system's totals (and its minimum-1 rule) alone.
+  if (absorbed === 0) return wrapped(args);
 
   args[SOAKED] = true;
   const originalTotals = instances.map((instance) => instance._total);
   const originalTotal = damage._total;
   try {
-    const result = soakDamage(instances.map((instance) => ({ type: instance.type, total: Math.max(Math.floor(instance._total) || 0, 0) })), badge);
-    result.instances.forEach((soaked, index) => { instances[index]._total = soaked.total; });
-    damage._total = result.instances.reduce((sum, soaked) => sum + soaked.total, 0);
-    if (result.absorbed > 0 || result.passedThrough > 0) pendingNotes.set(this.uuid, noteFor(result));
-    if (result.absorbed > 0) await effect.update({ "system.badge.value": badge - result.absorbed });
+    remaining.forEach((soaked, index) => { instances[index]._total = soaked.total; });
+    damage._total = remaining.reduce((sum, soaked) => sum + soaked.total, 0);
+    for (const [effect, value] of drained) await effect.update({ "system.badge.value": value });
     return await wrapped(args);
   } finally {
     instances.forEach((instance, index) => { instance._total = originalTotals[index]; });
@@ -196,7 +220,8 @@ async function onCreateItem(item, _options, userId) {
 
 async function onDeleteItem(item, _options, userId) {
   try {
-    if (!isTrackedField(item, userId) || !tierTracked()) return;
+    // Always, whatever the settings: a stale tier would be applied to the next field.
+    if (!isTrackedField(item, userId)) return;
     await item.parent.unsetFlag(MODULE_ID, "forceFieldTier");
   } catch (err) {
     console.error("pf2e-combater | Force Field tier tracking failed", err);
@@ -206,18 +231,19 @@ async function onDeleteItem(item, _options, userId) {
 // Start of turn: adopt a field Combater has not seen yet, then regenerate it.
 async function regenForceField(actor) {
   if (!setting(SETTINGS.sf2eForceFieldRegen)) return;
-  const effect = forceFieldEffect(actor);
+  for (const field of forceFieldEffects(actor)) {
+    const upstreamShield = field.flags?.[ANACHRONISM_MODULE_ID]?.iomedaesShield;
+    if (upstreamShield && !field.flags?.[MODULE_ID]?.iomedaesShield) await field.setFlag(MODULE_ID, "iomedaesShield", upstreamShield);
+  }
+  const effect = ownForceField(actor);
   if (!effect) return;
-  const upstreamShield = effect.flags?.[ANACHRONISM_MODULE_ID]?.iomedaesShield;
-  if (upstreamShield && !effect.flags?.[MODULE_ID]?.iomedaesShield) await effect.setFlag(MODULE_ID, "iomedaesShield", upstreamShield);
-  if (isIomedaesShield(effect)) return;
   let tier = actor.flags?.[MODULE_ID]?.forceFieldTier;
   if (tier === undefined) {
     tier = actorTier(actor, effect);
     await actor.setFlag(MODULE_ID, "forceFieldTier", tier);
   }
   if (!tier) return;
-  const current = Number(effect.system?.badge?.value) || 0;
+  const current = badgeOf(effect);
   const next = regenBadge(current, tier);
   if (next !== current) await effect.update({ "system.badge.value": next });
 }
@@ -265,8 +291,8 @@ async function onCreateChatMessage(message) {
     if (!tokenUuid) return;
     const tokenDoc = await globalThis.fromUuid?.(tokenUuid);
     const actor = tokenDoc?.actor;
-    const effect = forceFieldEffect(actor);
-    if (!effect || isIomedaesShield(effect)) return;
+    const effect = ownForceField(actor);
+    if (!effect) return;
     const dc = CRIT_DC[actorTier(actor, effect)?.regen];
     if (!dc) return;
     const whisper = [...(globalThis.game?.users ?? [])].filter((user) => actor.testUserPermission?.(user, "OWNER")).map((user) => user.id);
