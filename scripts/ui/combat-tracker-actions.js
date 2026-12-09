@@ -1,4 +1,3 @@
-import { systemId } from "../system.js";
 import { MODULE_ID } from "../constants.js";
 import { collectionValues } from "../foundry-data.js";
 import { t } from "../i18n.js";
@@ -94,7 +93,7 @@ function onGlyph(element, handler) {
   for (const type of ["pointerdown", "mousedown", "mouseup", "dblclick"]) element.addEventListener(type, (event) => event.stopPropagation());
 }
 
-function pipsElement(view) {
+function pipsElement(view, liveView) {
   const pips = document.createElement("span");
   pips.className = `combater-tracker-pips${view.pipControls ? " is-editable" : ""}${view.forecast ? " is-forecast" : ""}`;
   const tip = view.pipControls || view.forecast ? `${view.countLabel}. ${view.pipsHint}` : view.countLabel;
@@ -104,11 +103,13 @@ function pipsElement(view) {
   for (const pip of view.pips) pips.append(glyph("1", "combater-tracker-pip", pip));
   if (view.pipControls) {
     onGlyph(pips, async (amount, event) => {
+      const live = liveView();
+      if (!live) return;
       const quickened = Boolean(event.target.closest?.(".combater-tracker-pip.is-quickened"));
       const allowed = quickened
-        ? (amount > 0 ? view.canSpendQuickened : view.canRefundQuickened)
-        : (amount > 0 ? view.canSpend : view.canRefund);
-      if (allowed) await adjustTrackedActions(view.tracked, quickened ? "quickened" : "normal", amount);
+        ? (amount > 0 ? live.canSpendQuickened : live.canRefundQuickened)
+        : (amount > 0 ? live.canSpend : live.canRefund);
+      if (allowed) await adjustTrackedActions(live.tracked, quickened ? "quickened" : "normal", amount);
     });
   }
   return pips;
@@ -132,7 +133,7 @@ function pipsTooltipHtml(view) {
   return `<div class="combater-tracker-tip"><strong>${title}</strong>${conditions}${hint}</div>`;
 }
 
-function reactionElement(view, combat, combatantId) {
+function reactionElement(view, combat, combatantId, liveView) {
   const { reaction } = view;
   const tip = view.reactionControls ? `${reaction.label}. ${reaction.hint}` : reaction.label;
   const editable = view.reactionControls ? " is-editable" : "";
@@ -164,7 +165,8 @@ function reactionElement(view, combat, combatantId) {
   if (view.reactionControls) {
     onGlyph(span, async (amount) => {
       const used = amount > 0;
-      if (reaction.used === used) return;
+      const live = liveView()?.reaction;
+      if (!live || live.used === used) return;
       await sendTurnControl({ ...turnIdentity(combat), action: "reaction", reactionId: combatantId, used });
     });
   }
@@ -177,22 +179,47 @@ function rowSlot(row) {
     ?? row.querySelector(".token-name") ?? row.querySelector(".details") ?? row;
 }
 
-export function decorateTrackerRows(root, combat) {
+export function trackerRowSignature(view) {
+  if (!view) return "";
+  const { tracked: _tracked, ...shown } = view;
+  return JSON.stringify(shown);
+}
+
+function rowCombatant(combat, id) {
+  return combat?.combatants?.get?.(id) ?? collectionValues(combat?.combatants).find((entry) => entry?.id === id);
+}
+
+function cachedRowView(views, combat, combatant) {
+  const key = `${combat?.id ?? ""}:${combatant?.id ?? ""}`;
+  if (!views.has(key)) views.set(key, combatTrackerActionsView(combat, combatant));
+  return views.get(key);
+}
+
+function rowContainer(view, combat, combatant, signature) {
+  const liveView = () => combatTrackerActionsView(combat, combatant);
+  const container = document.createElement("span");
+  container.className = CONTAINER_CLASS;
+  container.dataset.signature = signature;
+  if (view.forecast) container.classList.add("has-forecast");
+  if (view.pips.length) container.append(pipsElement(view, liveView));
+  if (view.reaction) container.append(reactionElement(view, combat, combatant.id, liveView));
+  return container;
+}
+
+function decorateTrackerRow(row, combat, views) {
+  const existing = row.querySelector(`.${CONTAINER_CLASS}`);
+  const combatant = combatTrackerActions() ? rowCombatant(combat, rowCombatantId(row)) : null;
+  const view = combatant ? cachedRowView(views, combat, combatant) : null;
+  const signature = trackerRowSignature(view);
+  if (existing?.dataset?.signature === signature && signature) return;
+  existing?.remove();
+  if (view) rowSlot(row).append(rowContainer(view, combat, combatant, signature));
+}
+
+export function decorateTrackerRows(root, combat, views = new Map()) {
   if (!root || typeof root.querySelectorAll !== "function") return;
   for (const row of root.querySelectorAll("li.combatant[data-combatant-id], li[data-combatant-id]")) {
-    row.querySelector(`.${CONTAINER_CLASS}`)?.remove();
-    if (!combatTrackerActions()) continue;
-    const id = rowCombatantId(row);
-    const combatant = combat?.combatants?.get?.(id) ?? collectionValues(combat?.combatants).find((entry) => entry?.id === id);
-    const view = combatTrackerActionsView(combat, combatant);
-    if (!view) continue;
-    const container = document.createElement("span");
-    container.className = CONTAINER_CLASS;
-    // A creature waiting for its turn shows its next-turn forecast (blue).
-    if (view.forecast) container.classList.add("has-forecast");
-    if (view.pips.length) container.append(pipsElement(view));
-    if (view.reaction) container.append(reactionElement(view, combat, id));
-    rowSlot(row).append(container);
+    decorateTrackerRow(row, combat, views);
   }
 }
 
@@ -207,8 +234,51 @@ function hudTrackerElement() {
 // Spent actions live in actor flags and chat cards, which redraw neither tracker: re-decorate both.
 export function refreshCombatTrackerActions() {
   const combat = globalThis.game?.combat ?? null;
-  decorateTrackerRows(rootElement(globalThis.ui?.combat?.element), trackerCombat(globalThis.ui?.combat) ?? combat);
-  decorateTrackerRows(hudTrackerElement(), combat);
+  const views = new Map();
+  decorateTrackerRows(rootElement(globalThis.ui?.combat?.element), trackerCombat(globalThis.ui?.combat) ?? combat, views);
+  decorateTrackerRows(hudTrackerElement(), combat, views);
+}
+
+function startedCombat() {
+  const combat = globalThis.game?.combat;
+  return combat?.started ? combat : null;
+}
+
+function combatantForActor(combat, actor) {
+  if (!combat || !actor) return null;
+  const tokenId = actor.isToken ? actor.token?.id : null;
+  return collectionValues(combat.combatants).find((entry) => (tokenId
+    ? entry?.tokenId === tokenId
+    : entry?.actorId === actor.id || entry?.actor === actor)) ?? null;
+}
+
+function touchesModuleFlags(changed) {
+  return Boolean(changed?.flags?.[MODULE_ID]) || Object.keys(changed ?? {}).some((key) => key.startsWith(`flags.${MODULE_ID}`));
+}
+
+function movesToken(changed) {
+  return Boolean(changed?._movementHistory) || "x" in (changed ?? {}) || "y" in (changed ?? {});
+}
+
+function isCurrentCombatantToken(combat, token) {
+  const current = combat?.combatant;
+  return Boolean(current && token?.id && (current.tokenId ?? current.token?.id) === token.id);
+}
+
+export function trackerActorChangeMatters(actor, changed, combat = startedCombat()) {
+  return touchesModuleFlags(changed) && Boolean(combatantForActor(combat, actor));
+}
+
+export function trackerItemChangeMatters(item, combat = startedCombat()) {
+  return ["condition", "effect"].includes(item?.type) && Boolean(combatantForActor(combat, item?.parent));
+}
+
+export function trackerMessageMatters(message, combat = startedCombat()) {
+  return Boolean(combat && message?.flags?.[MODULE_ID]?.actionSpend);
+}
+
+export function trackerTokenChangeMatters(token, changed, combat = startedCombat()) {
+  return movesToken(changed) && isCurrentCombatantToken(combat, token);
 }
 
 export function registerCombatTrackerActions() {
@@ -220,13 +290,13 @@ export function registerCombatTrackerActions() {
     pending = globalThis.setTimeout?.(() => { pending = null; refreshCombatTrackerActions(); }, 50) ?? null;
     if (pending === null) refreshCombatTrackerActions();
   };
-  Hooks.on("updateActor", (_actor, changed) => { if (changed?.flags?.[MODULE_ID] || changed?.[`flags.${MODULE_ID}`]) refreshSoon(); });
+  Hooks.on("updateActor", (actor, changed) => { if (trackerActorChangeMatters(actor, changed)) refreshSoon(); });
   Hooks.on("updateCombatant", refreshSoon);
-  for (const event of ["createChatMessage", "deleteChatMessage"]) {
-    Hooks.on(event, (message) => { if (message?.flags?.[MODULE_ID]?.actionSpend || message?.flags?.[systemId()]) refreshSoon(); });
+  for (const event of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) {
+    Hooks.on(event, (message) => { if (trackerMessageMatters(message)) refreshSoon(); });
   }
   for (const event of ["createItem", "deleteItem", "updateItem"]) {
-    Hooks.on(event, (item) => { if (["condition", "effect"].includes(item?.type)) refreshSoon(); });
+    Hooks.on(event, (item) => { if (trackerItemChangeMatters(item)) refreshSoon(); });
   }
-  Hooks.on("updateToken", (_token, changed) => { if (changed?._movementHistory || "x" in (changed ?? {}) || "y" in (changed ?? {})) refreshSoon(); });
+  Hooks.on("updateToken", (token, changed) => { if (trackerTokenChangeMatters(token, changed)) refreshSoon(); });
 }

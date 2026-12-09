@@ -24,7 +24,7 @@ import { MinimalPartsMenu } from "./ui/minimal-parts-menu.js";
 import { setSocket } from "./socket.js";
 import { t, brandLoadedTranslations } from "./i18n.js";
 import { documentRelevantToContext } from "./state/context-relevance.js";
-import { changeOnlyTouchesForeignFlags, panelRefreshDeferred } from "./state/panel-refresh-gate.js";
+import { changeOnlyTouchesForeignFlags, panelRefreshDeferred, queuedRefreshAlreadyCovered } from "./state/panel-refresh-gate.js";
 import {
   captureMovementOrigin,
   clearMovementActionSpends,
@@ -352,12 +352,15 @@ const MOVEMENT_REFRESH_DELAY_MS = 350;
 
 let movementSettleUntil = 0;
 let refreshPendingSince = null;
+let lastRefreshChangeAt = null;
+const refreshClock = () => globalThis.performance?.now?.() ?? Date.now();
 const animatingTokens = () => tokensAnimating(globalThis.canvas?.tokens?.placeables);
 
 function scheduleRefresh(source) {
   if (!activePanel) return;
   clearTimeout(refreshTimer);
   refreshPendingSince ??= Date.now();
+  lastRefreshChangeAt = refreshClock();
   const timing = panelRefreshTiming(source, {
     settleUntil: movementSettleUntil,
     animating: animatingTokens(),
@@ -375,7 +378,8 @@ function scheduleRefresh(source) {
     }
     refreshPendingSince = null;
     const panel = activePanel;
-    if (panel) runBackgroundRefresh(panel, source);
+    if (!panel || queuedRefreshAlreadyCovered(panel, lastRefreshChangeAt)) return;
+    runBackgroundRefresh(panel, source);
   }, timing.delay);
 }
 

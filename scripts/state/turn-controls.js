@@ -1,6 +1,7 @@
 import { isDnd5e } from "../system.js";
 import { systemId } from "../system.js";
 import { MODULE_ID } from "../constants.js";
+import { combatantChangeIsTurnBookkeeping } from "./panel-refresh-gate.js";
 import { collectionValues } from "../foundry-data.js";
 import { t } from "../i18n.js";
 import { actionBudget } from "../engine/action/budget.js";
@@ -509,7 +510,9 @@ export function registerTurnControlHooks(refresh) {
     active.update(changes, { turnEvents: false })
       .catch((error) => console.warn(`${MODULE_ID} | Turn flag cleanup failed`, error));
   });
-  Hooks.on("updateCombatant", () => refresh("turn-controls"));
+  Hooks.on("updateCombatant", (_combatant, changed) => {
+    if (!combatantChangeIsTurnBookkeeping(changed)) refresh("turn-controls");
+  });
   // Only the client that posted the reaction asks; the GM applies it like the tracker's glyph.
   Hooks.on("createChatMessage", (message, _options, userId) => {
     const user = globalThis.game?.user;

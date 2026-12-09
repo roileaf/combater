@@ -69,6 +69,33 @@ export function createFrameCoalescer(run, { frame = nextAnimationFrame } = {}) {
   };
 }
 
+// A queued background refresh is already satisfied when a full refresh render began after the last
+// change that queued it: that render read the newer state. Step execution refreshes the panel
+// itself right after writing its own flags, so the debounced echo of those writes would rebuild
+// the same plan a second time.
+export function queuedRefreshAlreadyCovered(panel, lastChangeAt) {
+  const renderedAt = Number(panel?._refreshRenderStartedAt);
+  return Number.isFinite(renderedAt) && Number.isFinite(lastChangeAt) && renderedAt > lastChangeAt;
+}
+
+// PF2e stamps these on a combatant as turns pass. Nothing Combater shows reads them, and every
+// client sees the write right after the turn change already refreshed its panel.
+const TURN_BOOKKEEPING_FLAGS = new Set(["roundOfLastTurn", "roundOfLastTurnEnd"]);
+
+export function combatantChangeIsTurnBookkeeping(changed) {
+  if (!changed || typeof changed !== "object") return false;
+  const entries = Object.entries(changed).filter(([key]) => !BOOKKEEPING_KEYS.has(key));
+  if (!entries.length) return false;
+  return entries.every(([key, value]) => {
+    if (key.startsWith("flags.pf2e.")) return TURN_BOOKKEEPING_FLAGS.has(key.slice("flags.pf2e.".length));
+    if (key === "flags.pf2e") return value && typeof value === "object" && Object.keys(value).every((flag) => TURN_BOOKKEEPING_FLAGS.has(flag));
+    if (key !== "flags" || !value || typeof value !== "object") return false;
+    const scopes = Object.entries(value);
+    return scopes.length > 0 && scopes.every(([scope, flags]) => scope === "pf2e" && flags && typeof flags === "object"
+      && Object.keys(flags).length > 0 && Object.keys(flags).every((flag) => TURN_BOOKKEEPING_FLAGS.has(flag)));
+  });
+}
+
 export function panelRefreshDeferred(panel) {
   return panel?.minimized === true;
 }

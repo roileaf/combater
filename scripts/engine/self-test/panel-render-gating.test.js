@@ -149,9 +149,15 @@ function rectElement(dataset, rect, log) {
     registerUpcomingTurnHooks((reason) => refreshes.push(reason));
     handlers.get("updateActor")(actor, { flags: { "pf2e-visioner": { visibility: {} } } });
     assert.equal(refreshes.length, 0, "another module's flag bookkeeping does not refresh the upcoming-turns preview");
-    handlers.get("updateActor")(actor, { flags: { "pf2e-combater": { delayedTurn: {} } } });
+    handlers.get("updateActor")(actor, { flags: { "pf2e-combater": { actionReceipts: {}, sharedDraftPlans: {} } } });
+    assert.equal(refreshes.length, 0, "Combater's own step bookkeeping on the actor does not refresh the preview");
+    handlers.get("updateActor")(actor, { flags: { pf2e: { rollOptions: {} } } });
     handlers.get("updateActor")(actor, { img: "new.webp" });
-    assert.deepEqual(refreshes, ["upcoming-turns", "upcoming-turns"], "own flags and portraits still refresh the preview");
+    assert.deepEqual(refreshes, ["upcoming-turns", "upcoming-turns"], "system flags and portraits still refresh the preview");
+    handlers.get("updateCombatant")({ parent: globalThis.game.combat }, { "flags.pf2e.roundOfLastTurn": 2 });
+    assert.equal(refreshes.length, 2, "PF2e's per-turn combatant stamp does not refresh the preview");
+    handlers.get("updateCombatant")({ parent: globalThis.game.combat }, { flags: { "pf2e-combater": { delayedTurn: {} } } });
+    assert.equal(refreshes.length, 3, "a Delay on the combatant still refreshes the preview");
   } finally {
     globalThis.Hooks = previousHooks;
     globalThis.game = previousGame;
@@ -256,7 +262,7 @@ const backgroundRefresh = mainSource.match(/function runBackgroundRefresh\(panel
 assert.ok(backgroundRefresh.includes("panelRefreshDeferred(panel)") && backgroundRefresh.includes("deferRefresh"),
   "debounced hook refreshes are deferred while the panel is minimized");
 assert.ok(backgroundRefresh.includes("panel.refreshInBackground?.(source)"), "debounced hook refreshes render in the background");
-assert.ok(mainSource.includes("if (panel) runBackgroundRefresh(panel, source);"),
-  "the refresh debounce runs through the background refresh path");
+assert.ok(/if \(!panel \|\| queuedRefreshAlreadyCovered\(panel, lastRefreshChangeAt\)\) return;\s+runBackgroundRefresh\(panel, source\);/.test(mainSource),
+  "the refresh debounce runs through the background refresh path unless a refresh render already covered it");
 
 console.log("Panel render gating tests passed.");

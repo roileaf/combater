@@ -2,7 +2,8 @@ import { systemSettingKey } from "../../system.js";
 import { t } from "../../i18n.js";
 import { SETTINGS, componentEnabled, settingOrDefault } from "../../settings.js";
 import { turnCombatantName } from "../../state/turn-controls.js";
-import { changeOnlyTouchesForeignFlags } from "../../state/panel-refresh-gate.js";
+import { MODULE_ID } from "../../constants.js";
+import { changeOnlyTouchesForeignFlags, combatantChangeIsTurnBookkeeping } from "../../state/panel-refresh-gate.js";
 
 // Token disposition as a style key. Secret stays secret: players see it as neutral.
 function dispositionKey(combatant, user) {
@@ -148,9 +149,19 @@ export function activateUpcomingTurnBindings(panel, element) {
   }
 }
 
-function upcomingTurnChange(changed) {
+// Combater's own actor/token flags (action receipts, shared drafts, tactics) never change a
+// preview card's name, portrait or visibility.
+function otherModuleFlagsChanged(changed) {
+  return Object.entries(changed).some(([key, value]) => {
+    if (key.startsWith("flags.")) return key.split(".")[1].replace(/^-=/, "") !== MODULE_ID;
+    if (key !== "flags") return false;
+    return !value || typeof value !== "object" || Object.keys(value).some((scope) => scope.replace(/^-=/, "") !== MODULE_ID);
+  });
+}
+
+export function upcomingTurnChange(changed) {
   if (!changed || changeOnlyTouchesForeignFlags(changed)) return false;
-  return ["name", "img", "texture", "hidden", "flags"].some((key) => key in changed);
+  return ["name", "img", "texture", "hidden"].some((key) => key in changed) || otherModuleFlagsChanged(changed);
 }
 
 export function registerUpcomingTurnHooks(refresh) {
@@ -159,7 +170,10 @@ export function registerUpcomingTurnHooks(refresh) {
   // Initiative edits, additions, and removals can change the preview without
   // advancing a turn. Combatant updates also cover Delay and GM return changes.
   for (const event of ["createCombatant", "updateCombatant", "deleteCombatant"]) {
-    Hooks.on(event, (combatant) => { if (relevantCombat(combatant.parent)) refresh("upcoming-turns"); });
+    Hooks.on(event, (combatant, changed) => {
+      if (event === "updateCombatant" && combatantChangeIsTurnBookkeeping(changed)) return;
+      if (relevantCombat(combatant.parent)) refresh("upcoming-turns");
+    });
   }
   Hooks.on("updateSetting", (setting) => {
     if (["core.combatTrackerConfig", systemSettingKey("metagame_tokenSetsNameVisibility")].includes(setting.key)) refresh("upcoming-turns");

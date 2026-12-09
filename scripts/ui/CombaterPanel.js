@@ -369,6 +369,7 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   _renderRefresh({ background }) {
+    this._refreshRenderStartedAt = globalThis.performance?.now?.() ?? Date.now();
     return this.render({ force: !background || !this.rendered, combaterBackground: background });
   }
 
