@@ -43,7 +43,29 @@ const SETTINGS = {
   combatTrackerActions: "combatTrackerActions",
   autoFillOnTurnStart: "autoFillOnTurnStart",
   runBrowserPicks: "runBrowserPicks",
+  sf2eVitalityRecharge: "sf2eVitalityRecharge",
+  sf2eForceFieldSoak: "sf2eForceFieldSoak",
+  sf2eForceFieldRegen: "sf2eForceFieldRegen",
+  sf2eForceFieldCritReminder: "sf2eForceFieldCritReminder",
+  sf2eEnvProtectionFull: "sf2eEnvProtectionFull",
+  sf2eEnvProtectionCheckPublication: "sf2eEnvProtectionCheckPublication",
+  sf2eEnvProtectionIcon: "sf2eEnvProtectionIcon",
+  sf2eEnvProtectionAutoRenew: "sf2eEnvProtectionAutoRenew",
+  sf2eBatteryButton: "sf2eBatteryButton",
 };
+
+// [key, scope, default]; registered only on a Starfinder 2e world.
+const SF2E_AUTOMATION_SETTINGS = [
+  [SETTINGS.sf2eVitalityRecharge, "world", true],
+  [SETTINGS.sf2eForceFieldSoak, "world", true],
+  [SETTINGS.sf2eForceFieldRegen, "world", true],
+  [SETTINGS.sf2eForceFieldCritReminder, "client", true],
+  [SETTINGS.sf2eEnvProtectionFull, "world", false],
+  [SETTINGS.sf2eEnvProtectionCheckPublication, "world", true],
+  [SETTINGS.sf2eEnvProtectionIcon, "world", true],
+  [SETTINGS.sf2eEnvProtectionAutoRenew, "world", true],
+  [SETTINGS.sf2eBatteryButton, "client", true],
+];
 
 // On your own turn, an action picked from the browser runs at once when nothing else is needed.
 export function runBrowserPicks() {
@@ -557,6 +579,19 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
+  if (globalThis.game?.system?.id === "sf2e") {
+    for (const [key, scope, defaultValue] of SF2E_AUTOMATION_SETTINGS) {
+      const label = key[0].toUpperCase() + key.slice(1);
+      registerSetting(key, {
+        name: `PF2E_COMBATER.Settings.${label}.Name`,
+        hint: `PF2E_COMBATER.Settings.${label}.Hint`,
+        scope,
+        config: true,
+        type: Boolean,
+        default: defaultValue,
+      });
+    }
+  }
   registerSetting("visionerCombatSettingsMigrated", {
     scope: "world",
     config: false,

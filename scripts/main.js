@@ -5,6 +5,8 @@ import { registerActionTrackerHooks } from "./state/action-tracker.js";
 import { delayedTurn, handleTurnControl, registerTurnControlHooks, sendTurnControlRequest, turnIdentity } from "./state/turn-controls.js";
 import { registerDnd5eReactionHooks } from "./systems/dnd5e/reactions.js";
 import { registerReactionEngineHooks } from "./reactions/engine.js";
+import { registerSf2eAutomation } from "./systems/sf2e/automation/index.js";
+import { anachronismActive, SKIPPED_FEATURES } from "./systems/sf2e/automation/coexistence.js";
 import { handleReactionPromptResolve } from "./reactions/use.js";
 import { registerLegendaryHooks } from "./systems/dnd5e/legendary.js";
 import { registerDnd5eFlankingHooks } from "./systems/dnd5e/flanking.js";
@@ -461,6 +463,7 @@ Hooks.once("init", () => {
   registerWorkbenchMystifierHooks();
   registerSpellstrikeHooks();
   registerReactionEngineHooks();
+  registerSf2eAutomation();
 
   game.keybindings.register(MODULE_ID, "knownCreatures", {
     name: t("Keybind.KnownCreaturesName", "Open Known creatures"),
@@ -657,6 +660,13 @@ Hooks.on("pf2e-combater.preflightSettingChanged", () => {
   scheduleRefresh("preflight-setting");
 });
 
+// SF2e GM: say once that features the upstream module also runs are standing down.
+function notifyUpstreamAutomationActive() {
+  if (game.system.id !== "sf2e" || !game.user.isGM || !anachronismActive()) return;
+  const features = SKIPPED_FEATURES.map((key) => t(key, key)).join(", ");
+  ui.notifications.info(t("Sf2e.UpstreamActive", "Combater's Starfinder automation is off while SF2e Anachronism Automation is active: {features}. Turn that module off to let Combater handle them.", { features }));
+}
+
 Hooks.once("ready", async () => {
   console.log("PF2e Combater | Ready");
   await migrateVisionerCombatSettings();
@@ -667,6 +677,7 @@ Hooks.once("ready", async () => {
   initAnimaterIntegration(() => activePanel?.render?.({ force: true })?.catch?.((error) => console.warn(`${MODULE_ID} | Finisher refresh failed`, error)));
   pruneStaleSharedDrafts().catch((error) => console.warn(`${MODULE_ID} | Plan cleanup failed`, error));
   await sweepExpiredAreaTemplates();
+  notifyUpstreamAutomationActive();
   if (!setting(SETTINGS.autoOpen) || !panelComponentsEnabled()) return;
   if (!game.combat?.started) return;
   if (skipAutoOpenForTurn(game.combat)) return;

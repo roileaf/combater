@@ -370,6 +370,42 @@
           "Advantage": "Advantage",
           "Bonus": "+2 to hit"
         }
+      },
+      "Sf2eVitalityRecharge": {
+        "Name": "Recharge Vitality Points",
+        "Hint": "Restore Vitality Points on the right schedule for Starfinder characters."
+      },
+      "Sf2eForceFieldSoak": {
+        "Name": "Force field soaks damage",
+        "Hint": "Damage dealt to a protected creature is absorbed by its force field first."
+      },
+      "Sf2eForceFieldRegen": {
+        "Name": "Force field regeneration",
+        "Hint": "Force fields recover their points on their own schedule."
+      },
+      "Sf2eForceFieldCritReminder": {
+        "Name": "Force field critical reminder",
+        "Hint": "Show a chat reminder when a critical hit interacts with a force field."
+      },
+      "Sf2eEnvProtectionFull": {
+        "Name": "Environmental protection: full automation",
+        "Hint": "Apply environmental protection effects automatically instead of only prompting."
+      },
+      "Sf2eEnvProtectionCheckPublication": {
+        "Name": "Environmental protection: public checks",
+        "Hint": "Publish environmental protection checks to chat."
+      },
+      "Sf2eEnvProtectionIcon": {
+        "Name": "Environmental protection icon",
+        "Hint": "Show an icon on tokens that have environmental protection active."
+      },
+      "Sf2eEnvProtectionAutoRenew": {
+        "Name": "Environmental protection: auto-renew",
+        "Hint": "Renew environmental protection automatically when it runs out, if the character can."
+      },
+      "Sf2eBatteryButton": {
+        "Name": "Battery button",
+        "Hint": "Add a button for managing weapon batteries on the character."
       }
     },
     "Preflight": {
@@ -2293,6 +2329,9 @@
       "AmpOff": "No amp",
       "Amped": "Amped",
       "NoFocusForAmp": "No Focus Points left to amp this cantrip."
+    },
+    "Sf2e": {
+      "UpstreamActive": "Combater's Starfinder automation is off while SF2e Anachronism Automation is active: {features}. Turn that module off to let Combater handle them."
     }
   }
 }
