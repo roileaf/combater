@@ -2,7 +2,7 @@ import { MODULE_ID } from "./constants.js";
 import { pruneStaleSharedDrafts } from "./state/draft-plans.js";
 import { registerRechargeTracking } from "./engine/npc-recharge-state.js";
 import { registerActionTrackerHooks } from "./state/action-tracker.js";
-import { delayedTurn, handleTurnControl, registerTurnControlHooks } from "./state/turn-controls.js";
+import { delayedTurn, handleTurnControl, registerTurnControlHooks, sendTurnControlRequest, turnIdentity } from "./state/turn-controls.js";
 import { registerDnd5eReactionHooks } from "./systems/dnd5e/reactions.js";
 import { registerReactionEngineHooks } from "./reactions/engine.js";
 import { handleReactionPromptResolve } from "./reactions/use.js";
@@ -429,6 +429,8 @@ Hooks.once("init", () => {
         panelFor: panelForApi,
         applyResult: applyPanelExecutionResult,
         revert: revertPanelDraftStep,
+        turnControl: sendTurnControlRequest,
+        identity: turnIdentity,
       }),
     });
   }

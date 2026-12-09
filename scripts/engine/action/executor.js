@@ -44,6 +44,7 @@ import { beginTrackedExecution, recordTrackedExecution } from "../../state/actio
 import { executeDnd5eActivity } from "../../systems/dnd5e/execution.js";
 import { executeDnd5eStudy } from "../../systems/dnd5e/intel.js";
 import { serializeExecution, serializeStep, STEP_EXECUTED_HOOK } from "../../api/shape.js";
+import { collectChatMessages, hitOutcome, readRolls } from "../../api/chat.js";
 
 export { canvasTokenById, currentTargetSelection, plannedTargetSelection, setTokenTargets, targetTokenId, tokenId } from "../execution/targets.js";
 export { executionReadinessForStep, nextPendingExecutionStep, resetDraftExecution } from "../execution/state.js";
@@ -67,25 +68,6 @@ function livingTargetInReach(context, action, downed) {
   return { token, id: targetTokenId(token), label: t("Label.Target", "Target: {name}", { name }) };
 }
 
-// The chat cards a step posts while it runs (attack, save, spell cards), for the scripting API.
-function collectChatMessages() {
-  const hooks = globalThis.Hooks;
-  const ids = [];
-  if (typeof hooks?.on !== "function" || typeof hooks?.off !== "function") return () => ids;
-  const hookId = hooks.on("createChatMessage", (message) => {
-    // Another user's card posted meanwhile is not this step's.
-    const authorId = message?.author?.id ?? null;
-    const userId = globalThis.game?.user?.id ?? null;
-    if (authorId && userId && authorId !== userId) return;
-    const id = message?.id ?? message?._id;
-    if (id && !ids.includes(id)) ids.push(id);
-  });
-  return () => {
-    hooks.off("createChatMessage", hookId);
-    return ids;
-  };
-}
-
 // Public hook (see API.md): every step that ran, from the panel or the scripting API.
 function announceStepExecuted(context, step, result) {
   if (result?.status !== "done" && result?.status !== "failed") return;
@@ -101,19 +83,44 @@ function announceStepExecuted(context, step, result) {
   }
 }
 
+// Scripting API opt-in (rollDamage): a Strike that hit rolls its damage too, critical damage on a
+// critical hit. The damage card is undone with the step. Nothing is applied to the target.
+async function rollStrikeDamage(options, result, chat) {
+  const action = options.action ?? options.step?.action ?? null;
+  if (result?.status !== "done" || !(action?.executable === "strike" || action?.source === "strike")) return result;
+  const outcome = hitOutcome(readRolls(chat.ids));
+  const roller = outcome === "criticalSuccess" ? action.critical : action.damage;
+  if (!outcome || typeof roller !== "function") return result;
+  const before = chat.ids.length;
+  try {
+    await roller.call(action.strike ?? action, { event: options.event ?? null });
+  } catch (error) {
+    globalThis.console?.warn?.("pf2e-combater | Strike damage roll failed", error);
+    return result;
+  }
+  let withDamage = result;
+  for (const messageId of chat.ids.slice(before)) withDamage = attachRevertOp(withDamage, { kind: "chat", messageId });
+  return withDamage;
+}
+
 export async function executeDraftStep(options = {}) {
   if (options.step?.quickenedNextTurn) return { ...executionReadinessForStep(options.step), patch: {} };
   const end = beginTrackedExecution(options.context, options.step ?? {});
-  const stopCollecting = collectChatMessages();
+  // The chat cards the step posts while it runs (attack, save, spell cards), for the scripting API.
+  const chat = collectChatMessages();
   try {
-    const result = await executeDraftStepImpl(options);
-    const chatMessageIds = stopCollecting();
-    if (result && typeof result === "object" && chatMessageIds.length) result.chatMessageIds = chatMessageIds;
+    let result = await executeDraftStepImpl(options);
+    if (options.rollDamage === true) result = await rollStrikeDamage(options, result, chat);
+    const chatMessageIds = chat.stop();
+    if (result && typeof result === "object" && chatMessageIds.length) {
+      result.chatMessageIds = [...chatMessageIds];
+      result.rolls = readRolls(chatMessageIds);
+    }
     await recordTrackedExecution(options.context, { ...options.step, action: options.action ?? options.step?.action }, result);
     announceStepExecuted(options.context, options.step, result);
     return result;
   } finally {
-    stopCollecting();
+    chat.stop();
     end();
   }
 }

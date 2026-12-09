@@ -4,7 +4,7 @@ For macros and other modules. It lets a script ask Combater for plans, put one i
 
 ```js
 const api = game.modules.get("pf2e-combater").api;
-api.apiVersion; // "1.0.0"
+api.apiVersion; // "1.1.0"
 ```
 
 **Experimental.** This is the first version. Check `apiVersion` before relying on it: a breaking change raises the first number and is noted in the changelog.
@@ -15,7 +15,7 @@ api.apiVersion; // "1.0.0"
 - **GM only** in this version. Every call throws for a player.
 - Every value returned is plain JSON: ids, numbers and strings. Look documents up yourself (`canvas.tokens.get(id)`, `game.messages.get(id)`).
 - `combatantId` is optional everywhere. Without it, the creature whose turn it is.
-- Calls that change something (`setDraft`, `runNextStep`, `undoLastStep`) run one at a time, in the order called.
+- Calls that change something (`setDraft`, `runNextStep`, `undoLastStep`, `endTurn`) run one at a time, in the order called.
 - Wrong use throws an `Error` (not a GM, unknown combatant, unknown plan). Anything that can happen in normal play comes back as a `status`.
 
 ## Methods
@@ -61,12 +61,19 @@ Replaces the creature's plan with that plan, as the Auto-fill button would. With
 - `destination` is where the token's **centre** ends up, in canvas pixels.
 - `remainingActions` is `null` when the system has no single action count (D&D 5e).
 
-### `runNextStep({ combatantId, choices, requestId, skipDialogs = true })`
+### `runNextStep({ combatantId, choices, requestId, rollDamage = false, skipDialogs = true })`
 
 Runs the first step that is not done. A failed step is tried again.
 
 ```js
-{ status: "done", instanceId: "ktch3lX32QNCvukq", chatMessageIds: ["0H3eK5Eidpu8eHkV"], remainingActions: 1 }
+{
+  status: "done", instanceId: "ktch3lX32QNCvukq", remainingActions: 1,
+  chatMessageIds: ["m8AdihBD4FlJuUOw", "6tHXgZATGg40npPH"],
+  rolls: [
+    { messageId: "m8AdihBD4FlJuUOw", type: "attack-roll", outcome: "criticalSuccess", total: 30, dc: 18 },
+    { messageId: "6tHXgZATGg40npPH", type: "damage-roll", outcome: "criticalSuccess", total: 41, dc: null },
+  ],
+}
 ```
 
 | `status` | Meaning |
@@ -79,7 +86,9 @@ Runs the first step that is not done. A failed step is tried again.
 | `no-pending-step` | Every step is done, or the plan is empty. |
 
 - `choices` you can supply: `{ targetTokenIds: ["tokenId"], destination: { x, y } }`. Call again with them after a `needs-choice` for `target` or `destination`. Other choices are made in the panel.
-- `chatMessageIds` are the chat cards the step posted while it ran (the attack roll, a spell card). Read the degree of success from `game.messages.get(id).flags.pf2e.context.outcome`. Damage is not rolled for you.
+- `chatMessageIds` are the chat cards the step posted while it ran (the attack roll, a spell card).
+- `rolls` (since 1.1.0) are the rolls on those cards. `type` is the system's own name for the roll (`attack-roll`, `damage-roll`, `saving-throw`, `skill-check` in PF2e and Starfinder 2e; `attack`, `damage` in D&D 5e). `outcome` is `criticalSuccess`, `success`, `failure`, `criticalFailure`, or `null` when the system records none (D&D 5e, or a roll with no DC). `dc` is the DC or AC rolled against, when there was one.
+- `rollDamage: true` (since 1.1.0): a Strike that hits also rolls its damage, critical damage on a critical hit. Nothing is applied to the target; the damage card is removed if the step is undone. Strikes only: spells and other attacks leave damage to you. PF2e and Starfinder 2e.
 - `requestId`: a repeated call with the same id returns the first call's result and does not run a second step. Use one id per intended step when a call might be retried.
 - `skipDialogs: false` lets the system's roll dialog open and waits for it.
 
@@ -93,6 +102,16 @@ Reverts the last step that is done, as the panel's undo does: the token moves ba
 
 `status` is `reverted`, `failed` or `no-executed-step`. `warnings` lists what has to be undone by hand.
 
+### `endTurn({ combatantId })`
+
+Since 1.1.0. Ends the turn, as the panel's End turn button does. Only for the creature whose turn it is.
+
+```js
+{ status: "ended", combatantId: "HWjkFRBVCG7PoH17", round: 1, nextCombatantId: "FmzVLX9FXGP83LZL" }
+```
+
+`status` is `ended`, `not-current` (it is another creature's turn; nothing happened) or `failed` (`reason` says why). `nextCombatantId` is the creature whose turn it is after the call.
+
 ## Hook
 
 ### `pf2e-combater.stepExecuted` `(combatantId, step, result)`
@@ -101,8 +120,7 @@ Fires on the client that ran the step, for every step that finishes as `done` or
 
 ```js
 Hooks.on("pf2e-combater.stepExecuted", (combatantId, step, result) => {
-  const cards = result.chatMessageIds.map((id) => game.messages.get(id));
-  console.log(step.label, result.status, cards.map((card) => card?.flags?.pf2e?.context?.outcome));
+  console.log(step.label, result.status, result.rolls.map((roll) => `${roll.type} ${roll.total} ${roll.outcome ?? ""}`));
 });
 ```
 
@@ -114,9 +132,13 @@ const [plan] = await api.suggestPlans({ count: 1 });
 if (plan) {
   await api.setDraft({ planId: plan.planId });
   for (;;) {
-    const result = await api.runNextStep();
+    const result = await api.runNextStep({ rollDamage: true });
+    if (result.status === "no-pending-step") {
+      await api.endTurn();
+      break;
+    }
     if (result.status !== "done") {
-      if (result.status !== "no-pending-step") ui.notifications.info(`Stopped: ${result.status} ${result.reason ?? ""}`);
+      ui.notifications.info(`Stopped: ${result.status} ${result.reason ?? ""}`);
       break;
     }
   }
@@ -125,4 +147,9 @@ if (plan) {
 
 ## Not in this version
 
-A context snapshot, a player-safe view, ending the turn from a script, writing hand-built steps, and hooks for plans, undo and turn end.
+A context snapshot, a player-safe view, writing hand-built steps, and hooks for plans, undo and turn end.
+
+## Versions
+
+- **1.1.0** — `endTurn`; `rolls` on `runNextStep` results and the `stepExecuted` hook; `rollDamage` option.
+- **1.0.0** — `suggestPlans`, `setDraft`, `getDraft`, `runNextStep`, `undoLastStep`, `stepExecuted`.

@@ -2,7 +2,7 @@
 // Everything here is ids, numbers and strings only, so a value can cross a socket or an MCP bridge.
 // These shapes are the API's contract: change them only with an apiVersion bump.
 
-export const API_VERSION = "1.0.0";
+export const API_VERSION = "1.1.0";
 export const STEP_EXECUTED_HOOK = "pf2e-combater.stepExecuted";
 
 function point(value) {
@@ -89,6 +89,17 @@ export function serializeDraft(combatantId, draft, remainingActions = null) {
   };
 }
 
+// Copied field by field: a result may be handed back to a caller, never the engine's own objects.
+function rollShapes(rolls) {
+  return (Array.isArray(rolls) ? rolls : []).map((roll) => ({
+    messageId: String(roll?.messageId ?? ""),
+    type: String(roll?.type ?? "roll"),
+    outcome: roll?.outcome ?? null,
+    total: Number.isFinite(roll?.total) ? roll.total : null,
+    dc: Number.isFinite(roll?.dc) ? roll.dc : null,
+  }));
+}
+
 export function serializeExecution(step, result, extra = {}) {
   const error = result?.error ?? result?.patch?.execution?.error ?? null;
   const reason = result?.reason ?? error;
@@ -98,6 +109,7 @@ export function serializeExecution(step, result, extra = {}) {
     ...(Array.isArray(result?.choices) && result.status === "needs-choice" ? { choices: strings(result.choices) } : {}),
     ...(reason ? { reason: String(reason) } : {}),
     chatMessageIds: strings(result?.chatMessageIds),
+    rolls: rollShapes(result?.rolls),
     ...extra,
   };
 }

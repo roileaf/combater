@@ -98,6 +98,8 @@ export function createCombaterApi({
   execute = executeDraftStep,
   applyResult = null,
   revert = null,
+  turnControl = null,
+  identity = null,
 } = {}) {
   // One step at a time: two overlapping runs would both pick the same pending step.
   let queue = Promise.resolve();
@@ -143,12 +145,12 @@ export function createCombaterApi({
     });
   }
 
-  async function runPendingStep({ combatantId, choices, skipDialogs = true } = {}) {
+  async function runPendingStep({ combatantId, choices, skipDialogs = true, rollDamage = false } = {}) {
     const { panel } = await panelOf(combatantId);
     const extra = () => ({ remainingActions: remainingActions(panel) });
     const pending = nextPendingExecutionStep(panel._readActiveDraftPlan());
     const step = pending ? resolvedStep(panel, pending) : null;
-    if (!step) return { status: "no-pending-step", instanceId: null, chatMessageIds: [], ...extra() };
+    if (!step) return { status: "no-pending-step", instanceId: null, chatMessageIds: [], rolls: [], ...extra() };
 
     const action = step.action ?? step;
     const manual = manualStepReason(step, action);
@@ -168,6 +170,7 @@ export function createCombaterApi({
       action,
       event: skipDialogs === false ? null : dialogSkippingEvent(),
       choices: { swapHeldItemId: step.swapHeldItemId, swapDrawItemId: step.swapDrawItemId, ...supplied },
+      rollDamage: rollDamage === true,
     });
     if (!result || result.status === "cancelled") return serializeExecution(step, { ...result, status: "cancelled" }, extra());
     if (result.status === "needs-choice") return serializeExecution(step, result, extra());
@@ -205,5 +208,26 @@ export function createCombaterApi({
     });
   }
 
-  return Object.freeze({ apiVersion: API_VERSION, suggestPlans, getDraft, setDraft, runNextStep, undoLastStep });
+  // Ends the turn as the panel's End turn button does (Combater's own turn bookkeeping included).
+  function endTurn({ combatantId } = {}) {
+    return serial(async () => {
+      requireGM();
+      const combatant = findCombatant(combatantId);
+      const combat = combatant.combat ?? combatant.parent ?? globalThis.game?.combat ?? null;
+      const shape = (status, extra = {}) => ({
+        status, combatantId: combatant.id, round: combat?.round ?? null, nextCombatantId: combat?.combatant?.id ?? null, ...extra,
+      });
+      if (!combat?.started || combat.combatant?.id !== combatant.id) {
+        return shape("not-current", { reason: "It is not this creature's turn." });
+      }
+      try {
+        await turnControl({ ...identity(combat), action: "end" });
+      } catch (error) {
+        return shape("failed", { reason: String(error?.message ?? error) });
+      }
+      return shape("ended");
+    });
+  }
+
+  return Object.freeze({ apiVersion: API_VERSION, suggestPlans, getDraft, setDraft, runNextStep, undoLastStep, endTurn });
 }
