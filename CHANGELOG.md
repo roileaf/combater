@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.4.4]
+## [3.5.0]
 
 ### Added
 
@@ -16,6 +16,8 @@
   - **Stands down when SF2e Anachronism Automation is active.** Combater's automatic features that the module also does (vitality recharge, Force Field, environmental protection, the battery button) stay off, and the GM gets one notice naming them. Kill Steal keeps running, and the Shield and environmental protection actions and macros hand off to the module's macros. Turn the module off to use Combater's.
   - The start-of-turn features (vitality recharge, Force Field and Iomedae's Shield regeneration) need a GM connected: Starfinder 2e only starts turns on the GM's client.
   - Pathfinder 2e worlds that use Anachronism content are not covered.
+
+## [3.4.4]
 
 ### Fixed
 
