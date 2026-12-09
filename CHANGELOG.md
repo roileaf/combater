@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.4.4]
+
+### Fixed
+
+- **Enrage barbarians at combat start ignored Quick-Tempered's requirements.** A barbarian in heavy armor or encumbered was enraged anyway. They are now left alone, as the rules say.
+
 ## [3.4.3]
 
 ### Fixed
