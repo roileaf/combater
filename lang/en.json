@@ -790,6 +790,8 @@
       "CouldNotRestoreConsumable": "could not restore the consumed item"
     },
     "Action": {
+      "EnvProtectionOn": "Turn On Environmental Protection",
+      "EnvProtectionOff": "Turn Off Environmental Protection",
       "Aid": "Aid",
       "PrepareToAid": "Prepare to Aid",
       "StandStride": "Stand -> Stride",
@@ -1048,6 +1050,10 @@
       "ShieldGranted": "Shielded {n}.",
       "ShieldDelegated": "Iomedae's Shield sent to SF2e Anachronism Automation.",
       "ShieldFailed": "Iomedae's Shield was not applied.",
+      "EnvProtectionOn": "Environmental Protection is on.",
+      "EnvProtectionOff": "Environmental Protection is off.",
+      "EnvProtectionDelegated": "Environmental Protection sent to SF2e Anachronism Automation.",
+      "EnvProtectionFailed": "Environmental Protection was not changed.",
       "GetEmApplied": "Get 'Em! on {name}: +1 to attacks against it until your next turn.",
       "GetEmSkipped": "Drag Effect: Get 'Em! onto {names} (no permission to add it).",
       "LeadByExampleStruck": "Lead by Example: Strike rolled with your Charisma on its damage.",
@@ -2339,7 +2345,24 @@
     "Sf2e": {
       "Feature": {
         "VitalityRecharge": "Vitality network recharge",
-        "ForceField": "Force Field"
+        "ForceField": "Force Field",
+        "EnvironmentalProtection": "Environmental Protection"
+      },
+      "EnvProtection": {
+        "Title": "Environmental Protection",
+        "NameOn": "Environmental Protection ON",
+        "NameOff": "Environmental Protection OFF",
+        "WornArmor": "Worn armor:",
+        "OtherArmor": "Your non-equipped armor charges are:",
+        "Active": "Active! Plus {n} remaining charges",
+        "Charges": "{n} charges",
+        "NoArmor": "No armor in inventory.",
+        "NoEquipped": "No equipped armor!",
+        "Exposed": "Armor is exposed!",
+        "NoCharge": "Armor has no charge!",
+        "OutOfCharges": "Your armor has run out of charges for its Environmental Protection OR it is Exposed.",
+        "FinalCharge": "Your armor is using its final charge of Environmental Protection",
+        "ChargesLeft": "Your armor has {n} charges remaining."
       },
       "ForceField": {
         "Absorbed": "The Force Field absorbed {amount} damage.",
@@ -2356,7 +2379,7 @@
         "StillImmune": "{names} still immune to Iomedae's Shield.",
         "NoGm": "No GM is connected, so Iomedae's Shield could not reach: {names}."
       },
-      "UpstreamMacroMissing": "SF2e Anachronism Automation is active but its Iomedae's Shield macro is missing.",
+      "UpstreamMacroMissing": "SF2e Anachronism Automation is active but its {macro} macro is missing.",
       "ForceFieldCrit": "Your Force Field might negate the crit! Flat check: @Check[flat|dc:{dc}]",
       "Vitality": {
         "Title": "Vitality Network Healing",

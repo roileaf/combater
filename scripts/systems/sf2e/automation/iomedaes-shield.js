@@ -4,7 +4,7 @@
 import { MODULE_ID } from "../../../constants.js";
 import { t } from "../../../i18n.js";
 import { requestApplySf2eEffect } from "../../../socket.js";
-import { ANACHRONISM_MODULE_ID, anachronismActive } from "./coexistence.js";
+import { anachronismActive, delegateToUpstream } from "./coexistence.js";
 
 export const IOMEDAES_SHIELD_SLUG = "iomedaes-shield";
 export const IMMUNITY_SLUG = "iomedaes-shield-immunity";
@@ -84,28 +84,11 @@ async function applyEffect(recipient, kind, caster) {
   return requestApplySf2eEffect({ actorUuid: recipient.uuid, casterUuid: caster.uuid, kind });
 }
 
-async function delegateToUpstream(targets) {
-  const macro = globalThis.game.modules.get(ANACHRONISM_MODULE_ID)?.macros?.iomedaesShield;
-  if (typeof macro !== "function") {
-    globalThis.ui?.notifications?.warn?.(t("Sf2e.UpstreamMacroMissing", "SF2e Anachronism Automation is active but its Iomedae's Shield macro is missing."));
-    return false;
-  }
-  const current = globalThis.game.user.targets;
-  if (typeof current?.clear === "function" && typeof current?.add === "function") {
-    current.clear();
-    for (const token of targets) current.add(token);
-  } else {
-    globalThis.game.user.targets = new Set(targets);
-  }
-  await macro();
-  return true;
-}
-
 export async function iomedaesShield({ actor, targets = [] } = {}) {
   try {
     if (!actor) return null;
     if (anachronismActive()) {
-      if (!await delegateToUpstream(targets)) return null;
+      if (!await delegateToUpstream("iomedaesShield", { label: t("Sf2e.Shield.Title", "Iomedae's Shield"), targets })) return null;
       return { shielded: [], skipped: [], delegated: true };
     }
     const allies = [...targets].filter((token) => token?.actor && token.actor !== actor);

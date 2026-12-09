@@ -203,7 +203,7 @@ function contextAutoFillMatches(context, candidate) {
   return false;
 }
 
-function autoFillEligibleCandidate(context, candidate) {
+export function autoFillEligibleCandidate(context, candidate) {
   if (candidate?.autoFillEligible === false) return false;
   const facts = normalizedActionFacts(candidate);
   const { combatUse, role, utilitySubtype } = facts;

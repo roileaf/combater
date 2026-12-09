@@ -24,6 +24,7 @@ import { executeStrike, strikeVariantIndex } from "../execution/strike.js";
 import { executeAreaFire } from "../execution/area-fire.js";
 import { applyTargetMarkSelfEffect } from "../execution/mark-effect.js";
 import { executeGetEm } from "../execution/get-em.js";
+import { toggleEnvironmentalProtection } from "../../systems/sf2e/automation/environmental-protection.js";
 import { iomedaesShield } from "../../systems/sf2e/automation/iomedaes-shield.js";
 import { transferVitality } from "../../systems/sf2e/automation/vitality-network.js";
 import { executeAttune } from "../execution/attune.js";
@@ -249,6 +250,11 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
     result = outcome
       ? { status: "done", patch: executionPatch(patch, "done", { result: outcome.delegated ? t("Exec.ShieldDelegated", "Iomedae's Shield sent to SF2e Anachronism Automation.") : t("Exec.ShieldGranted", "Shielded {n}.", { n: outcome.shielded.length }) }) }
       : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") }), error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") };
+  } else if (resolvedAction?.executable === "environmental-protection") {
+    const outcome = await toggleEnvironmentalProtection({ actor });
+    result = outcome
+      ? { status: "done", patch: executionPatch(patch, "done", { result: outcome.delegated ? t("Exec.EnvProtectionDelegated", "Environmental Protection sent to SF2e Anachronism Automation.") : outcome.on ? t("Exec.EnvProtectionOn", "Environmental Protection is on.") : t("Exec.EnvProtectionOff", "Environmental Protection is off.") }) }
+      : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.EnvProtectionFailed", "Environmental Protection was not changed.") }), error: t("Exec.EnvProtectionFailed", "Environmental Protection was not changed.") };
   } else if (resolvedAction?.executable === "area-fire") {
     result = await executeAreaFire({ context, action: resolvedAction, step, choices, event, patch });
   } else if (resolvedAction?.executable === "strike" || resolvedAction?.source === "strike") {

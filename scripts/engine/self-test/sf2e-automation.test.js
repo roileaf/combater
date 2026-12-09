@@ -8,6 +8,10 @@ import { registerSf2eAutomation } from "../../systems/sf2e/automation/index.js";
 import {
   CRIT_DC, FORCE_FIELD_SLUG, regenBadge, registerForceField, soakDamage, SOAK_TYPES, TIERS, tierFromBadge,
 } from "../../systems/sf2e/automation/force-field.js";
+import { autoFillEligibleCandidate } from "../planner.js";
+import {
+  armorCharges, armorProtects, envEffectData, registerEnvironmentalProtection, resetEnvironmentalProtection, toggleEnvironmentalProtection,
+} from "../../systems/sf2e/automation/environmental-protection.js";
 import { applySf2eEffect, iomedaesShield, shieldEffectData, shieldStats } from "../../systems/sf2e/automation/iomedaes-shield.js";
 
 const savedGame = globalThis.game;
@@ -387,6 +391,185 @@ try {
     assert.deepEqual(SKIPPED_FEATURES, ["Sf2e.Feature.ForceField"]);
   } finally {
     globalThis.CONFIG = savedCfg;
+  }
+
+  // Environmental Protection: which armor protects, how many charges, and the effect it applies.
+  {
+    const armor = (subitems, traits, publication, level = 0) => ({
+      system: { subitems, traits: { value: traits }, level: { value: level }, ...(publication ? { publication: { title: publication } } : {}) },
+    });
+    const envSub = { system: { slug: "environmental-protection-ii" } };
+    assert.equal(armorProtects(armor([], []), { checkPublication: true }), false, "no publication, check on");
+    assert.equal(armorProtects(armor([], []), { checkPublication: false }), true);
+    assert.equal(armorProtects(armor([envSub], ["exposed"]), { checkPublication: true }), true, "subitem beats exposed");
+    assert.equal(armorProtects(armor([], ["exposed"]), { checkPublication: false }), false, "exposed");
+    assert.equal(armorProtects(armor([], [], "Starfinder Player Core"), { checkPublication: true }), true);
+    assert.equal(armorProtects(armor([], [], "Pathfinder Player Core"), { checkPublication: true }), false);
+    assert.equal(armorProtects(armor([], [], "Pathfinder Player Core"), { checkPublication: false }), true);
+    assert.equal(armorCharges(armor([], [], null, 0), { checkPublication: false }), 1);
+    assert.equal(armorCharges(armor([], [], null, 7), { checkPublication: false }), 7);
+    assert.equal(armorCharges(armor([], ["exposed"], null, 7), { checkPublication: false }), 0);
+
+    const wornArmor = { uuid: "Actor.a.Item.worn", charges: 4 };
+    const on = envEffectData({ on: true, wornArmor, otherArmor: [{ uuid: "Actor.a.Item.spare", charges: 2 }], full: true, showIcon: true, deficitRounds: -3 });
+    assert.deepEqual(on.system.duration, { unit: "rounds", value: 14397 });
+    assert.equal(on.system.slug, "environmental-protection-on");
+    assert.equal(on.type, "effect");
+    assert.equal(on.img, "systems/sf2e/icons/abilities/blue-event-horizon.webp");
+    assert.ok(on.system.rules.some((rule) => rule.key === "Immunity" && rule.type === "olfactory"));
+    assert.ok(on.system.description.value.includes("@UUID[Actor.a.Item.worn]") && on.system.description.value.includes("@UUID[Actor.a.Item.spare]"));
+    assert.equal(envEffectData({ on: true, wornArmor, otherArmor: [], full: false, showIcon: false, deficitRounds: 0 }).system.rules.length, 0, "no olfactory without full");
+    const off = envEffectData({ on: false, wornArmor, otherArmor: [], full: true, showIcon: true, deficitRounds: 0 });
+    assert.equal(off.system.duration.unit, "unlimited");
+    assert.equal(off.system.slug, "environmental-protection-off");
+    assert.ok(!off.img.startsWith("modules/sf2e-anachronism-automation/") && off.img.endsWith(".webp"));
+
+    // The reader offers the toggle only while the worn armor protects, and the planner never picks it.
+    const withArmor = (flags, equipped = true) => ({
+      flags: { "pf2e-combater": flags },
+      items: [{ type: "armor", name: "Plate", uuid: "i", system: { equipped: { inSlot: equipped }, subitems: [], traits: { value: [] }, level: { value: 2 }, publication: { title: "Starfinder Armory" } } }],
+    });
+    withModule(null);
+    globalThis.game.settings = { get: () => true };
+    const envAction = (actor) => readSf2eAutomationActions(actor).find((action) => action.id === "environmental-protection");
+    const turnOn = envAction(withArmor({}));
+    assert.equal(turnOn.name, "Turn On Environmental Protection");
+    assert.equal(envAction(withArmor({ envProtectionOn: true })).name, "Turn Off Environmental Protection");
+    assert.equal(turnOn.actionCost, 0);
+    assert.equal(turnOn.actionType, "free");
+    assert.equal(turnOn.executable, "environmental-protection");
+    assert.deepEqual(turnOn.targetingProfile, { self: true });
+    assert.deepEqual(turnOn.activityProfile, { includes: ["utility"], manualOnly: true });
+    assert.equal(envAction(withArmor({}, false)), undefined, "no worn armor");
+    assert.equal(autoFillEligibleCandidate({}, turnOn), false, "excluded from auto-fill");
+    assert.equal(builderAtomicActionsForStep(turnOn).length, 1);
+    globalThis.game.system.id = "pf2e";
+    assert.equal(envAction(withArmor({})), undefined, "SF2e only");
+    globalThis.game.system.id = "sf2e";
+
+    // Upstream active: hooks stand down and the explicit actions delegate to its macros.
+    hooks.length = 0;
+    SKIPPED_FEATURES.length = 0;
+    withModule({ active: true, macros: {} });
+    registerEnvironmentalProtection();
+    assert.equal(hooks.length, 0);
+    assert.deepEqual(SKIPPED_FEATURES, ["Sf2e.Feature.EnvironmentalProtection"]);
+    const warned = [];
+    const keepUi = globalThis.ui;
+    try {
+      globalThis.ui = { notifications: { warn: (msg) => warned.push(msg) } };
+      assert.equal(await toggleEnvironmentalProtection({ actor: withArmor({}) }), null, "missing macro");
+      assert.ok(warned.length === 1 && warned[0].includes("toggleEnvironmentalProtection") === false && warned[0].includes("Environmental Protection"));
+      const called = [];
+      globalThis.game.modules.get("sf2e-anachronism-automation").macros = {
+        toggleEnvironmentalProtection: async () => { called.push("toggle"); },
+        resetEnvironmentalProtection: async () => { called.push("reset"); },
+      };
+      assert.ok(await toggleEnvironmentalProtection({ actor: withArmor({}) }));
+      assert.ok(await resetEnvironmentalProtection({ actor: withArmor({}) }));
+      assert.deepEqual(called, ["toggle", "reset"]);
+
+      // Own implementation: a live actor with a fake document store.
+      withModule(null);
+      const values = { sf2eEnvProtectionFull: false, sf2eEnvProtectionCheckPublication: false, sf2eEnvProtectionIcon: true, sf2eEnvProtectionAutoRenew: true };
+      globalThis.game.settings = { get: (_module, key) => values[key] };
+      globalThis.game.user = { id: "me" };
+      globalThis.game.time = { worldTime: 1000 };
+      const notes = [];
+      globalThis.ui = { notifications: { warn: (msg) => notes.push(msg), info: (msg) => notes.push(msg) } };
+      const makeDoc = (data) => {
+        const doc = { flags: {}, ...data };
+        doc.getFlag = (scope, key) => doc.flags?.[scope]?.[key];
+        doc.setFlag = async (scope, key, value) => { doc.flags[scope] = { ...doc.flags[scope], [key]: value }; return doc; };
+        return doc;
+      };
+      hooks.length = 0;
+      SKIPPED_FEATURES.length = 0;
+      registerEnvironmentalProtection();
+      assert.deepEqual(hooks.map(([name]) => name).sort(), ["createItem", "deleteItem", "updateItem"]);
+      const fire = async (name, ...args) => { for (const [hook, fn] of hooks) if (hook === name) await fn(...args); };
+      const makeActor = (armors) => {
+        const actor = makeDoc({ uuid: "Actor.x", items: [] });
+        actor.items = armors.map((a) => makeDoc({ type: "armor", uuid: `Item.${a.id}`, parent: actor, system: { equipped: { inSlot: a.worn }, subitems: [], traits: { value: [] }, level: { value: a.level } } }));
+        actor.createEmbeddedDocuments = async (_type, list) => list.map((data) => {
+          const effect = makeDoc({ ...data, slug: data.system.slug, parent: actor });
+          effect.delete = async () => {
+            actor.items = actor.items.filter((i) => i !== effect);
+            await fire("deleteItem", effect, {}, "me");
+          };
+          effect.update = async (patch) => {
+            Object.assign(effect.system, patch.system ?? {});
+            effect.name = patch.name ?? effect.name;
+            effect.img = patch.img ?? effect.img;
+          };
+          actor.items.push(effect);
+          return effect;
+        });
+        return actor;
+      };
+      const effectsOf = (actor, slug) => actor.items.filter((i) => i.type === "effect" && i.slug === slug);
+      const actor = makeActor([{ id: "w", worn: true, level: 2 }, { id: "s", worn: false, level: 3 }]);
+      await toggleEnvironmentalProtection({ actor });
+      assert.equal(actor.flags["pf2e-combater"].envProtectionOn, true);
+      assert.equal(effectsOf(actor, "environmental-protection-on").length, 1);
+      assert.equal(effectsOf(actor, "environmental-protection-off").length, 0);
+      assert.equal(actor.items[0].flags["pf2e-combater"].envProtectionCharges, 1, "one of two charges spent");
+      assert.equal(actor.items[1].flags["pf2e-combater"].envProtectionCharges, 3, "spare untouched");
+      await toggleEnvironmentalProtection({ actor });
+      assert.equal(actor.flags["pf2e-combater"].envProtectionOn, false);
+      assert.equal(effectsOf(actor, "environmental-protection-on").length, 0);
+      assert.equal(effectsOf(actor, "environmental-protection-off").length, 1);
+      await resetEnvironmentalProtection({ actor });
+      assert.equal(actor.items[0].flags["pf2e-combater"].envProtectionCharges, 2, "reset refills");
+      // No worn armor: warn, change nothing.
+      notes.length = 0;
+      const naked = makeActor([{ id: "s", worn: false, level: 1 }]);
+      await toggleEnvironmentalProtection({ actor: naked });
+      assert.equal(naked.flags["pf2e-combater"], undefined);
+      assert.equal(notes.length, 1);
+
+      // Hooks: only the client that made the change writes; first touch adopts an existing ON effect.
+      const adopted = makeActor([{ id: "w", worn: true, level: 2 }]);
+      const [legacyOn] = await adopted.createEmbeddedDocuments("Item", [{ name: "Environmental Protection ON", type: "effect", img: "x.webp", system: { slug: "environmental-protection-on", duration: { unit: "rounds", value: 5 }, rules: [] } }]);
+      await fire("createItem", adopted.items[0], {}, "someone-else");
+      assert.equal(adopted.flags["pf2e-combater"], undefined, "not our change");
+      await fire("createItem", adopted.items[0], {}, "me");
+      assert.equal(adopted.flags["pf2e-combater"].envProtectionOn, true, "adopted");
+      assert.equal(effectsOf(adopted, "environmental-protection-on")[0], legacyOn);
+      assert.deepEqual(legacyOn.system.duration, { unit: "rounds", value: 5 }, "effect untouched");
+      // Unequipping the worn armor ends protection.
+      adopted.items[0].system.equipped.inSlot = false;
+      await fire("updateItem", adopted.items[0], { system: { equipped: { inSlot: false } } }, {}, "me");
+      assert.equal(effectsOf(adopted, "environmental-protection-on").length, 0);
+      assert.equal(adopted.flags["pf2e-combater"].envProtectionOn, false);
+      // An old OFF effect image from the upstream module is replaced.
+      const stale = makeActor([{ id: "w", worn: true, level: 2 }]);
+      await stale.createEmbeddedDocuments("Item", [{ name: "Environmental Protection OFF", type: "effect", img: "modules/sf2e-anachronism-automation/artwork/environmental_protection_off.png", system: { slug: "environmental-protection-off", duration: { unit: "unlimited" }, rules: [] } }]);
+      await fire("createItem", stale.items[0], {}, "me");
+      assert.ok(!effectsOf(stale, "environmental-protection-off")[0].img.startsWith("modules/sf2e-anachronism-automation/"));
+      // An expired ON effect renews while a charge is left, and turns off when none is.
+      const renew = makeActor([{ id: "w", worn: true, level: 3 }]);
+      await toggleEnvironmentalProtection({ actor: renew });
+      const expiring = effectsOf(renew, "environmental-protection-on")[0];
+      expiring.system.expired = true;
+      expiring.system.start = { value: 1000 };
+      globalThis.game.time.worldTime = 1000 + 14400 * 6 + 12;
+      await expiring.delete();
+      const renewed = effectsOf(renew, "environmental-protection-on")[0];
+      assert.ok(renewed, "renewed");
+      assert.equal(renew.items[0].flags["pf2e-combater"].envProtectionCharges, 1);
+      assert.equal(renewed.system.duration.value, 14400 - 2, "the 2 overdue rounds come off the next charge");
+      const last = makeActor([{ id: "w", worn: true, level: 1 }]);
+      await toggleEnvironmentalProtection({ actor: last });
+      const lastOn = effectsOf(last, "environmental-protection-on")[0];
+      lastOn.system.expired = true;
+      lastOn.system.start = { value: 0 };
+      await lastOn.delete();
+      assert.equal(last.flags["pf2e-combater"].envProtectionOn, false, "out of charges");
+      assert.equal(effectsOf(last, "environmental-protection-on").length, 0);
+    } finally {
+      globalThis.ui = keepUi;
+    }
   }
 } finally {
   globalThis.game = savedGame;
