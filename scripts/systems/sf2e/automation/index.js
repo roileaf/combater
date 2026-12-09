@@ -2,6 +2,7 @@
 // register call below; every register is SF2e-only.
 import { registerEnvironmentalProtection } from "./environmental-protection.js";
 import { registerForceField } from "./force-field.js";
+import { registerKillSteal } from "./kill-steal.js";
 import { registerVitalityRecharge } from "./vitality-network.js";
 
 export function registerSf2eAutomation() {
@@ -9,4 +10,6 @@ export function registerSf2eAutomation() {
   registerVitalityRecharge();
   registerForceField();
   registerEnvironmentalProtection();
+  // Not passive (no writes): it gates an existing prompt, so it runs even with the upstream module on.
+  registerKillSteal();
 }

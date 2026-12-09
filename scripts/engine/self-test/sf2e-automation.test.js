@@ -13,6 +13,9 @@ import {
   armorCharges, armorProtects, envEffectData, registerEnvironmentalProtection, resetEnvironmentalProtection, toggleEnvironmentalProtection,
 } from "../../systems/sf2e/automation/environmental-protection.js";
 import { applySf2eEffect, iomedaesShield, shieldEffectData, shieldStats } from "../../systems/sf2e/automation/iomedaes-shield.js";
+import { killStealReady, recordHit, registerKillSteal, resetTurnTally, turnHitTally } from "../../systems/sf2e/automation/kill-steal.js";
+import { EVENT_KIND } from "../../reactions/events.js";
+import { ruleFor } from "../../reactions/rules.js";
 
 const savedGame = globalThis.game;
 const savedHooks = globalThis.Hooks;
@@ -591,6 +594,79 @@ try {
     } finally {
       globalThis.ui = keepUi;
     }
+  }
+
+  // Kill Steal: two hits on one target in the finished turn (a critical counts as two).
+  {
+    const tally = new Map();
+    recordHit(tally, "A", "success");
+    assert.equal(killStealReady(tally), false, "one hit");
+    recordHit(tally, "A", "success");
+    assert.equal(killStealReady(tally), true, "two hits on A");
+    const split = new Map();
+    recordHit(split, "A", "success");
+    recordHit(split, "B", "success");
+    assert.equal(killStealReady(split), false, "hits on different targets");
+    const crit = new Map();
+    recordHit(crit, "A", "criticalSuccess");
+    assert.equal(killStealReady(crit), true, "a crit is two hits");
+    const misses = new Map();
+    for (let i = 0; i < 3; i++) recordHit(misses, "A", "failure");
+    recordHit(misses, "A", "criticalFailure");
+    recordHit(misses, "A", undefined);
+    assert.equal(killStealReady(misses), false, "misses never count");
+    assert.equal(misses.size, 0);
+
+    // The curated rule reads the finished turn's tally for the combatant whose turn ended.
+    const rule = ruleFor("kill-steal", "Kill Steal");
+    assert.ok(rule, "curated rule exists");
+    const ended = (ally, id) => [{ kind: EVENT_KIND.TURN_END }, { sourceIsAlly: ally, source: { combatant: { id } } }];
+    recordHit(turnHitTally("c1"), "A", "success");
+    recordHit(turnHitTally("c1"), "A", "success");
+    recordHit(turnHitTally("c2"), "A", "success");
+    assert.equal(rule.match(...ended(true, "c1")), true, "ally with two hits");
+    assert.equal(rule.match(...ended(false, "c1")), false, "enemy");
+    assert.equal(rule.match(...ended(true, "c2")), false, "ally under two hits");
+    assert.equal(rule.match({ kind: EVENT_KIND.TURN_START }, ended(true, "c1")[1]), false, "only on turn end");
+    assert.equal(rule.match(...ended(true, "nobody")), false, "no tally at all");
+    resetTurnTally("c1");
+    resetTurnTally("c2");
+
+    // Hooks: SF2e only; not passive, so the upstream module being active does not stop it.
+    const killHooks = [];
+    globalThis.Hooks = { on: (name, fn) => { killHooks.push([name, fn]); }, once: () => {} };
+    globalThis.game = { system: { id: "pf2e" }, modules: new Map() };
+    registerKillSteal();
+    assert.equal(killHooks.length, 0, "PF2e registers nothing");
+    const combat = {
+      started: true,
+      scene: { id: "s1" },
+      combatant: { id: "c1", tokenId: "t1" },
+      combatants: [{ id: "c1", tokenId: "t1" }, { id: "c2", tokenId: "t2" }],
+    };
+    globalThis.game = { system: { id: "sf2e" }, modules: new Map([["sf2e-anachronism-automation", { active: true }]]), combats: { contents: [combat] } };
+    registerKillSteal();
+    assert.deepEqual(killHooks.map(([name]) => name).sort(), ["createChatMessage", "updateCombat"]);
+    const chat = killHooks.find(([name]) => name === "createChatMessage")[1];
+    const update = killHooks.find(([name]) => name === "updateCombat")[1];
+    const attack = (tokenId, outcome, type = "attack-roll") => {
+      const context = { type, outcome, target: { token: "Scene.s1.Token.e1" } };
+      return { speaker: { scene: "s1", token: tokenId }, flags: { sf2e: { context }, pf2e: { context } } };
+    };
+    chat(attack("t1", "success"));
+    chat(attack("t1", "success"));
+    chat(attack("t2", "criticalSuccess"));
+    chat(attack("t1", "success", "saving-throw"));
+    assert.equal(killStealReady(turnHitTally("c1")), true, "two hits by the current combatant");
+    assert.equal(turnHitTally("c2").size, 0, "another creature's attack is not this turn's");
+    // The turn moves on: c2 starts (its tally clears), c1's finished tally stays readable for TURN_END.
+    recordHit(turnHitTally("c2"), "Z", "success");
+    combat.combatant = { id: "c2", tokenId: "t2" };
+    update(combat, { turn: 1 });
+    assert.equal(turnHitTally("c2").size, 0, "the new turn starts empty");
+    assert.equal(killStealReady(turnHitTally("c1")), true, "the finished turn is kept for the reaction");
+    resetTurnTally("c1");
+    resetTurnTally("c2");
   }
 } finally {
   globalThis.game = savedGame;

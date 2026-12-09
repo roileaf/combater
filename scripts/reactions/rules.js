@@ -11,6 +11,7 @@ import { t } from "../i18n.js";
 import { EVENT_KIND } from "./events.js";
 import { TRIGGER, parseTrigger } from "./trigger-text.js";
 import { dnd5eAcNote } from "../systems/dnd5e/reaction-prompts.js";
+import { killStealReady, turnHitTally } from "../systems/sf2e/automation/kill-steal.js";
 
 const HIT = new Set(["success", "criticalSuccess"]);
 const PHYSICAL = new Set(["bludgeoning", "piercing", "slashing", "bleed"]);
@@ -164,6 +165,11 @@ export const REACTION_RULES = Object.freeze({
       const note = acNote(event, Number.isFinite(bonus) && bonus > 0 ? bonus : 2);
       return note?.wasted ? false : note;
     },
+  },
+  // SF2e operative: an ally ended their turn having hit one creature twice (tally from kill-steal.js).
+  "kill-steal": {
+    match: (event, ctx) => event.kind === EVENT_KIND.TURN_END && ctx.sourceIsAlly === true
+      && killStealReady(turnHitTally(ctx.source?.combatant?.id)),
   },
   "nimble-dodge": { match: (event, ctx) => (hitsReactor(event, ctx) ? acNote(event, 2) : false) },
   ferocity: {
