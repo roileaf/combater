@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.4.3]
+
+### Fixed
+
+- **The Combater panel took a long time to rebuild for characters with big kits.** Every rebuild re-read the same action names and descriptions, re-read settings, re-measured every square the token could reach and re-guessed each character's tactic role. Those results are now remembered until something they depend on changes (a token moves, a wall or difficult-terrain region is edited, an item or setting changes), so the panel rebuilds 30-55% faster with the same suggestions.
+
 ## [3.4.2]
 
 ### Fixed
