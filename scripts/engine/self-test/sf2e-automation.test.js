@@ -8,6 +8,7 @@ import { registerSf2eAutomation } from "../../systems/sf2e/automation/index.js";
 import {
   CRIT_DC, FORCE_FIELD_SLUG, regenBadge, registerForceField, soakDamage, SOAK_TYPES, TIERS, tierFromBadge,
 } from "../../systems/sf2e/automation/force-field.js";
+import { applySf2eEffect, iomedaesShield, shieldEffectData, shieldStats } from "../../systems/sf2e/automation/iomedaes-shield.js";
 
 const savedGame = globalThis.game;
 const savedHooks = globalThis.Hooks;
@@ -74,6 +75,87 @@ try {
   assert.equal(ready.activityProfile.healAmount, 20, "mystic level 7");
   assert.deepEqual(readSf2eAutomationActions(mystic(5, [])), []);
   assert.equal(builderAtomicActionsForStep(ready).length, 1, "one atomic step");
+
+  // Iomedae's Shield: strength by level, and the action is offered with the feat.
+  assert.deepEqual([1, 9, 10, 15, 16, 20].map((level) => shieldStats(level)), [
+    { hp: 14, regen: 2 }, { hp: 14, regen: 2 }, { hp: 26, regen: 5 }, { hp: 26, regen: 5 }, { hp: 37, regen: 7 }, { hp: 37, regen: 7 },
+  ]);
+  const shieldFlag = shieldEffectData({ uuid: "Actor.c" }, { hp: 14, regen: 2 }).flags["pf2e-combater"].iomedaesShield;
+  assert.deepEqual(shieldFlag, { regen: 2, max: 14 });
+  const [shieldAction] = readSf2eAutomationActions({ items: [{ slug: "iomedaes-shield", name: "Iomedae's Shield", system: { actions: { value: 1 } } }] });
+  assert.equal(shieldAction.executable, "iomedaes-shield");
+  assert.equal(shieldAction.role, "defense");
+  assert.equal(shieldAction.actionCost, 1);
+  assert.deepEqual(shieldAction.targetingProfile, { ally: true, self: true, maxTargets: 5 });
+  assert.equal(builderAtomicActionsForStep(shieldAction).length, 1, "shield is one atomic step");
+  assert.deepEqual(readSf2eAutomationActions({ items: [] }), []);
+
+  {
+    const warnings = [];
+    const keepUi = globalThis.ui;
+    globalThis.ui = { notifications: { warn: (message) => warnings.push(message), info() {} } };
+    const keepGame = globalThis.game;
+    const keepWarnLog = console.warn;
+    console.warn = () => {};
+    try {
+      globalThis.game = { system: { id: "sf2e" }, modules: new Map(), user: { isGM: false, targets: new Set() }, users: Object.assign([], { activeGM: null }) };
+      const created = [];
+      const fakeActor = (name, { owned = true, immune = false, level = 1 } = {}) => {
+        const actor = {
+          name, uuid: `Actor.${name}`, isOwner: owned, level,
+          items: immune ? [{ type: "effect", slug: "iomedaes-shield-immunity" }] : [],
+          createEmbeddedDocuments: async (_type, data) => { created.push([name, data[0].system.slug]); return data; },
+        };
+        actor.getActiveTokens = () => [{ name, actor }];
+        return actor;
+      };
+      const tokenOf = (actor) => ({ name: actor.name, actor });
+
+      // An unowned ally with no GM connected is skipped with a warning; the owned caster is shielded.
+      const caster = fakeActor("Caster", { level: 10 });
+      const ally = fakeActor("Ally", { owned: false });
+      const result = await iomedaesShield({ actor: caster, targets: [tokenOf(ally)] });
+      assert.deepEqual(result, { shielded: ["Caster"], skipped: ["Ally"] });
+      assert.deepEqual(created, [["Caster", "effect-force-field"], ["Caster", "iomedaes-shield-immunity"]]);
+      assert.ok(warnings.some((message) => message.includes("Ally")), "warning names the skipped ally");
+
+      // More than five allies: warn and do nothing.
+      created.length = 0;
+      const six = Array.from({ length: 6 }, (_, i) => tokenOf(fakeActor(`A${i}`)));
+      assert.equal(await iomedaesShield({ actor: caster, targets: six }), null);
+      assert.deepEqual(created, []);
+
+      // A recipient still carrying the immunity effect is skipped.
+      const immune = fakeActor("Immune", { immune: true });
+      const mixed = await iomedaesShield({ actor: caster, targets: [tokenOf(immune)] });
+      assert.deepEqual(mixed, { shielded: ["Caster"], skipped: ["Immune"] });
+
+      // GM-side handler: only the GM creates items, and only on an existing actor.
+      const gmCreated = [];
+      globalThis.fromUuid = async (uuid) => (uuid === "Actor.x" ? { createEmbeddedDocuments: async (_t, data) => { gmCreated.push(data); return data; } } : null);
+      assert.equal(await applySf2eEffect({ actorUuid: "Actor.x", effectData: { type: "effect" } }), false, "not the GM");
+      globalThis.game.user.isGM = true;
+      assert.equal(await applySf2eEffect({ actorUuid: "Actor.missing", effectData: { type: "effect" } }), false, "no such actor");
+      assert.equal(await applySf2eEffect({ actorUuid: "Actor.x", effectData: { type: "effect" } }), true);
+      assert.equal(gmCreated.length, 1);
+
+      // Upstream active: delegate to its macro with the targets set.
+      let macroTargets = null;
+      globalThis.game.modules = new Map([["sf2e-anachronism-automation", { active: true, macros: { iomedaesShield: async () => { macroTargets = [...globalThis.game.user.targets]; } } }]]);
+      created.length = 0;
+      const delegated = tokenOf(ally);
+      await iomedaesShield({ actor: caster, targets: [delegated] });
+      assert.deepEqual(macroTargets, [delegated]);
+      assert.deepEqual(created, [], "nothing written by Combater");
+      globalThis.game.modules = new Map([["sf2e-anachronism-automation", { active: true }]]);
+      assert.equal(await iomedaesShield({ actor: caster, targets: [] }), null, "upstream macro missing");
+    } finally {
+      globalThis.ui = keepUi;
+      globalThis.game = keepGame;
+      console.warn = keepWarnLog;
+      delete globalThis.fromUuid;
+    }
+  }
 
   // Recharge hook: registers on pf2e.startTurn only when on, and stands down for the upstream module.
   const hooks = [];
@@ -233,6 +315,24 @@ try {
     for (const [name, fn] of hooks) if (name === "pf2e.startTurn") await fn({ actor: regenActor });
     assert.deepEqual(flagWrites, [["pf2e-combater", "forceFieldTier", { regen: 3, max: 14 }]], "adopted tier 14");
     assert.deepEqual(badgeUpdates, [{ "system.badge.value": 12 }]);
+
+    // Iomedae's Shield regenerates on its creator's turn, not the holder's, and caps at its max.
+    const shieldUpdates = [];
+    const shieldOn = (value, origin) => ({
+      type: "effect", slug: "effect-force-field", flags: { "pf2e-combater": { iomedaesShield: { regen: 5, max: 26 } } },
+      system: { badge: { value }, context: { origin: { actor: origin } } }, update: async (data) => { shieldUpdates.push(data); },
+    });
+    const holder = (effect) => ({ actor: { uuid: "Actor.holder", items: [effect], testUserPermission: () => true } });
+    const creatorTurn = {
+      actor: { uuid: "Actor.creator", flags: {}, items: [], testUserPermission: () => true },
+      combat: { scene: { tokens: [holder(shieldOn(24, "Actor.creator")), holder(shieldOn(10, "Actor.someoneElse"))] } },
+    };
+    for (const [name, fn] of hooks) if (name === "pf2e.startTurn") await fn(creatorTurn);
+    assert.deepEqual(shieldUpdates, [{ "system.badge.value": 26 }], "only the creator's shield, capped at max");
+    shieldUpdates.length = 0;
+    const holderTurn = { actor: { uuid: "Actor.holder", flags: {}, items: [shieldOn(10, "Actor.creator")], testUserPermission: () => true }, combat: creatorTurn.combat };
+    for (const [name, fn] of hooks) if (name === "pf2e.startTurn") await fn(holderTurn);
+    assert.deepEqual(shieldUpdates, [], "the holder's own turn does not regenerate it");
 
     // Upstream active: Force Field stands down entirely.
     hooks.length = 0;

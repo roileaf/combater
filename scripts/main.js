@@ -66,6 +66,7 @@ import { registerRecallKnowledgeChatHooks, resolveRecallKnowledgeRequest } from 
 import { promptAidDc } from "./ui/aid.js";
 import { endPersistentDamageRequest, promptRecoveryDc } from "./ui/assisted-recovery.js";
 import { applyAidEffect } from "./engine/execution/prepare-to-aid.js";
+import { applySf2eEffect } from "./systems/sf2e/automation/iomedaes-shield.js";
 import { registerObservedIntelHooks } from "./rules/observed-intel.js";
 import { registerSuppressingFireHooks } from "./rules/suppressing-fire.js";
 import { registerLeadByExampleHooks } from "./engine/execution/get-em.js";
@@ -617,6 +618,7 @@ Hooks.once("socketlib.ready", () => {
   socket.register("promptRetchResult", promptRetchResult);
   socket.register("resolveRecallKnowledge", resolveRecallKnowledgeRequest);
   socket.register("applyAidEffect", applyAidEffect);
+  socket.register("applySf2eEffect", applySf2eEffect);
   socket.register("promptAidDc", promptAidDc);
   socket.register("promptRecoveryDc", promptRecoveryDc);
   socket.register("endPersistentDamage", endPersistentDamageRequest);

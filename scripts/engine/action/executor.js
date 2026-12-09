@@ -24,6 +24,7 @@ import { executeStrike, strikeVariantIndex } from "../execution/strike.js";
 import { executeAreaFire } from "../execution/area-fire.js";
 import { applyTargetMarkSelfEffect } from "../execution/mark-effect.js";
 import { executeGetEm } from "../execution/get-em.js";
+import { iomedaesShield } from "../../systems/sf2e/automation/iomedaes-shield.js";
 import { transferVitality } from "../../systems/sf2e/automation/vitality-network.js";
 import { executeAttune } from "../execution/attune.js";
 import { setSpellstrikeExpended } from "../../rules/spellstrike-state.js";
@@ -240,6 +241,14 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
     result = transferred
       ? { status: "done", patch: executionPatch(patch, "done", { result: t("Exec.Transferred", "Transferred {n} HP.", { n: transferred.healed }) }) }
       : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.TransferCancelled", "Transfer Vitality cancelled.") }), error: t("Exec.TransferCancelled", "Transfer Vitality cancelled.") };
+  } else if (resolvedAction?.executable === "iomedaes-shield") {
+    // Allies come from the user's Foundry targets, plus the planned one when it isn't among them.
+    const shieldTargets = new Set(globalThis.game?.user?.targets ?? []);
+    if (target?.token) shieldTargets.add(target.token);
+    const outcome = await iomedaesShield({ actor, targets: [...shieldTargets] });
+    result = outcome
+      ? { status: "done", patch: executionPatch(patch, "done", { result: t("Exec.ShieldGranted", "Shielded {n}.", { n: outcome.shielded.length }) }) }
+      : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") }), error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") };
   } else if (resolvedAction?.executable === "area-fire") {
     result = await executeAreaFire({ context, action: resolvedAction, step, choices, event, patch });
   } else if (resolvedAction?.executable === "strike" || resolvedAction?.source === "strike") {

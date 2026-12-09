@@ -222,15 +222,30 @@ async function regenForceField(actor) {
   if (next !== current) await effect.update({ "system.badge.value": next });
 }
 
+// Iomedae's Shields regenerate on their creator's turn, wherever the holder is on the scene.
+async function regenIomedaesShields(creator, combatant) {
+  if (!setting(SETTINGS.sf2eForceFieldRegen)) return;
+  const tokens = combatant?.combat?.scene?.tokens ?? globalThis.canvas?.tokens?.placeables ?? [];
+  for (const token of tokens) {
+    const holder = token?.actor;
+    const effect = forceFieldEffect(holder);
+    const info = effect?.flags?.[MODULE_ID]?.iomedaesShield ?? effect?.flags?.[ANACHRONISM_MODULE_ID]?.iomedaesShield;
+    if (!info || effect.system?.context?.origin?.actor !== creator.uuid || !isPassiveWriter(holder)) continue;
+    const current = Number(effect.system?.badge?.value) || 0;
+    const next = regenBadge(current, info);
+    if (next !== current) await effect.update({ "system.badge.value": next });
+  }
+}
+
 // Each step runs on its own so one failure doesn't skip the rest.
-const START_TURN_STEPS = [regenForceField];
+const START_TURN_STEPS = [regenForceField, regenIomedaesShields];
 
 async function onStartTurn(combatant) {
   const actor = combatant?.actor;
   if (!actor || !isPassiveWriter(actor)) return;
   for (const step of START_TURN_STEPS) {
     try {
-      await step(actor);
+      await step(actor, combatant);
     } catch (err) {
       console.error("pf2e-combater | Force Field start-of-turn step failed", err);
     }

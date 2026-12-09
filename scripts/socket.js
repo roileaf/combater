@@ -75,6 +75,17 @@ export async function requestApplyAidEffect(args = {}) {
   }
 }
 
+// PLAYER → active GM: create an SF2e automation effect (Iomedae's Shield) on an actor the player
+// doesn't own. Resolves to true/false, or null when no GM is connected / socketlib is unavailable.
+export async function requestApplySf2eEffect(args = {}) {
+  if (!socket || !globalThis.game?.users?.activeGM) return null;
+  try {
+    return await socket.executeAsGM("applySf2eEffect", args);
+  } catch (_error) {
+    return null;
+  }
+}
+
 // PLAYER → active GM: set the assisted recovery flat check DC. Resolves to { dc } or
 // { cancelled: true }, or null when no GM is connected / socketlib is unavailable.
 export async function requestRecoveryDc(args = {}) {

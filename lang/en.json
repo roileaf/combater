@@ -1045,6 +1045,8 @@
       "SuppressingFireReminder": "Suppressing Fire: enemies who fail the save become Suppressed until your next turn (applied when they roll).",
       "Transferred": "Transferred {n} HP.",
       "TransferCancelled": "Transfer Vitality cancelled.",
+      "ShieldGranted": "Shielded {n}.",
+      "ShieldFailed": "Iomedae's Shield was not applied.",
       "GetEmApplied": "Get 'Em! on {name}: +1 to attacks against it until your next turn.",
       "GetEmSkipped": "Drag Effect: Get 'Em! onto {names} (no permission to add it).",
       "LeadByExampleStruck": "Lead by Example: Strike rolled with your Charisma on its damage.",
@@ -2343,6 +2345,17 @@
         "Broke": "Breaking in the process.",
         "PassedThrough": "{amount} damage passed through the Force Field due to its damage type."
       },
+      "Shield": {
+        "Title": "Iomedae's Shield",
+        "EffectName": "Effect: Iomedae's Shield",
+        "EffectDescription": "Granted by Iomedae's Shield. A force field that regenerates on its creator's turn. It does not protect against critical hits.",
+        "ImmunityName": "Iomedae's Shield Immunity",
+        "ImmunityDescription": "Recently protected by Iomedae's Shield. Immune to it for 1 hour.",
+        "TooMany": "Iomedae's Shield covers at most {n} allies!",
+        "StillImmune": "{names} still immune to Iomedae's Shield.",
+        "NoGm": "No GM is connected, so Iomedae's Shield could not reach: {names}."
+      },
+      "UpstreamMacroMissing": "SF2e Anachronism Automation is active but its Iomedae's Shield macro is missing.",
       "ForceFieldCrit": "Your Force Field might negate the crit! Flat check: @Check[flat|dc:{dc}]",
       "Vitality": {
         "Title": "Vitality Network Healing",

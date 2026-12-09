@@ -1,6 +1,7 @@
 // Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Starfinder 2e automation features that the planner offers as actions.
 import { t } from "../i18n.js";
+import { IOMEDAES_SHIELD_SLUG } from "../systems/sf2e/automation/iomedaes-shield.js";
 import { actorTransferCap, vitalityNetwork } from "../systems/sf2e/automation/vitality-network.js";
 
 const itemBySlug = (actor, slug) => [...(actor?.items ?? [])].find((item) => (item?.slug ?? item?.system?.slug) === slug) ?? null;
@@ -29,6 +30,27 @@ function readTransferVitality(actor) {
   }];
 }
 
+function readIomedaesShield(actor) {
+  const item = itemBySlug(actor, IOMEDAES_SHIELD_SLUG);
+  if (!item) return [];
+  return [{
+    id: IOMEDAES_SHIELD_SLUG,
+    name: item.name ?? t("Sf2e.Shield.Title", "Iomedae's Shield"),
+    slug: IOMEDAES_SHIELD_SLUG,
+    tacticSlug: IOMEDAES_SHIELD_SLUG,
+    actionCost: Number(item.system?.actions?.value) || 1,
+    actionType: "action",
+    executable: "iomedaes-shield",
+    source: "custom-curated",
+    confidence: "high",
+    detected: true,
+    role: "defense",
+    item,
+    targetingProfile: { ally: true, self: true, maxTargets: 5 },
+    available: true,
+  }];
+}
+
 export function readSf2eAutomationActions(actor) {
-  return [...readTransferVitality(actor)];
+  return [...readTransferVitality(actor), ...readIomedaesShield(actor)];
 }
