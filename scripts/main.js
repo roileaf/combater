@@ -74,6 +74,8 @@ import { registerPf2eHudKnowledgeHooks, showKnowledgeReveal } from "./integratio
 import { initAnimaterIntegration } from "./integrations/animater.js";
 import { isPlannableActor, isPlannableCombatant } from "./rules/actor-eligibility.js";
 import { respondLiveEngineMatrixPing, runLiveEngineMatrix } from "./runtime/live-engine-matrix.js";
+import { createCombaterApi } from "./api/index.js";
+import { applyPanelExecutionResult, revertPanelDraftStep } from "./ui/panel/execution-workflow.js";
 
 let activePanel = null;
 let refreshTimer = null;
@@ -309,6 +311,28 @@ async function openSelectedOrCurrent(source) {
   refreshSceneControls();
 }
 
+// The scripting API works through the panel: open it on the creature the script named. A panel
+// already showing that creature is used as it is (no re-plan between a script's calls).
+async function panelForApi(combatant) {
+  const showing = () => activePanel?._context?.combatant?.id === combatant?.id;
+  if (showing()) return activePanel;
+  activePanel = await openPanelForCurrentCombatant(activePanel, "api", {
+    onClose: handlePanelClosed,
+    combatant,
+  });
+  refreshSceneControls();
+  if (activePanel && !showing()) {
+    // A selected token decides what the panel shows; select the creature the script asked for.
+    const token = combatant?.token?.object ?? null;
+    if (typeof token?.control === "function") {
+      token.control({ releaseOthers: true });
+      activePanel.selectCombatant?.(combatant);
+      await activePanel.refresh("api");
+    }
+  }
+  return activePanel;
+}
+
 async function closeActivePanel() {
   if (!activePanel?.close) return;
   autoOpenSuppressed = true;
@@ -400,6 +424,12 @@ Hooks.once("init", () => {
     module.api = Object.freeze({
       ...(module.api ?? {}),
       runLiveEngineMatrix,
+      // The scripting API for macros and other modules (API.md).
+      ...createCombaterApi({
+        panelFor: panelForApi,
+        applyResult: applyPanelExecutionResult,
+        revert: revertPanelDraftStep,
+      }),
     });
   }
   registerSettings({ decorateFlankingFormGroup: mountFlankingSettingsCards, minimalPartsMenu: MinimalPartsMenu });

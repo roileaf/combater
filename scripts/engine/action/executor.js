@@ -43,6 +43,7 @@ import { HAZARD_DISABLE_EXECUTABLE, rollHazardDisable } from "../../integrations
 import { beginTrackedExecution, recordTrackedExecution } from "../../state/action-tracker.js";
 import { executeDnd5eActivity } from "../../systems/dnd5e/execution.js";
 import { executeDnd5eStudy } from "../../systems/dnd5e/intel.js";
+import { serializeExecution, serializeStep, STEP_EXECUTED_HOOK } from "../../api/shape.js";
 
 export { canvasTokenById, currentTargetSelection, plannedTargetSelection, setTokenTargets, targetTokenId, tokenId } from "../execution/targets.js";
 export { executionReadinessForStep, nextPendingExecutionStep, resetDraftExecution } from "../execution/state.js";
@@ -66,14 +67,53 @@ function livingTargetInReach(context, action, downed) {
   return { token, id: targetTokenId(token), label: t("Label.Target", "Target: {name}", { name }) };
 }
 
+// The chat cards a step posts while it runs (attack, save, spell cards), for the scripting API.
+function collectChatMessages() {
+  const hooks = globalThis.Hooks;
+  const ids = [];
+  if (typeof hooks?.on !== "function" || typeof hooks?.off !== "function") return () => ids;
+  const hookId = hooks.on("createChatMessage", (message) => {
+    // Another user's card posted meanwhile is not this step's.
+    const authorId = message?.author?.id ?? null;
+    const userId = globalThis.game?.user?.id ?? null;
+    if (authorId && userId && authorId !== userId) return;
+    const id = message?.id ?? message?._id;
+    if (id && !ids.includes(id)) ids.push(id);
+  });
+  return () => {
+    hooks.off("createChatMessage", hookId);
+    return ids;
+  };
+}
+
+// Public hook (see API.md): every step that ran, from the panel or the scripting API.
+function announceStepExecuted(context, step, result) {
+  if (result?.status !== "done" && result?.status !== "failed") return;
+  try {
+    globalThis.Hooks?.callAll?.(
+      STEP_EXECUTED_HOOK,
+      context?.combatant?.id ?? null,
+      serializeStep({ ...step, ...(result.patch ?? {}) }),
+      serializeExecution(step, result),
+    );
+  } catch (error) {
+    globalThis.console?.warn?.("pf2e-combater | stepExecuted hook listener failed", error);
+  }
+}
+
 export async function executeDraftStep(options = {}) {
   if (options.step?.quickenedNextTurn) return { ...executionReadinessForStep(options.step), patch: {} };
   const end = beginTrackedExecution(options.context, options.step ?? {});
+  const stopCollecting = collectChatMessages();
   try {
     const result = await executeDraftStepImpl(options);
+    const chatMessageIds = stopCollecting();
+    if (result && typeof result === "object" && chatMessageIds.length) result.chatMessageIds = chatMessageIds;
     await recordTrackedExecution(options.context, { ...options.step, action: options.action ?? options.step?.action }, result);
+    announceStepExecuted(options.context, options.step, result);
     return result;
   } finally {
+    stopCollecting();
     end();
   }
 }

@@ -384,9 +384,9 @@ export async function applyPanelExecutionResult(panel, step, result, event) {
 }
 
 export async function revertPanelDraftStep(panel, instanceId) {
-  if (!panel._canExecuteDraft() || !panel._context) return;
+  if (!panel._canExecuteDraft() || !panel._context) return null;
   const current = panel._findActiveStep(instanceId);
-  if (!current || current?.execution?.status !== "done") return;
+  if (!current || current?.execution?.status !== "done") return null;
   const result = await revertDraftStep({
     context: panel._contextForDraftStep(instanceId) ?? panel._context,
     step: current,
@@ -395,6 +395,7 @@ export async function revertPanelDraftStep(panel, instanceId) {
   clearActionPreview();
   for (const warning of result.warnings ?? []) globalThis.ui?.notifications?.warn?.(warning);
   await panel.refresh("action-execution");
+  return result;
 }
 
 export async function resetPanelExecution(panel) {

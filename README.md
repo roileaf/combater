@@ -49,6 +49,8 @@ More in [Getting Started](https://github.com/roileaf/pf2e-combater/wiki/Getting-
 | **By role** | [GM Guide](https://github.com/roileaf/pf2e-combater/wiki/GM-Guide) · [Player Guide](https://github.com/roileaf/pf2e-combater/wiki/Player-Guide) |
 | **Reference** | [Integrations](https://github.com/roileaf/pf2e-combater/wiki/Integrations) · [Settings](https://github.com/roileaf/pf2e-combater/wiki/Settings) · [FAQ and Troubleshooting](https://github.com/roileaf/pf2e-combater/wiki/FAQ-and-Troubleshooting) |
 
+For macro and module authors: the [scripting API](API.md) (experimental).
+
 What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
 ## D&D 5e
