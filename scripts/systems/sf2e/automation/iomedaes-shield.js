@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Iomedae's Shield: the caster and up to five allies each get a Force Field that regenerates on the
 // caster's turn (the regen itself lives in force-field.js), then a one-hour immunity effect.
 import { MODULE_ID } from "../../../constants.js";

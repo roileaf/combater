@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Environmental Protection: worn armor holds a number of 24 hour charges (its level, at least 1).
 // Turning protection on spends one and applies an effect that renews itself when it runs out. The
 // pure rules (armorProtects, armorCharges, envEffectData) are separate from the actor/hook code.

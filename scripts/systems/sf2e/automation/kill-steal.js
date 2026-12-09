@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Kill Steal triggers when an ally ends their turn having hit one creature twice (a critical hit
 // counts as two). This keeps a per-combatant tally of the hits made during that creature's own turn
 // so the reaction engine's curated "kill-steal" rule can read it. It writes nothing, so it runs on

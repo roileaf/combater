@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Mystic vitality network: it recharges at the start of the owner's turn, and Transfer Vitality
 // spends it to heal. The network is the resource the SpecialResource rule creates on the actor:
 // SF2e stores it under the camelCased slug, actor.system.resources.vitalityNetwork.

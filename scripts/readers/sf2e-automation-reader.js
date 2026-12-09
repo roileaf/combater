@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Starfinder 2e automation features that the planner offers as actions.
 import { t } from "../i18n.js";
 import { isProtectionOn, wornArmorProtects } from "../systems/sf2e/automation/environmental-protection.js";

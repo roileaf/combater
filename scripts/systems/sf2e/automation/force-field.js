@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // Force Field: the "Effect: Force Field" badge is a pool of HP spent before the actor's own, it
 // regenerates at the start of the owner's turn by tier, and the stronger tiers can negate a crit.
 import { MODULE_ID } from "../../../constants.js";

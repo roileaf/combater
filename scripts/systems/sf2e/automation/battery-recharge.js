@@ -1,4 +1,4 @@
-// Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT).
+// Based on sf2e-anachronism-automation by TactiCool-HUN (MIT).
 // A button in the character sheet's inventory that recharges every battery the character carries.
 import { t } from "../../../i18n.js";
 import { SETTINGS, setting } from "../../../settings.js";

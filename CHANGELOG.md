@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Starfinder 2e automation, replacing the SF2e Anachronism Automation module.** Ported from sf2e-anachronism-automation by TactiCool-HUN (MIT). It only runs in Starfinder 2e worlds.
+- **Starfinder 2e automation, replacing the SF2e Anachronism Automation module.** Based on sf2e-anachronism-automation by TactiCool-HUN (MIT). It only runs in Starfinder 2e worlds.
   - **Vitality network recharge.** A mystic's vitality network recharges at the start of their turn (fixes upstream's legendary amount, which is now 8).
   - **Transfer Vitality** is an action in the panel. It asks how much to heal, rolls the healing on the ally you target and spends the network.
   - **Force Field.** Damage is soaked by the force field's hit points (mental and other types it does not cover go through) and the field regenerates. A critical hit shows a reminder. The absorption note on the damage card shows only on the client that applied the damage.
