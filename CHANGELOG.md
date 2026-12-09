@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.4.1]
+
+### Fixed
+
+- **The Combater panel slowed the table down when other players or modules changed things.** Every actor, item or effect update near the panel rebuilt it, even when only another module's bookkeeping changed (for example PF2e Visioner's), and each rebuild pulled the panel to the front. Those updates are now ignored, several changes at once rebuild the panel only once, background rebuilds no longer bring it forward or rebuild it when nothing visible changed, and a minimized panel waits until it is restored.
+
 ## [3.4.0]
 
 ### Added
