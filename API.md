@@ -165,7 +165,7 @@ Every function takes an optional `actorId`. Without it, the actor is the control
 | `game.modules.get("sf2e-anachronism-automation").macros.getEm()` | No equivalent. The Combater panel's Get 'Em! action already applies the effect, including Lead by Example. |
 
 - `transferVitality` opens the healing dialog. With exactly one target, the heal is aimed at it; otherwise the dialog still runs and the card has no target. It returns `{ healed }`, or `null` when nothing was healed.
-- `iomedaesShield` shields the caster and every targeted ally (at most 5 allies: more warns and returns `null`). A player's shield on an ally they do not own is applied by the GM. It returns `{ shielded, skipped }` (creature names), or `null`. `{ shielded: [], skipped: [], delegated: true }` means SF2e Anachronism Automation is active and its macro ran instead.
+- `iomedaesShield` shields the caster and every targeted ally (at most 5 allies: more warns and returns `null`). Targeted enemies are skipped with a warning. A player's shield on an ally they do not own is applied by the GM. It returns `{ shielded, skipped }` (creature names), or `null`. `{ shielded: [], skipped: [], delegated: true }` means SF2e Anachronism Automation is active and its macro ran instead.
 - `toggleEnvironmentalProtection` turns the protection effect on or off. It returns `{ on }` (the new state), `{ delegated: true }` or `null`.
 - `resetEnvironmentalProtection` refills the charges. It returns `{ reset: true }`, `{ delegated: true }` or `null`.
 - While SF2e Anachronism Automation is active, `iomedaesShield`, `toggleEnvironmentalProtection` and `resetEnvironmentalProtection` hand off to that module's macros (`delegated: true`). `transferVitality` does not; it always runs Combater's.
