@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.2.1]
+
+### Fixed
+
+- **United Assault was treated as two Strikes.** Its damage bonus counts the "different creatures" that damaged the target, which was read as a Strike against each of several targets, so Auto-fill overvalued it. It is now one Strike.
+
 ## [3.2.0]
 
 ### Added
