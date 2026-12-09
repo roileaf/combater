@@ -13843,6 +13843,21 @@ const dualHandedAssaultShapedAction = {
 const dualHandedAssaultShapedResult = classifySystemAction(dualHandedAssaultShapedAction, { actionCost: 1, type: "action" });
 assert.notEqual(dualHandedAssaultShapedResult?.role, "multiattack", "a single-Strike ability that merely mentions a free hand must not be misdetected as a two-weapon multiattack, and must not reach the new branch at all");
 
+// United Assault counts the "other different creatures that damaged the target" for a damage bonus.
+// That is a tally of attackers, not a Strike against each of several targets.
+const unitedAssaultAction = {
+  id: "united-assault",
+  name: "United Assault",
+  slug: "united-assault",
+  actionCost: 1,
+  description: "<p>Through countless battles, you've learned you're stronger when working alongside your allies. Make a Strike. Your Strike gains a circumstance bonus to damage rolls equal to the number of other different creatures that damaged the target since the end of the target's last turn, to a maximum of a +4 circumstance bonus.</p>",
+};
+const unitedAssaultResult = classifySystemAction(unitedAssaultAction, { actionCost: 1, type: "action" });
+assert.notEqual(unitedAssaultResult?.role, "multiattack", "counting the different creatures that damaged the target must not read as a multi-target Strike activity");
+assert.equal(unitedAssaultResult.activityProfile?.requiresDistinctTargets, undefined);
+assert.equal(unitedAssaultResult.activityProfile?.distinctStrikeCount, undefined);
+assert.equal(builderAtomicActionsForStep({ ...unitedAssaultAction, ...unitedAssaultResult }).length, 1, "United Assault is one Strike, so it must stay one row");
+
 const ordinaryMultiStrikeAction = {
   id: "custom-ordinary-multistrike",
   name: "Custom Double Claw",

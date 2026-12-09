@@ -676,7 +676,10 @@ function classifySystemActionBase(action, parsedCost) {
   }
 
   const mentionsStride = /\bstrides?\b|\bsteps?\b|\bmoves?\b|\bleaps?\b|\bjumps?\b|\bbounds?\b|\bsprings?\b/.test(text);
-  const mentionsDifferentTargets = /\bdifferent targets?\b|\bseparate targets?\b|\beach against\b|\bdifferent creatures?\b|\bseparate creatures?\b|\bdifferent enem(?:y|ies)\b|\bseparate enem(?:y|ies)\b|\bdifferent foes?\b|\bseparate foes?\b/.test(text);
+  // United Assault: "the number of other different creatures that damaged the target" tallies
+  // attackers for a bonus; it is not a Strike against each of several targets.
+  const targetText = text.replace(/\bnumber of (?:other )?(?:different|separate) (?:targets?|creatures?|enem(?:y|ies)|foes?)\b/g, " ");
+  const mentionsDifferentTargets = /\bdifferent targets?\b|\bseparate targets?\b|\beach against\b|\bdifferent creatures?\b|\bseparate creatures?\b|\bdifferent enem(?:y|ies)\b|\bseparate enem(?:y|ies)\b|\bdifferent foes?\b|\bseparate foes?\b/.test(targetText);
   const mentionsMultipleStrikes = /\b(?:two|three|\d+)\b.{0,30}\bstrikes?\b|\bup to\b.{0,30}\bstrikes?\b|\bnumber of strikes?\b/.test(text);
   const mentionsDelayedMap = /multiple attack penalty.*(?:doesn.t|does not|doesn’t) increase|map.*(?:doesn.t|does not|doesn’t) increase/.test(text);
   const mapAttacks = readMapAttacks(text);
