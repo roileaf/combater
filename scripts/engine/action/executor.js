@@ -24,6 +24,7 @@ import { executeStrike, strikeVariantIndex } from "../execution/strike.js";
 import { executeAreaFire } from "../execution/area-fire.js";
 import { applyTargetMarkSelfEffect } from "../execution/mark-effect.js";
 import { executeGetEm } from "../execution/get-em.js";
+import { transferVitality } from "../../systems/sf2e/automation/vitality-network.js";
 import { executeAttune } from "../execution/attune.js";
 import { setSpellstrikeExpended } from "../../rules/spellstrike-state.js";
 import { executeSustainSpell } from "../execution/sustain.js";
@@ -234,6 +235,11 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
     result = await executeAttune({ actor, action: resolvedAction, patch });
   } else if (resolvedAction?.executable === "get-em") {
     result = await executeGetEm({ actor, context, step, action: resolvedAction, target, event, choices, patch });
+  } else if (resolvedAction?.executable === "transfer-vitality") {
+    const transferred = await transferVitality({ actor, target: target?.token ?? null });
+    result = transferred
+      ? { status: "done", patch: executionPatch(patch, "done", { result: t("Exec.Transferred", "Transferred {n} HP.", { n: transferred.healed }) }) }
+      : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.TransferCancelled", "Transfer Vitality cancelled.") }), error: t("Exec.TransferCancelled", "Transfer Vitality cancelled.") };
   } else if (resolvedAction?.executable === "area-fire") {
     result = await executeAreaFire({ context, action: resolvedAction, step, choices, event, patch });
   } else if (resolvedAction?.executable === "strike" || resolvedAction?.source === "strike") {

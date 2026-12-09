@@ -1043,6 +1043,8 @@
       "PrimaryTargetMiss": "Primary Target {name} was missed.",
       "PrimaryTargetRolled": "Primary Target Strike rolled against {name}.",
       "SuppressingFireReminder": "Suppressing Fire: enemies who fail the save become Suppressed until your next turn (applied when they roll).",
+      "Transferred": "Transferred {n} HP.",
+      "TransferCancelled": "Transfer Vitality cancelled.",
       "GetEmApplied": "Get 'Em! on {name}: +1 to attacks against it until your next turn.",
       "GetEmSkipped": "Drag Effect: Get 'Em! onto {names} (no permission to add it).",
       "LeadByExampleStruck": "Lead by Example: Strike rolled with your Charisma on its damage.",
@@ -1130,6 +1132,7 @@
       "Summon": "Summoning spell adds an ally to the battlefield."
     },
     "Avail": {
+      "NetworkEmpty": "Your vitality network is empty.",
       "WeaponAlreadyLoaded": "{weapon} is already loaded.",
       "NoTargetInRange": "No target in range.",
       "AttackPathBlocked": "Attack path to target is blocked.",
@@ -2331,6 +2334,14 @@
       "NoFocusForAmp": "No Focus Points left to amp this cantrip."
     },
     "Sf2e": {
+      "Feature": {
+        "VitalityRecharge": "Vitality network recharge"
+      },
+      "Vitality": {
+        "Title": "Vitality Network Healing",
+        "Healing": "Healing",
+        "Possible": "Possible heal: 1 - {max}"
+      },
       "UpstreamActive": "Combater's Starfinder automation is off while SF2e Anachronism Automation is active: {features}. Turn that module off to let Combater handle them."
     }
   }
