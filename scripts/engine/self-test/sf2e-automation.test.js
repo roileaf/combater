@@ -116,7 +116,7 @@ try {
       const ally = fakeActor("Ally", { owned: false });
       const result = await iomedaesShield({ actor: caster, targets: [tokenOf(ally)] });
       assert.deepEqual(result, { shielded: ["Caster"], skipped: ["Ally"] });
-      assert.deepEqual(created, [["Caster", "effect-force-field"], ["Caster", "iomedaes-shield-immunity"]]);
+      assert.deepEqual(created, [["Caster", "iomedaes-shield-immunity"], ["Caster", "effect-force-field"]]);
       assert.ok(warnings.some((message) => message.includes("Ally")), "warning names the skipped ally");
 
       // More than five allies: warn and do nothing.
@@ -132,19 +132,52 @@ try {
 
       // GM-side handler: only the GM creates items, and only on an existing actor.
       const gmCreated = [];
-      globalThis.fromUuid = async (uuid) => (uuid === "Actor.x" ? { createEmbeddedDocuments: async (_t, data) => { gmCreated.push(data); return data; } } : null);
-      assert.equal(await applySf2eEffect({ actorUuid: "Actor.x", effectData: { type: "effect" } }), false, "not the GM");
+      globalThis.fromUuid = async (uuid) => ({
+        "Actor.x": { createEmbeddedDocuments: async (_t, data) => { gmCreated.push(data[0]); return data; } },
+        "Actor.Caster": caster,
+      })[uuid] ?? null;
+      const request = { actorUuid: "Actor.x", casterUuid: "Actor.Caster", kind: "shield" };
+      assert.equal(await applySf2eEffect(request), false, "not the GM");
       globalThis.game.user.isGM = true;
-      assert.equal(await applySf2eEffect({ actorUuid: "Actor.missing", effectData: { type: "effect" } }), false, "no such actor");
-      assert.equal(await applySf2eEffect({ actorUuid: "Actor.x", effectData: { type: "effect" } }), true);
-      assert.equal(gmCreated.length, 1);
+      assert.equal(await applySf2eEffect({ ...request, actorUuid: "Actor.missing" }), false, "no such actor");
+      assert.equal(await applySf2eEffect({ ...request, casterUuid: "Actor.missing" }), false, "no such caster");
+      assert.equal(await applySf2eEffect({ ...request, kind: "anything-else" }), false, "unknown kind refused");
+      assert.equal(await applySf2eEffect({ ...request, effectData: { type: "effect", system: { rules: [{ key: "FlatModifier" }] } } , kind: undefined }), false, "raw effect data is not accepted");
+      assert.equal(gmCreated.length, 0);
+      assert.equal(await applySf2eEffect(request), true);
+      assert.equal(await applySf2eEffect({ ...request, kind: "immunity" }), true);
+      assert.equal(gmCreated[0].system.slug, "effect-force-field");
+      assert.deepEqual(gmCreated[0].flags["pf2e-combater"].iomedaesShield, { regen: 5, max: 26 }, "stats from the caster's level (10)");
+      assert.equal(gmCreated[0].system.context.origin.actor, "Actor.Caster");
+      assert.equal(gmCreated[1].system.slug, "iomedaes-shield-immunity");
+      assert.equal(gmCreated.length, 2);
+
+      // The immunity is written first; if it fails no shield is created and the recipient is skipped.
+      created.length = 0;
+      const flaky = fakeActor("Flaky");
+      flaky.createEmbeddedDocuments = async (_type, data) => {
+        if (data[0].system.slug === "iomedaes-shield-immunity") throw new Error("denied");
+        created.push(["Flaky", data[0].system.slug]);
+        return data;
+      };
+      const keepError = console.error;
+      console.error = () => {};
+      let partial;
+      try {
+        partial = await iomedaesShield({ actor: caster, targets: [tokenOf(flaky)] });
+      } finally {
+        console.error = keepError;
+      }
+      assert.deepEqual(partial, { shielded: ["Caster"], skipped: ["Flaky"] });
+      assert.ok(!created.some(([name]) => name === "Flaky"), "no shield without the immunity");
 
       // Upstream active: delegate to its macro with the targets set.
       let macroTargets = null;
       globalThis.game.modules = new Map([["sf2e-anachronism-automation", { active: true, macros: { iomedaesShield: async () => { macroTargets = [...globalThis.game.user.targets]; } } }]]);
       created.length = 0;
       const delegated = tokenOf(ally);
-      await iomedaesShield({ actor: caster, targets: [delegated] });
+      const delegatedResult = await iomedaesShield({ actor: caster, targets: [delegated] });
+      assert.deepEqual(delegatedResult, { shielded: [], skipped: [], delegated: true });
       assert.deepEqual(macroTargets, [delegated]);
       assert.deepEqual(created, [], "nothing written by Combater");
       globalThis.game.modules = new Map([["sf2e-anachronism-automation", { active: true }]]);
@@ -333,6 +366,13 @@ try {
     const holderTurn = { actor: { uuid: "Actor.holder", flags: {}, items: [shieldOn(10, "Actor.creator")], testUserPermission: () => true }, combat: creatorTurn.combat };
     for (const [name, fn] of hooks) if (name === "pf2e.startTurn") await fn(holderTurn);
     assert.deepEqual(shieldUpdates, [], "the holder's own turn does not regenerate it");
+
+    // A holder with their own tiered field and a shield: the shield regenerates, the own field is untouched.
+    const ownField = { type: "effect", slug: "effect-force-field", flags: {}, system: { badge: { value: 3, max: 14 }, context: {} }, update: async (data) => { shieldUpdates.push(["own", data]); } };
+    const both = { actor: { uuid: "Actor.holder", items: [ownField, shieldOn(20, "Actor.creator")], testUserPermission: () => true } };
+    shieldUpdates.length = 0;
+    for (const [name, fn] of hooks) if (name === "pf2e.startTurn") await fn({ ...creatorTurn, combat: { scene: { tokens: [both] } } });
+    assert.deepEqual(shieldUpdates, [{ "system.badge.value": 25 }], "shield regenerates even after the holder's own field");
 
     // Upstream active: Force Field stands down entirely.
     hooks.length = 0;

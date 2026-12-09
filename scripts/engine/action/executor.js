@@ -247,7 +247,7 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
     if (target?.token) shieldTargets.add(target.token);
     const outcome = await iomedaesShield({ actor, targets: [...shieldTargets] });
     result = outcome
-      ? { status: "done", patch: executionPatch(patch, "done", { result: t("Exec.ShieldGranted", "Shielded {n}.", { n: outcome.shielded.length }) }) }
+      ? { status: "done", patch: executionPatch(patch, "done", { result: outcome.delegated ? t("Exec.ShieldDelegated", "Iomedae's Shield sent to SF2e Anachronism Automation.") : t("Exec.ShieldGranted", "Shielded {n}.", { n: outcome.shielded.length }) }) }
       : { status: "failed", patch: executionPatch(patch, "failed", { error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") }), error: t("Exec.ShieldFailed", "Iomedae's Shield was not applied.") };
   } else if (resolvedAction?.executable === "area-fire") {
     result = await executeAreaFire({ context, action: resolvedAction, step, choices, event, patch });

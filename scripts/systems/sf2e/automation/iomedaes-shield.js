@@ -50,12 +50,22 @@ export function shieldImmunityData() {
   };
 }
 
-// GM side of the socket: create an effect on an actor the requesting player doesn't own.
-export async function applySf2eEffect({ actorUuid, effectData } = {}) {
+// The effect for a request kind; the GM builds it itself so a player can't send arbitrary rules.
+function effectForKind(kind, caster) {
+  if (kind === "shield") return shieldEffectData(caster, shieldStats(caster.level ?? caster.system?.details?.level?.value));
+  if (kind === "immunity") return shieldImmunityData();
+  return null;
+}
+
+// GM side of the socket: put the shield or its immunity on an actor the requesting player doesn't own.
+export async function applySf2eEffect({ actorUuid, casterUuid, kind } = {}) {
   try {
-    if (!globalThis.game?.user?.isGM || effectData?.type !== "effect") return false;
+    if (!globalThis.game?.user?.isGM) return false;
     const actor = await globalThis.fromUuid?.(actorUuid);
-    if (typeof actor?.createEmbeddedDocuments !== "function") return false;
+    const caster = await globalThis.fromUuid?.(casterUuid);
+    if (typeof actor?.createEmbeddedDocuments !== "function" || !caster) return false;
+    const effectData = effectForKind(kind, caster);
+    if (!effectData) return false;
     const created = await actor.createEmbeddedDocuments("Item", [effectData]);
     return created.length > 0;
   } catch (err) {
@@ -66,19 +76,19 @@ export async function applySf2eEffect({ actorUuid, effectData } = {}) {
 
 const hasImmunity = (actor) => [...(actor?.items ?? [])].some((item) => item.type === "effect" && item.slug === IMMUNITY_SLUG);
 
-async function applyEffect(actor, effectData) {
-  if (actor.isOwner) {
-    const created = await actor.createEmbeddedDocuments("Item", [effectData]);
+async function applyEffect(recipient, kind, caster) {
+  if (recipient.isOwner) {
+    const created = await recipient.createEmbeddedDocuments("Item", [effectForKind(kind, caster)]);
     return created.length > 0;
   }
-  return requestApplySf2eEffect({ actorUuid: actor.uuid, effectData });
+  return requestApplySf2eEffect({ actorUuid: recipient.uuid, casterUuid: caster.uuid, kind });
 }
 
-function delegateToUpstream(targets) {
+async function delegateToUpstream(targets) {
   const macro = globalThis.game.modules.get(ANACHRONISM_MODULE_ID)?.macros?.iomedaesShield;
   if (typeof macro !== "function") {
     globalThis.ui?.notifications?.warn?.(t("Sf2e.UpstreamMacroMissing", "SF2e Anachronism Automation is active but its Iomedae's Shield macro is missing."));
-    return null;
+    return false;
   }
   const current = globalThis.game.user.targets;
   if (typeof current?.clear === "function" && typeof current?.add === "function") {
@@ -87,15 +97,16 @@ function delegateToUpstream(targets) {
   } else {
     globalThis.game.user.targets = new Set(targets);
   }
-  return macro();
+  await macro();
+  return true;
 }
 
 export async function iomedaesShield({ actor, targets = [] } = {}) {
   try {
     if (!actor) return null;
     if (anachronismActive()) {
-      await delegateToUpstream(targets);
-      return null;
+      if (!await delegateToUpstream(targets)) return null;
+      return { shielded: [], skipped: [], delegated: true };
     }
     const allies = [...targets].filter((token) => token?.actor && token.actor !== actor);
     if (allies.length > MAX_ALLIES) {
@@ -105,8 +116,7 @@ export async function iomedaesShield({ actor, targets = [] } = {}) {
     const casterToken = actor.getActiveTokens?.()[0];
     const recipients = (casterToken ? [casterToken, ...allies] : allies).map((token) => token.actor);
     if (!casterToken) recipients.unshift(actor);
-    const stats = shieldStats(actor.level ?? actor.system?.details?.level?.value);
-    const shielded = [];
+        const shielded = [];
     const skipped = [];
     const unreachable = [];
     const immune = [];
@@ -117,8 +127,8 @@ export async function iomedaesShield({ actor, targets = [] } = {}) {
         continue;
       }
       try {
-        const done = await applyEffect(recipient, shieldEffectData(actor, stats))
-          && await applyEffect(recipient, shieldImmunityData());
+        // Immunity first: if it can't land the shield isn't given, so a recast can't stack shields.
+        const done = await applyEffect(recipient, "immunity", actor) && await applyEffect(recipient, "shield", actor);
         if (done) {
           shielded.push(recipient.name);
           continue;

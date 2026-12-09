@@ -228,12 +228,16 @@ async function regenIomedaesShields(creator, combatant) {
   const tokens = combatant?.combat?.scene?.tokens ?? globalThis.canvas?.tokens?.placeables ?? [];
   for (const token of tokens) {
     const holder = token?.actor;
-    const effect = forceFieldEffect(holder);
-    const info = effect?.flags?.[MODULE_ID]?.iomedaesShield ?? effect?.flags?.[ANACHRONISM_MODULE_ID]?.iomedaesShield;
-    if (!info || effect.system?.context?.origin?.actor !== creator.uuid || !isPassiveWriter(holder)) continue;
-    const current = Number(effect.system?.badge?.value) || 0;
-    const next = regenBadge(current, info);
-    if (next !== current) await effect.update({ "system.badge.value": next });
+    if (!holder || !isPassiveWriter(holder)) continue;
+    // A holder can carry their own Force Field next to a shield: regen only the shield effects.
+    for (const effect of [...(holder.items ?? [])]) {
+      if (effect.type !== "effect" || effect.slug !== FORCE_FIELD_SLUG) continue;
+      const info = effect.flags?.[MODULE_ID]?.iomedaesShield ?? effect.flags?.[ANACHRONISM_MODULE_ID]?.iomedaesShield;
+      if (!info || effect.system?.context?.origin?.actor !== creator.uuid) continue;
+      const current = Number(effect.system?.badge?.value) || 0;
+      const next = regenBadge(current, info);
+      if (next !== current) await effect.update({ "system.badge.value": next });
+    }
   }
 }
 

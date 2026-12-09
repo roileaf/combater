@@ -1046,6 +1046,7 @@
       "Transferred": "Transferred {n} HP.",
       "TransferCancelled": "Transfer Vitality cancelled.",
       "ShieldGranted": "Shielded {n}.",
+      "ShieldDelegated": "Iomedae's Shield sent to SF2e Anachronism Automation.",
       "ShieldFailed": "Iomedae's Shield was not applied.",
       "GetEmApplied": "Get 'Em! on {name}: +1 to attacks against it until your next turn.",
       "GetEmSkipped": "Drag Effect: Get 'Em! onto {names} (no permission to add it).",
