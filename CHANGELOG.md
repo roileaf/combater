@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0]
+
+### Added
+
+- **Scripting API for macros and other modules (experimental, GM only).** `game.modules.get("pf2e-combater").api` can ask the planner for its best plans (`suggestPlans`), put one in the plan (`setDraft`), read the plan (`getDraft`), run it one step at a time (`runNextStep`) and undo the last step (`undoLastStep`). It drives the panel, so the GM sees every step, and it returns plain JSON. `api.apiVersion` is `1.0.0`. See [API.md](API.md).
+- **`pf2e-combater.stepExecuted` hook.** Fires for every step that runs, from a script or a click in the panel, with the step, its result and the chat cards it posted.
+
 ## [3.2.1]
 
 ### Fixed
