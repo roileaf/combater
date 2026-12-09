@@ -1,11 +1,20 @@
+import { memoizeString } from "../string-memo.js";
+
 const WORD_NUMBERS = {
   one: 1,
   two: 2,
   three: 3,
 };
 
+// Memoized: every panel rebuild slugs the same action names, traits and labels thousands of times.
+const memoizedSlug = memoizeString(slugText);
+
 export function slugify(value) {
-  return String(value ?? "")
+  return memoizedSlug(value);
+}
+
+function slugText(value) {
+  return value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()

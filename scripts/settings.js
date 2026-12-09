@@ -121,10 +121,23 @@ export function panelComponentsEnabled() {
   return componentEnabled("tracker") || componentEnabled("planner");
 }
 
+// Foundry runs a setting's onChange before the change hooks fire, so drop cached values first: an
+// onChange that reads its own setting must see the new value.
+function registerSetting(key, config) {
+  const onChange = config?.onChange;
+  game.settings.register(MODULE_ID, key, {
+    ...config,
+    onChange: (...args) => {
+      clearSettingCache();
+      return onChange?.(...args);
+    },
+  });
+}
+
 export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu } = {}) {
   for (const [name, key] of Object.entries(COMPONENT_SETTINGS)) {
     const label = name[0].toUpperCase() + name.slice(1);
-    game.settings.register(MODULE_ID, key, {
+    registerSetting(key, {
       name: `PF2E_COMBATER.Settings.Component${label}.Name`,
       hint: `PF2E_COMBATER.Settings.Component${label}.Hint`,
       scope: "world",
@@ -135,7 +148,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     });
   }
 
-  game.settings.register(MODULE_ID, SETTINGS.autoOpen, {
+  registerSetting(SETTINGS.autoOpen, {
     name: "PF2E_COMBATER.Settings.AutoOpen.Name",
     hint: "PF2E_COMBATER.Settings.AutoOpen.Hint",
     scope: "client",
@@ -145,7 +158,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
   });
 
   // GM only: open the window by itself on NPC turns, and put it away on player-owned turns.
-  game.settings.register(MODULE_ID, SETTINGS.autoOpenNpcTurnsOnly, {
+  registerSetting(SETTINGS.autoOpenNpcTurnsOnly, {
     name: "PF2E_COMBATER.Settings.AutoOpenNpcTurnsOnly.Name",
     hint: "PF2E_COMBATER.Settings.AutoOpenNpcTurnsOnly.Hint",
     scope: "client",
@@ -155,7 +168,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
   });
 
   // Players: open the window by itself on turns of creatures they own, and put it away otherwise.
-  game.settings.register(MODULE_ID, SETTINGS.autoOpenOwnTurnsOnly, {
+  registerSetting(SETTINGS.autoOpenOwnTurnsOnly, {
     name: "PF2E_COMBATER.Settings.AutoOpenOwnTurnsOnly.Name",
     hint: "PF2E_COMBATER.Settings.AutoOpenOwnTurnsOnly.Hint",
     scope: "client",
@@ -164,7 +177,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: false,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.showReactionMarker, {
+  registerSetting(SETTINGS.showReactionMarker, {
     name: "PF2E_COMBATER.Settings.ShowReactionMarker.Name",
     hint: "PF2E_COMBATER.Settings.ShowReactionMarker.Hint",
     scope: "client",
@@ -174,7 +187,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     onChange: () => Hooks.callAll("pf2e-combater.reactionMarkerChanged"),
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.compactDefault, {
+  registerSetting(SETTINGS.compactDefault, {
     name: "PF2E_COMBATER.Settings.CompactDefault.Name",
     hint: "PF2E_COMBATER.Settings.CompactDefault.Hint",
     scope: "client",
@@ -185,7 +198,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
 
   // Tracker only: the minimal bar (action tracker, End turn, Delay/Ready) with the planner
   // switched off. The GM picks what players get by default; each user can override it.
-  game.settings.register(MODULE_ID, SETTINGS.panelMode, {
+  registerSetting(SETTINGS.panelMode, {
     name: "PF2E_COMBATER.Settings.PanelMode.Name",
     hint: "PF2E_COMBATER.Settings.PanelMode.Hint",
     scope: "client",
@@ -200,7 +213,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     onChange: () => Hooks.callAll("pf2e-combater.panelModeChanged"),
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.playerPanelMode, {
+  registerSetting(SETTINGS.playerPanelMode, {
     name: "PF2E_COMBATER.Settings.PlayerPanelMode.Name",
     hint: "PF2E_COMBATER.Settings.PlayerPanelMode.Hint",
     scope: "world",
@@ -214,7 +227,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     onChange: () => Hooks.callAll("pf2e-combater.panelModeChanged"),
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.minimalParts, {
+  registerSetting(SETTINGS.minimalParts, {
     scope: "client",
     config: false,
     type: Object,
@@ -233,7 +246,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     });
   }
 
-  game.settings.register(MODULE_ID, SETTINGS.rememberPanelPosition, {
+  registerSetting(SETTINGS.rememberPanelPosition, {
     name: "PF2E_COMBATER.Settings.RememberPanelPosition.Name",
     hint: "PF2E_COMBATER.Settings.RememberPanelPosition.Hint",
     scope: "client",
@@ -242,7 +255,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: true,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.showTurnNavigation, {
+  registerSetting(SETTINGS.showTurnNavigation, {
     name: "PF2E_COMBATER.Settings.ShowTurnNavigation.Name",
     hint: "PF2E_COMBATER.Settings.ShowTurnNavigation.Hint",
     scope: "client",
@@ -252,7 +265,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     onChange: () => Hooks.callAll("pf2e-combater.turnNavigationChanged"),
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.runBrowserPicks, {
+  registerSetting(SETTINGS.runBrowserPicks, {
     name: "PF2E_COMBATER.Settings.RunBrowserPicks.Name",
     hint: "PF2E_COMBATER.Settings.RunBrowserPicks.Hint",
     scope: "client",
@@ -261,7 +274,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: true,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.enableSpellRecommendations, {
+  registerSetting(SETTINGS.enableSpellRecommendations, {
     name: "PF2E_COMBATER.Settings.EnableSpellRecommendations.Name",
     hint: "PF2E_COMBATER.Settings.EnableSpellRecommendations.Hint",
     scope: "world",
@@ -270,7 +283,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: true,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.hideUntrainedSkillActions, {
+  registerSetting(SETTINGS.hideUntrainedSkillActions, {
     name: "PF2E_COMBATER.Settings.HideUntrainedSkillActions.Name",
     hint: "PF2E_COMBATER.Settings.HideUntrainedSkillActions.Hint",
     scope: "world",
@@ -279,7 +292,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: true,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.includeUnknownCustomActions, {
+  registerSetting(SETTINGS.includeUnknownCustomActions, {
     name: "PF2E_COMBATER.Settings.IncludeUnknownCustomActions.Name",
     hint: "PF2E_COMBATER.Settings.IncludeUnknownCustomActions.Hint",
     scope: "world",
@@ -288,7 +301,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: false,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.hideAutoFillFromPlayers, {
+  registerSetting(SETTINGS.hideAutoFillFromPlayers, {
     name: "PF2E_COMBATER.Settings.HideAutoFillFromPlayers.Name",
     hint: "PF2E_COMBATER.Settings.HideAutoFillFromPlayers.Hint",
     scope: "world",
@@ -297,7 +310,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: false,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.playerAutoFillWhen, {
+  registerSetting(SETTINGS.playerAutoFillWhen, {
     name: "PF2E_COMBATER.Settings.PlayerAutoFillWhen.Name",
     hint: "PF2E_COMBATER.Settings.PlayerAutoFillWhen.Hint",
     scope: "world",
@@ -313,7 +326,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     onChange: () => Hooks.callAll("pf2e-combater.minimalPartsChanged"),
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.nativeRollContextPreflight, {
+  registerSetting(SETTINGS.nativeRollContextPreflight, {
     name: "PF2E_COMBATER.Settings.NativeRollContextPreflight.Name",
     hint: "PF2E_COMBATER.Settings.NativeRollContextPreflight.Hint",
     scope: "world",
@@ -323,7 +336,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     onChange: () => Hooks.callAll("pf2e-combater.preflightSettingChanged"),
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.showDebugTab, {
+  registerSetting(SETTINGS.showDebugTab, {
     name: "PF2E_COMBATER.Settings.ShowDebugTab.Name",
     hint: "PF2E_COMBATER.Settings.ShowDebugTab.Hint",
     scope: "client",
@@ -332,7 +345,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: false,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.disableForPlayers, {
+  registerSetting(SETTINGS.disableForPlayers, {
     name: "PF2E_COMBATER.Settings.DisableForPlayers.Name",
     hint: "PF2E_COMBATER.Settings.DisableForPlayers.Hint",
     scope: "world",
@@ -358,7 +371,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
       }
     })({ required: true, choices: flankingChoices, initial: "raw" })
     : String;
-  game.settings.register(MODULE_ID, SETTINGS.flankingSizeRule, {
+  registerSetting(SETTINGS.flankingSizeRule, {
     name: "PF2E_COMBATER.Settings.FlankingSizeRule.Name",
     hint: "PF2E_COMBATER.Settings.FlankingSizeRule.Hint",
     scope: "world",
@@ -369,7 +382,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: "raw",
   });
   // D&D 5e flanking is an optional rule (DMG): off, advantage, or the common +2 variant.
-  game.settings.register(MODULE_ID, SETTINGS.dnd5eFlanking, {
+  registerSetting(SETTINGS.dnd5eFlanking, {
     name: "PF2E_COMBATER.Settings.Dnd5eFlanking.Name",
     hint: "PF2E_COMBATER.Settings.Dnd5eFlanking.Hint",
     scope: "world",
@@ -382,7 +395,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     },
     default: "off",
   });
-  game.settings.register(MODULE_ID, SETTINGS.raisePcShieldsWhenDefending, {
+  registerSetting(SETTINGS.raisePcShieldsWhenDefending, {
     name: "PF2E_COMBATER.Settings.RaisePcShieldsWhenDefending.Name",
     hint: "PF2E_COMBATER.Settings.RaisePcShieldsWhenDefending.Hint",
     scope: "world",
@@ -390,7 +403,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
-  game.settings.register(MODULE_ID, SETTINGS.enrageBarbariansAtCombatStart, {
+  registerSetting(SETTINGS.enrageBarbariansAtCombatStart, {
     name: "PF2E_COMBATER.Settings.EnrageBarbariansAtCombatStart.Name",
     hint: "PF2E_COMBATER.Settings.EnrageBarbariansAtCombatStart.Hint",
     scope: "world",
@@ -398,7 +411,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
-  game.settings.register(MODULE_ID, SETTINGS.defaultIntelRevealMode, {
+  registerSetting(SETTINGS.defaultIntelRevealMode, {
     name: "PF2E_COMBATER.Settings.DefaultIntelRevealMode.Name",
     hint: "PF2E_COMBATER.Settings.DefaultIntelRevealMode.Hint",
     scope: "world",
@@ -411,7 +424,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: "exact",
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.falseIntelSteersPlans, {
+  registerSetting(SETTINGS.falseIntelSteersPlans, {
     name: "PF2E_COMBATER.Settings.FalseIntelSteersPlans.Name",
     hint: "PF2E_COMBATER.Settings.FalseIntelSteersPlans.Hint",
     scope: "world",
@@ -420,7 +433,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: true,
   });
 
-  game.settings.register(MODULE_ID, SETTINGS.learnObservedIntel, {
+  registerSetting(SETTINGS.learnObservedIntel, {
     name: "PF2E_COMBATER.Settings.LearnObservedIntel.Name",
     hint: "PF2E_COMBATER.Settings.LearnObservedIntel.Hint",
     scope: "world",
@@ -428,7 +441,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: true,
   });
-  game.settings.register(MODULE_ID, SETTINGS.learnAppliedDefenses, {
+  registerSetting(SETTINGS.learnAppliedDefenses, {
     name: "PF2E_COMBATER.Settings.LearnAppliedDefenses.Name",
     hint: "PF2E_COMBATER.Settings.LearnAppliedDefenses.Hint",
     scope: "world",
@@ -436,7 +449,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
-  game.settings.register(MODULE_ID, SETTINGS.recallKnowledgeToParty, {
+  registerSetting(SETTINGS.recallKnowledgeToParty, {
     name: "PF2E_COMBATER.Settings.RecallKnowledgeToParty.Name",
     hint: "PF2E_COMBATER.Settings.RecallKnowledgeToParty.Hint",
     scope: "world",
@@ -444,7 +457,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
-  game.settings.register(MODULE_ID, SETTINGS.recallKnowledgeQuestions, {
+  registerSetting(SETTINGS.recallKnowledgeQuestions, {
     name: "PF2E_COMBATER.Settings.RecallKnowledgeQuestions.Name",
     hint: "PF2E_COMBATER.Settings.RecallKnowledgeQuestions.Hint",
     scope: "world",
@@ -456,7 +469,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     },
     default: "standard",
   });
-  game.settings.register(MODULE_ID, SETTINGS.recallKnowledgeAuto, {
+  registerSetting(SETTINGS.recallKnowledgeAuto, {
     name: "PF2E_COMBATER.Settings.RecallKnowledgeAuto.Name",
     hint: "PF2E_COMBATER.Settings.RecallKnowledgeAuto.Hint",
     scope: "world",
@@ -469,7 +482,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     },
     default: "off",
   });
-  game.settings.register(MODULE_ID, SETTINGS.recallKnowledgeForgetHours, {
+  registerSetting(SETTINGS.recallKnowledgeForgetHours, {
     name: "PF2E_COMBATER.Settings.RecallKnowledgeForgetHours.Name",
     hint: "PF2E_COMBATER.Settings.RecallKnowledgeForgetHours.Hint",
     scope: "world",
@@ -477,7 +490,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Number,
     default: 0,
   });
-  game.settings.register(MODULE_ID, SETTINGS.unmystifyOnIdentity, {
+  registerSetting(SETTINGS.unmystifyOnIdentity, {
     name: "PF2E_COMBATER.Settings.UnmystifyOnIdentity.Name",
     hint: "PF2E_COMBATER.Settings.UnmystifyOnIdentity.Hint",
     scope: "world",
@@ -485,7 +498,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
-  game.settings.register(MODULE_ID, SETTINGS.reactionsBeforeFirstTurn, {
+  registerSetting(SETTINGS.reactionsBeforeFirstTurn, {
     name: "PF2E_COMBATER.Settings.ReactionsBeforeFirstTurn.Name",
     hint: "PF2E_COMBATER.Settings.ReactionsBeforeFirstTurn.Hint",
     scope: "world",
@@ -493,7 +506,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: true,
   });
-  game.settings.register(MODULE_ID, SETTINGS.reactionPrompts, {
+  registerSetting(SETTINGS.reactionPrompts, {
     name: "PF2E_COMBATER.Settings.ReactionPrompts.Name",
     hint: "PF2E_COMBATER.Settings.ReactionPrompts.Hint",
     scope: "world",
@@ -507,7 +520,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: "all",
     onChange: () => Hooks.callAll("pf2e-combater.reactionPromptsChanged"),
   });
-  game.settings.register(MODULE_ID, SETTINGS.reactionPromptsPossible, {
+  registerSetting(SETTINGS.reactionPromptsPossible, {
     name: "PF2E_COMBATER.Settings.ReactionPromptsPossible.Name",
     hint: "PF2E_COMBATER.Settings.ReactionPromptsPossible.Hint",
     scope: "world",
@@ -515,7 +528,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: true,
   });
-  game.settings.register(MODULE_ID, SETTINGS.reactionPromptsShown, {
+  registerSetting(SETTINGS.reactionPromptsShown, {
     name: "PF2E_COMBATER.Settings.ReactionPromptsShown.Name",
     hint: "PF2E_COMBATER.Settings.ReactionPromptsShown.Hint",
     scope: "client",
@@ -524,7 +537,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     default: true,
     onChange: () => Hooks.callAll("pf2e-combater.reactionPromptsChanged"),
   });
-  game.settings.register(MODULE_ID, SETTINGS.combatTrackerActions, {
+  registerSetting(SETTINGS.combatTrackerActions, {
     name: "PF2E_COMBATER.Settings.CombatTrackerActions.Name",
     hint: "PF2E_COMBATER.Settings.CombatTrackerActions.Hint",
     scope: "client",
@@ -536,7 +549,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
       globalThis.foundry?.applications?.instances?.get?.("pf2e-hud-tracker")?.render?.();
     },
   });
-  game.settings.register(MODULE_ID, SETTINGS.autoFillOnTurnStart, {
+  registerSetting(SETTINGS.autoFillOnTurnStart, {
     name: "PF2E_COMBATER.Settings.AutoFillOnTurnStart.Name",
     hint: "PF2E_COMBATER.Settings.AutoFillOnTurnStart.Hint",
     scope: "client",
@@ -544,7 +557,7 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: false,
   });
-  game.settings.register(MODULE_ID, "visionerCombatSettingsMigrated", {
+  registerSetting("visionerCombatSettingsMigrated", {
     scope: "world",
     config: false,
     type: Boolean,
@@ -603,9 +616,45 @@ export function setting(key) {
   return game.settings.get(MODULE_ID, key);
 }
 
+// Foundry finds a setting by scanning its storage and copies the value on every read, and a panel
+// rebuild reads the same few settings thousands of times. Once the game is ready, simple values
+// (booleans, numbers, strings) are remembered until any setting changes. Objects are never cached,
+// so a caller can't change a shared copy.
+const settingCache = new Map();
+let settingCacheHooks = null;
+let settingCacheStore = null;
+
+function settingCacheActive() {
+  const game = globalThis.game;
+  if (game?.ready !== true) return false;
+  const hooks = globalThis.Hooks;
+  if (typeof hooks?.on !== "function") return false;
+  if (settingCacheHooks !== hooks) {
+    const clear = () => settingCache.clear();
+    for (const hook of ["createSetting", "updateSetting", "deleteSetting", "clientSettingChanged"]) hooks.on(hook, clear);
+    settingCacheHooks = hooks;
+    settingCache.clear();
+  }
+  if (settingCacheStore !== game.settings) {
+    settingCacheStore = game.settings;
+    settingCache.clear();
+  }
+  return true;
+}
+
+export function clearSettingCache() {
+  settingCache.clear();
+}
+
 export function settingOrDefault(key, fallback) {
+  const cacheable = settingCacheActive();
+  if (cacheable && settingCache.has(key)) {
+    const value = settingCache.get(key);
+    return value === undefined ? fallback : value;
+  }
   try {
     const value = setting(key);
+    if (cacheable && (value === undefined || value === null || typeof value !== "object")) settingCache.set(key, value);
     return value === undefined ? fallback : value;
   } catch (_error) {
     return fallback;

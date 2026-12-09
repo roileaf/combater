@@ -1,3 +1,4 @@
+import { memoizeString } from "../string-memo.js";
 import { systemValue } from "../../foundry-data.js";
 import { t } from "../../i18n.js";
 
@@ -17,15 +18,13 @@ function spellTraits(spell) {
   return [...new Set(values.filter(Boolean).map((trait) => String(trait).toLowerCase()))];
 }
 
-function normalizeText(value) {
-  return String(value ?? "")
+const normalizeText = memoizeString((value) => value
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<\/p>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .toLowerCase();
-}
+    .toLowerCase());
 
 function spellText(spell) {
   return normalizeText([

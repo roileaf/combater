@@ -53,13 +53,27 @@ const attackCollisionCache = new Map();
 export function clearMovementCollisionCache() {
   movementCollisionCache.clear();
   attackCollisionCache.clear();
+  reachableCentersCache.clear();
+  reachableAttackCentersCache.clear();
 }
 
 let lastCollisionCanvas;
 let lastCollisionFingerprint;
+// Difficult terrain lives on regions: an edited region (moved, resized, behavior toggled) bumps its
+// modified time, so it is part of the fingerprint and not just the count.
+function regionsFingerprint(canvas) {
+  const regions = canvas?.scene?.regions ?? canvas?.regions?.placeables ?? [];
+  const parts = [];
+  for (const region of regions) {
+    const document = region?.document ?? region;
+    parts.push(`${document?.id ?? ""}:${document?._stats?.modifiedTime ?? ""}`);
+  }
+  return parts.join(",");
+}
+
 function syncCollisionCacheForScene() {
   const canvas = globalThis.canvas;
-  const fingerprint = `${canvas?.scene?.id ?? ""}|${(canvas?.walls?.placeables ?? []).length}`;
+  const fingerprint = `${canvas?.scene?.id ?? ""}|${canvas?.grid?.size ?? ""}|${(canvas?.walls?.placeables ?? []).length}|${regionsFingerprint(canvas)}`;
   if (canvas !== lastCollisionCanvas || fingerprint !== lastCollisionFingerprint) {
     clearMovementCollisionCache();
     lastCollisionCanvas = canvas;
@@ -101,21 +115,36 @@ function movementPointKey(point) {
   return `${point.x},${point.y}`;
 }
 
+// The reachable-square sweeps are the costliest part of reading a turn's actions, and a panel
+// rebuild usually asks the same questions again (nobody moved). They live across rebuilds: the key
+// holds everything a sweep reads from tokens, and walls, regions and scene changes clear them.
+const REACHABLE_CACHE_LIMIT = 2000;
 const reachableCentersCache = new Map();
+
+function rememberReachable(cache, key, value) {
+  if (cache.size >= REACHABLE_CACHE_LIMIT) cache.clear();
+  cache.set(key, value);
+}
+
+function tokenShapeKey(token) {
+  const document = token?.document ?? token;
+  return `${document?.width ?? 1}x${document?.height ?? 1}@${document?.elevation ?? 0}`;
+}
 
 // Who stands where: the squares a move may end on depend on it, so it is part of every cache key.
 // Without it a creature that stepped into a square (or a target that moved) left the planner
 // routing onto an occupied square from a stale cache.
 function occupantsFingerprint(context) {
+  // Enemies block the path and allies only the end square, so the side is part of the key.
   const occupants = [
-    ...(context?.allies ?? context?.battlefield?.allies ?? []),
-    ...(context?.enemies ?? context?.battlefield?.enemies ?? []),
-    ...(context?.bystanders ?? context?.battlefield?.bystanders ?? []),
+    ...(context?.allies ?? context?.battlefield?.allies ?? []).map((entry) => ["a", entry]),
+    ...(context?.enemies ?? context?.battlefield?.enemies ?? []).map((entry) => ["e", entry]),
+    ...(context?.bystanders ?? context?.battlefield?.bystanders ?? []).map((entry) => ["b", entry]),
   ];
-  return occupants.map((entry) => {
+  return occupants.map(([side, entry]) => {
     const center = centerPoint(entry);
     const token = entry?.token ?? entry;
-    return `${targetKey(entry) ?? ""}@${center ? movementPointKey(center) : "-"}:${token?.width ?? 1}x${token?.height ?? 1}`;
+    return `${side}${targetKey(entry) ?? ""}@${center ? movementPointKey(center) : "-"}:${token?.width ?? 1}x${token?.height ?? 1}`;
   }).sort().join(";");
 }
 
@@ -124,6 +153,7 @@ export function movementReachableCenters(origin, distanceFeet, metrics, token = 
     movementPointKey(origin),
     distanceFeet,
     token?.id ?? token?.document?.id ?? "",
+    tokenShapeKey(token),
     targetKey(options.allowedOverlapTarget) ?? "",
     (globalThis.canvas?.scene?.regions?.size ?? globalThis.canvas?.regions?.placeables?.length ?? 0),
     occupantsFingerprint(context),
@@ -152,7 +182,7 @@ export function movementReachableCenters(origin, distanceFeet, metrics, token = 
       ...(Array.isArray(center.route) ? { route: center.route } : {}),
     });
   }
-  reachableCentersCache.set(cacheKey, centers);
+  rememberReachable(reachableCentersCache, cacheKey, centers);
   return centers;
 }
 
@@ -163,7 +193,7 @@ export function reachableAttackCenters(context, target, distanceFeet, reachFeet)
   const targetCenter = centerPoint(target);
   if (!origin || !targetCenter) return [];
 
-  const cacheKey = `${movementPointKey(origin)}|${distanceFeet}|${reachFeet}|${targetKey(target) ?? ""}@${movementPointKey(targetCenter)}|${occupantsFingerprint(context)}`;
+  const cacheKey = `${movementPointKey(origin)}|${distanceFeet}|${reachFeet}|${context?.token?.id ?? ""}:${tokenShapeKey(context?.token)}|${targetKey(target) ?? ""}@${movementPointKey(targetCenter)}:${tokenShapeKey(target?.token ?? target)}|${occupantsFingerprint(context)}`;
   const cached = reachableAttackCentersCache.get(cacheKey);
   if (cached) return cached;
 
@@ -186,7 +216,7 @@ export function reachableAttackCenters(context, target, distanceFeet, reachFeet)
       return Number.isFinite(distance) && distance <= reachFeet
         && canReachPlacementPerimeter(attackerRectangle, targetRectangle, metrics.pixelSize, { pathBlocked: attackPathBlocked });
     });
-  reachableAttackCentersCache.set(cacheKey, result);
+  rememberReachable(reachableAttackCentersCache, cacheKey, result);
   return result;
 }
 
@@ -304,8 +334,13 @@ export function canStrikeTargetFromCurrentPosition(context, action, target) {
   return canReachPlacementPerimeter(attackerRectangle, targetRectangle, metrics.pixelSize, { pathBlocked: attackPathBlocked });
 }
 
+// Called at the start of every action read: keeps the sweeps unless the scene, walls or regions changed.
 export function clearActionReachBuildCache() {
-  reachableCentersCache.clear();
-  reachableAttackCentersCache.clear();
   syncCollisionCacheForScene();
+}
+
+export function resetReachableCaches() {
+  clearMovementCollisionCache();
+  lastCollisionCanvas = undefined;
+  lastCollisionFingerprint = undefined;
 }

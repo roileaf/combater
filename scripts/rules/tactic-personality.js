@@ -1,3 +1,4 @@
+import { memoizeString } from "../engine/string-memo.js";
 import { MODULE_ID } from "../constants.js";
 import { actorItems, collectionValues, systemValue, traitSlugs } from "../foundry-data.js";
 import { t } from "../i18n.js";
@@ -166,13 +167,11 @@ const TEMPERAMENT_TARGET_WEIGHTS = {
   coward: { "immediate-threat": -10, "main-attacker": -8, "main-defender": -8, "caster": 4, "controller": 4 },
 };
 
-function normalizeId(value) {
-  return String(value ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+const normalizeId = memoizeString((value) => value
+  .trim()
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-")
+  .replace(/^-+|-+$/g, ""));
 
 function clamp(value, min, max) {
   const number = Number(value);
@@ -280,12 +279,14 @@ function normalizeCustom(value) {
   return { action, target };
 }
 
+const htmlToLowerText = memoizeString((value) => value
+  .replace(/<[^>]+>/g, " ")
+  .replace(/\s+/g, " ")
+  .trim()
+  .toLowerCase());
+
 function textFromHtml(value) {
-  return String(systemValue(value) ?? "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+  return htmlToLowerText(systemValue(value));
 }
 
 function documentText(document) {
@@ -540,10 +541,36 @@ function scoreTextSignals(scores, text) {
 // once per (candidate, target) pair.
 const inferredTacticPersonalityCache = new WeakMap();
 
+// A player character's inferred role depends only on its own kit (class, items, the shield it
+// holds), so it is also kept per actor across panel rebuilds until an item or the actor changes.
+// NPCs read the fight (HP, enemy levels) and are only memoized per context.
+const playerTacticPersonalityCache = new WeakMap();
+
+function playerKitFingerprint(context, actor) {
+  const parts = [
+    actor?._stats?.modifiedTime ?? "",
+    context?.profile?.hasShield === true ? "shield" : "",
+    context?.profile?.classSlug ?? context?.actor?.profile?.classSlug ?? "",
+  ];
+  for (const item of actor?.items ?? []) parts.push(`${item?.id ?? ""}:${item?.name ?? ""}:${item?._stats?.modifiedTime ?? ""}`);
+  return parts.join("|");
+}
+
+function cachedPlayerTacticPersonality(context) {
+  const actor = actorDocument(context);
+  if (!actor || typeof actor !== "object" || isDnd5e() || actorType(context) === "npc") return computeInferTacticPersonality(context);
+  const fingerprint = playerKitFingerprint(context, actor);
+  const cached = playerTacticPersonalityCache.get(actor);
+  if (cached?.fingerprint === fingerprint) return cached.value;
+  const value = computeInferTacticPersonality(context);
+  playerTacticPersonalityCache.set(actor, { fingerprint, value });
+  return value;
+}
+
 function inferTacticPersonality(context) {
   if (context && typeof context === "object") {
     if (inferredTacticPersonalityCache.has(context)) return inferredTacticPersonalityCache.get(context);
-    const computed = computeInferTacticPersonality(context);
+    const computed = cachedPlayerTacticPersonality(context);
     inferredTacticPersonalityCache.set(context, computed);
     return computed;
   }

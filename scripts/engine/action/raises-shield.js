@@ -1,3 +1,5 @@
+import { memoizeString } from "../string-memo.js";
+
 // Actions that Raise a Shield as part of what they do (Shields of the Spirit: "You Raise your
 // Shield, causing ephemeral spirit shields..."). A plain Raise a Shield after one is wasted.
 
@@ -11,21 +13,24 @@ function textOf(value) {
   return "";
 }
 
+const plainDescription = memoizeString((text) => text
+  // "@UUID[...]{Raise a Shield}" reads as its label.
+  .replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1")
+  .replace(/<[^>]*>/g, " ")
+  .replace(/\s+/g, " ")
+  .trim()
+  .toLowerCase());
+
 function descriptionText(step) {
   const action = step?.action ?? step ?? {};
-  return [
+  const text = [
     textOf(step?.description),
     textOf(action?.description),
     textOf(action?.system?.description),
     textOf((action?.effectiveItem ?? action?.item)?.system?.description),
     textOf(step?.item?.system?.description),
-  ].filter(Boolean).join(" ")
-    // "@UUID[...]{Raise a Shield}" reads as its label.
-    .replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+  ].filter(Boolean).join(" ");
+  return plainDescription(text);
 }
 
 export function isRaiseAShieldStep(step) {
