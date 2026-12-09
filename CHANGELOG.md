@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.2]
+
+### Fixed
+
+- **The combat tracker redrew its action pips far more often than needed.** Every chat card, effect on a bystander or token move rebuilt every row. Rows now redraw only when a combatant's pips or reaction actually change, and only changes that can move them (Combater's own flags, conditions and effects on combatants, action-spend cards, the current combatant's movement) trigger a check.
+- **The Combater panel rebuilt itself again right after every step and turn change.** A step's own bookkeeping queued a second rebuild after the panel had already refreshed, Combater's own flags counted as an upcoming-turns change, and PF2e's per-turn combatant stamps rebuilt the panel on every player's screen after each turn change. Those rebuilds are gone; a Delay, initiative change or anything the panel shows still refreshes it.
+
 ## [3.4.1]
 
 ### Fixed
