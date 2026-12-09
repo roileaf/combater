@@ -2,6 +2,7 @@ import { systemSettingKey } from "../../system.js";
 import { t } from "../../i18n.js";
 import { SETTINGS, componentEnabled, settingOrDefault } from "../../settings.js";
 import { turnCombatantName } from "../../state/turn-controls.js";
+import { changeOnlyTouchesForeignFlags } from "../../state/panel-refresh-gate.js";
 
 // Token disposition as a style key. Secret stays secret: players see it as neutral.
 function dispositionKey(combatant, user) {
@@ -72,9 +73,13 @@ export async function panToUpcomingCombatant(id, combatId, { limit = 2 } = {}) {
 
 // Capture before ApplicationV2 replaces its HTML. Relative coordinates keep the
 // slide local to the carousel even if the panel moves or changes size.
-export function captureUpcomingTurns(element) {
+function upcomingTurnWillSlide(track, next) {
+  return Boolean(next?.visible) && next.combatId === track.dataset.combatId && next.turnKey !== track.dataset.turnKey;
+}
+
+export function captureUpcomingTurns(element, next) {
   const track = element?.querySelector(".combater-upcoming-track");
-  if (!track?.isConnected) return null;
+  if (!track?.isConnected || !upcomingTurnWillSlide(track, next)) return null;
   const origin = track.getBoundingClientRect();
   return {
     combatId: track.dataset.combatId, turnKey: track.dataset.turnKey,
@@ -105,11 +110,12 @@ export function activateUpcomingTurnBindings(panel, element) {
   if (!previous || previous.combatId !== track.dataset.combatId || previous.turnKey === track.dataset.turnKey
     || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   const origin = track.getBoundingClientRect();
+  const rects = cards.map((card) => card.getBoundingClientRect());
   const options = { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
   const matches = (old, card) => old.id === card.dataset.upcomingCombatant && old.round === card.dataset.upcomingRound;
-  for (const card of cards) {
+  cards.forEach((card, index) => {
     const old = previous.entries.find((entry) => matches(entry, card));
-    const rect = card.getBoundingClientRect();
+    const rect = rects[index];
     const start = old && rect.width && rect.height
       ? `translate(${old.x - (rect.left - origin.left)}px, ${old.y - (rect.top - origin.top)}px) scale(${old.width / rect.width}, ${old.height / rect.height})`
       : "translateX(72px) scale(0.88)";
@@ -117,7 +123,7 @@ export function activateUpcomingTurnBindings(panel, element) {
       { transform: start, opacity: old ? 1 : 0 },
       { transform: "translate(0, 0) scale(1)", opacity: 1 },
     ], options);
-  }
+  });
   for (const old of previous.entries) {
     if (cards.some((card) => matches(old, card))) continue;
     const combatant = globalThis.game?.combat?.turns.find((entry) => entry.id === old.id);
@@ -142,6 +148,11 @@ export function activateUpcomingTurnBindings(panel, element) {
   }
 }
 
+function upcomingTurnChange(changed) {
+  if (!changed || changeOnlyTouchesForeignFlags(changed)) return false;
+  return ["name", "img", "texture", "hidden", "flags"].some((key) => key in changed);
+}
+
 export function registerUpcomingTurnHooks(refresh) {
   Hooks.on("pf2e-combater.turnNavigationChanged", () => refresh("turn-navigation-setting"));
   const relevantCombat = (combat) => combat?.id === globalThis.game?.combat?.id;
@@ -155,7 +166,7 @@ export function registerUpcomingTurnHooks(refresh) {
   });
   for (const [event, kind] of [["updateActor", "actor"], ["updateToken", "token"]]) {
     Hooks.on(event, (document, changed) => {
-      if (!("name" in changed || "img" in changed || "texture" in changed || "hidden" in changed || "flags" in changed)) return;
+      if (!upcomingTurnChange(changed)) return;
       const entries = globalThis.game?.combat?.turns ?? [];
       if (entries.some((entry) => entry[kind]?.id === document.id)) refresh("upcoming-turns");
     });

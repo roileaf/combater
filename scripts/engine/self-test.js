@@ -53,6 +53,7 @@ await import("./self-test/animater-strike-finishers.test.js");
 await import("./self-test/autofill-engine.test.js");
 await import("./self-test/player-tactics.test.js");
 await import("./self-test/upcoming-turns.test.js");
+await import("./self-test/panel-render-gating.test.js");
 await import("./self-test/canvas-action-tracker.test.js");
 await import("./self-test/loadout-advisor.test.js");
 await import("./self-test/effect-clock.test.js");

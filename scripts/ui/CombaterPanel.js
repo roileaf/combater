@@ -8,6 +8,7 @@ import { buildCandidates } from "../engine/candidates.js";
 import { autoFillAfterRender } from "./panel/turn-start-auto-fill.js";
 import { actionBudget, quickenedEligible, stepAlreadySpent } from "../engine/action/budget.js";
 import { toggleActionExclusion } from "../state/action-exclusions.js";
+import { createFrameCoalescer } from "../state/panel-refresh-gate.js";
 import { choosePanelSummon } from "./panel/summon-workflow.js";
 import { buildTurnPlans } from "../engine/planner.js";
 import { createPlanState, planStateSignature } from "../engine/plan-state.js";
@@ -315,6 +316,11 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     this._scrollPerformanceTimer = null;
     this._searchRenderTimer = null;
     this._searchFocusState = null;
+    this._deferredRefreshSource = null;
+    this._backgroundRefresh = false;
+    this._lastMainHtml = null;
+    this._renderUnchanged = false;
+    this._renderOnNextFrame = createFrameCoalescer((renderOptions) => this._renderRefresh(renderOptions));
   }
 
   // Switch the planned combatant WITHOUT rebuilding. Selecting a token fires controlToken on the
@@ -330,8 +336,16 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.refresh(refreshSource);
   }
 
+  refreshInBackground(refreshSource) {
+    this._backgroundRefresh = true;
+    return this.refresh(refreshSource);
+  }
+
   async refresh(refreshSource = "manual") {
+    const background = this._backgroundRefresh === true;
+    this._backgroundRefresh = false;
     this.refreshSource = refreshSource;
+    this._deferredRefreshSource = null;
     // Foundry/context refreshes may change actor resources, targets, battlefield geometry, or the
     // combat budget. Only direct local renders (draft edits, search/UI state) may reuse preparation.
     this._autoFillPreparationCache = null;
@@ -343,7 +357,7 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     // the in-progress picker alone — _onRender re-shows its overlay. Only explicit user actions
     // cancel a picker.
     if (this._areaPicker || this._destinationPicker) {
-      await this.render({ force: true });
+      await this._renderOnNextFrame({ background });
       return;
     }
     if (RESET_PIN_REFRESH_SOURCES.has(refreshSource)) {
@@ -351,7 +365,30 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       this._pinnedFillPlanId = null;
     }
     this._cancelDestinationPicker();
-    await this.render({ force: true });
+    await this._renderOnNextFrame({ background });
+  }
+
+  _renderRefresh({ background }) {
+    return this.render({ force: !background || !this.rendered, combaterBackground: background });
+  }
+
+  deferRefresh(refreshSource) {
+    this._deferredRefreshSource = refreshSource;
+  }
+
+  async maximize() {
+    await super.maximize();
+    const deferred = this._deferredRefreshSource;
+    if (deferred) await this.refresh(deferred);
+  }
+
+  _replaceHTML(result, content, options) {
+    const html = result?.main?.outerHTML ?? null;
+    const shown = Boolean(content?.querySelector?.("[data-application-part='main']"));
+    this._renderUnchanged = options?.combaterBackground === true && shown && html !== null && html === this._lastMainHtml;
+    if (this._renderUnchanged) return;
+    this._lastMainHtml = html;
+    super._replaceHTML(result, content, options);
   }
 
   async _prepareContext(options) {
@@ -450,11 +487,17 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _preRender(context, options) {
     await super._preRender(context, options);
-    this._upcomingBeforeRender = captureUpcomingTurns(this.element);
+    this._upcomingBeforeRender = captureUpcomingTurns(this.element, context?.upcomingTurns);
   }
 
   _onRender(context, options) {
     super._onRender(context, options);
+    if (this._renderUnchanged) {
+      this._upcomingBeforeRender = null;
+      autoFillAfterRender(this);
+      this._browser?.render({ force: true });
+      return;
+    }
     // Don't wipe the canvas preview on every render — incidental refreshes (e.g. a
     // refreshToken hook when the cursor passes over a token) would otherwise make the
     // hover overlay vanish. The preview is managed by step hover and explicit actions, and

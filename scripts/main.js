@@ -24,6 +24,7 @@ import { MinimalPartsMenu } from "./ui/minimal-parts-menu.js";
 import { setSocket } from "./socket.js";
 import { t, brandLoadedTranslations } from "./i18n.js";
 import { documentRelevantToContext } from "./state/context-relevance.js";
+import { changeOnlyTouchesForeignFlags, panelRefreshDeferred } from "./state/panel-refresh-gate.js";
 import {
   captureMovementOrigin,
   clearMovementActionSpends,
@@ -374,14 +375,22 @@ function scheduleRefresh(source) {
     }
     refreshPendingSince = null;
     const panel = activePanel;
-    if (!panel) return;
-    panel.refresh?.(source).catch((error) => {
-      console.warn(`${MODULE_ID} | Refresh failed`, error);
-    });
+    if (panel) runBackgroundRefresh(panel, source);
   }, timing.delay);
 }
 
-function scheduleDocumentRefresh(document, source) {
+function runBackgroundRefresh(panel, source) {
+  if (panelRefreshDeferred(panel)) {
+    panel.deferRefresh?.(source);
+    return;
+  }
+  panel.refreshInBackground?.(source)?.catch?.((error) => {
+    console.warn(`${MODULE_ID} | Refresh failed`, error);
+  });
+}
+
+function scheduleDocumentRefresh(document, source, changes = null) {
+  if (!activePanel || changeOnlyTouchesForeignFlags(changes)) return;
   if (!documentRelevantToContext(document, activeContext())) return;
   scheduleRefresh(source);
 }
@@ -866,7 +875,7 @@ Hooks.on("updateActor", (actor, changes) => {
   // that isn't in CombaterPanel.js's RESET_PIN_REFRESH_SOURCES instead.
   const sharedDraftEcho = isSharedDraftPlanEcho(changes);
   if (sharedDraftEcho && consumeSharedDraftPlanRefreshSuppression(actor)) return;
-  scheduleDocumentRefresh(actor, sharedDraftEcho ? "shared-draft-sync" : "actor-update");
+  scheduleDocumentRefresh(actor, sharedDraftEcho ? "shared-draft-sync" : "actor-update", changes);
   if (actorUpdateChangesIntelLedger(changes)) refreshCombatTrackerIntel();
 });
 
@@ -888,8 +897,8 @@ for (const event of ["createJournalEntryPage", "updateJournalEntryPage", "delete
   });
 }
 
-Hooks.on("updateItem", (item) => {
-  scheduleDocumentRefresh(item, "item-update");
+Hooks.on("updateItem", (item, changes) => {
+  scheduleDocumentRefresh(item, "item-update", changes);
 });
 
 Hooks.on("deleteItem", (item) => {
@@ -901,8 +910,8 @@ Hooks.on("createActiveEffect", (effect) => {
   scheduleDocumentRefresh(effect, "effect-create");
 });
 
-Hooks.on("updateActiveEffect", (effect) => {
-  scheduleDocumentRefresh(effect, "effect-update");
+Hooks.on("updateActiveEffect", (effect, changes) => {
+  scheduleDocumentRefresh(effect, "effect-update", changes);
 });
 
 Hooks.on("deleteActiveEffect", (effect) => {
