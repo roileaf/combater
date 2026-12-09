@@ -54,6 +54,7 @@ async function askAmount(max) {
   const response = await foundry.applications.api.DialogV2.input({
     window: { title: t("Sf2e.Vitality.Title", "Vitality Network Healing"), icon: "fa-solid fa-notes-medical" },
     content: field.toFormGroup({}, { name: "healing", value: max }).outerHTML,
+    rejectClose: false,
   });
   const amount = Number(response?.healing);
   return Number.isInteger(amount) && amount >= 1 ? Math.min(amount, max) : null;
@@ -69,12 +70,21 @@ export async function transferVitality({ actor, target = null, amount = null } =
   const healed = amount ?? await askAmount(max);
   if (!healed) return null;
 
-  await actor.updateResource(network.slug, network.value - healed);
-  if (target) setTarget(target);
   const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find((roll) => roll.name === "DamageRoll");
-  const roll = await new DamageRoll(`${healed}[healing]`).evaluate();
-  await roll.toMessage({ speaker: globalThis.ChatMessage?.getSpeaker?.({ actor }) ?? { actor: actor.id } });
-  return { healed };
+  if (!DamageRoll) {
+    console.warn("pf2e-combater | Transfer Vitality: DamageRoll is not available.");
+    return null;
+  }
+  try {
+    const roll = await new DamageRoll(`${healed}[healing]`).evaluate();
+    await actor.updateResource(network.slug, network.value - healed);
+    if (target) setTarget(target);
+    await roll.toMessage({ speaker: globalThis.ChatMessage?.getSpeaker?.({ actor }) ?? { actor: actor.id } });
+    return { healed };
+  } catch (err) {
+    console.error("pf2e-combater | Transfer Vitality failed", err);
+    return null;
+  }
 }
 
 export function registerVitalityRecharge() {
@@ -84,10 +94,14 @@ export function registerVitalityRecharge() {
     return;
   }
   Hooks.on("pf2e.startTurn", async (combatant) => {
-    if (!setting(SETTINGS.sf2eVitalityRecharge)) return;
-    const actor = combatant?.actor;
-    const network = vitalityNetwork(actor);
-    if (!network || !isPassiveWriter(actor)) return;
-    await actor.updateResource(network.slug, Math.min(network.value + rechargeAmount(spellDcRank(actor)), network.max));
+    try {
+      if (!setting(SETTINGS.sf2eVitalityRecharge)) return;
+      const actor = combatant?.actor;
+      const network = vitalityNetwork(actor);
+      if (!network || !isPassiveWriter(actor)) return;
+      await actor.updateResource(network.slug, Math.min(network.value + rechargeAmount(spellDcRank(actor)), network.max));
+    } catch (err) {
+      console.error("pf2e-combater | Vitality network recharge failed", err);
+    }
   });
 }
