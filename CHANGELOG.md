@@ -10,10 +10,10 @@
   - **Force Field.** Damage is soaked by the force field's hit points (mental and other types it does not cover go through) and the field regenerates. A critical hit shows a reminder. The absorption note on the damage card shows only on the client that applied the damage.
   - **Iomedae's Shield** is an action in the panel. A player's shield on an ally they do not own is applied through the GM.
   - **Environmental protection** with charges and a toggle action. Turning it on gives an effect lasting 24 hours, turning it off gives an OFF effect, and a reset refills the charges.
-  - **Kill Steal** only prompts after 2 hits or a critical hit this turn.
+  - **Kill Steal** only prompts after an ally hit the same creature twice in their turn, or hit it with a critical hit.
   - **Battery recharge button** on the character sheet refills the batteries in inventory.
   - **`api.sf2e` macros** (`transferVitality`, `iomedaesShield`, `toggleEnvironmentalProtection`, `resetEnvironmentalProtection`; see [API.md](API.md)). Upstream's `getEm` has no equivalent: the panel's Get 'Em! action already applies the effect, including Lead by Example.
-  - **Stands down when SF2e Anachronism Automation is active.** Combater skips these features, tells the GM which ones and leaves the module's macros working. Turn the module off to use Combater's.
+  - **Stands down when SF2e Anachronism Automation is active.** Combater's automatic features that the module also does (vitality recharge, Force Field, environmental protection, the battery button) stay off, and the GM gets one notice naming them. Kill Steal keeps running, and the Shield and environmental protection actions and macros hand off to the module's macros. Turn the module off to use Combater's.
   - Pathfinder 2e worlds that use Anachronism content are not covered.
 
 ### Fixed
