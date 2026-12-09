@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.4.0]
+
+### Added
+
+- **Scripting API 1.1.0** (experimental, GM only; see [API.md](API.md)). Nothing from 1.0.0 changed.
+  - **`endTurn`** ends the turn of the creature whose turn it is, as the panel's End turn button does.
+  - **Roll results.** A `runNextStep` result and the `pf2e-combater.stepExecuted` hook now list the step's rolls (`rolls`): the kind of roll, its total, the DC, and the degree of success where the system records one.
+  - **`runNextStep({ rollDamage: true })`** also rolls damage for a Strike that hits, critical damage on a critical hit (PF2e and Starfinder 2e). Nothing is applied to the target, and undoing the step removes the damage card.
+
 ## [3.3.0]
 
 ### Added
