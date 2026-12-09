@@ -2346,8 +2346,12 @@
       "Feature": {
         "VitalityRecharge": "Vitality network recharge",
         "ForceField": "Force Field",
-        "EnvironmentalProtection": "Environmental Protection"
+        "EnvironmentalProtection": "Environmental Protection",
+        "BatteryRecharge": "Battery recharge button"
       },
+      "NoBatteries": "No batteries found in inventory.",
+      "RechargeBatteries": "Recharge Batteries",
+      "BatteryRechargeFailed": "Recharging batteries failed. See the console for details.",
       "EnvProtection": {
         "Title": "Environmental Protection",
         "NameOn": "Environmental Protection ON",

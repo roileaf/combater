@@ -6922,3 +6922,6 @@
 .combater-held-reaction-row .combater-target {
   white-space: normal;
 }
+
+/* SF2e: the battery recharge button in the character sheet inventory. */
+#pf2e-combater-battery-recharge i { pointer-events: auto; }

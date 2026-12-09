@@ -13,6 +13,7 @@ import {
   armorCharges, armorProtects, envEffectData, registerEnvironmentalProtection, resetEnvironmentalProtection, toggleEnvironmentalProtection,
 } from "../../systems/sf2e/automation/environmental-protection.js";
 import { applySf2eEffect, iomedaesShield, shieldEffectData, shieldStats } from "../../systems/sf2e/automation/iomedaes-shield.js";
+import { rechargeableBatteries, registerBatteryRecharge } from "../../systems/sf2e/automation/battery-recharge.js";
 import { killStealReady, recordHit, registerKillSteal, resetTurnTally, turnHitTally } from "../../systems/sf2e/automation/kill-steal.js";
 import { EVENT_KIND } from "../../reactions/events.js";
 import { ruleFor } from "../../reactions/rules.js";
@@ -667,6 +668,105 @@ try {
     assert.equal(killStealReady(turnHitTally("c1")), true, "the finished turn is kept for the reaction");
     resetTurnTally("c1");
     resetTurnTally("c2");
+  }
+
+  // Battery recharge: loose batteries plus batteries loaded as weapon subitems.
+  {
+    const battery = (id) => ({ id, type: "ammo", system: { baseItem: "battery", uses: { value: 0, max: 20 } }, update(data) { this.updates.push(data); return Promise.resolve(); }, updates: [] });
+    const loose = battery("loose");
+    const loaded = battery("loaded");
+    const otherAmmo = { id: "arrows", type: "ammo", system: { baseItem: "arrow" } };
+    const weapon = { id: "w", type: "weapon", subitems: [loaded, otherAmmo] };
+    const actor = { items: [loose, weapon, otherAmmo, { id: "armor", type: "armor", system: {} }] };
+    assert.deepEqual(rechargeableBatteries(actor).map((item) => item.id), ["loose", "loaded"]);
+    assert.equal(rechargeableBatteries({ items: [] }).length, 0);
+
+    const hooks = [];
+    globalThis.Hooks = { on: (name, fn) => { hooks.push([name, fn]); }, once: () => {} };
+    let enabled = true;
+    const settings = { get: () => enabled };
+    globalThis.game = { system: { id: "pf2e" }, modules: new Map(), settings };
+    registerBatteryRecharge();
+    assert.equal(hooks.length, 0, "PF2e registers nothing");
+    globalThis.game = { system: { id: "sf2e" }, modules: new Map([["sf2e-anachronism-automation", { active: true }]]), settings };
+    SKIPPED_FEATURES.length = 0;
+    registerBatteryRecharge();
+    assert.equal(hooks.length, 0, "upstream adds its own button");
+    assert.deepEqual(SKIPPED_FEATURES, ["Sf2e.Feature.BatteryRecharge"]);
+    SKIPPED_FEATURES.length = 0;
+
+    globalThis.game = { system: { id: "sf2e" }, modules: new Map(), settings };
+    registerBatteryRecharge();
+    assert.deepEqual(hooks.map(([name]) => name), ["renderCharacterSheetPF2e"]);
+    const render = hooks[0][1];
+
+    // Minimal DOM: just what the hook touches.
+    const savedDocument = globalThis.document;
+    const savedHTMLElement = globalThis.HTMLElement;
+    const savedUi = globalThis.ui;
+    const savedConsoleError = console.error;
+    class FakeElement {
+      constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {}; }
+      setAttribute(name, value) { this.attrs[name] = value; }
+      addEventListener(name, fn) { this.listeners[name] = fn; }
+      appendChild(child) { this.children.push(child); return child; }
+      querySelector(selector) {
+        if (selector === ".coinage .currency") return this.currency ?? null;
+        if (selector === "#pf2e-combater-battery-recharge") return this.currency?.children.map((li) => li.children[0]).find((b) => b?.id === "pf2e-combater-battery-recharge") ?? null;
+        return null;
+      }
+    }
+    try {
+      globalThis.HTMLElement = FakeElement;
+      globalThis.document = { createElement: (tag) => new FakeElement(tag) };
+      const notes = { info: [], error: [] };
+      globalThis.ui = { notifications: { info: (m) => notes.info.push(m), error: (m) => notes.error.push(m) } };
+      const sheet = () => { const el = new FakeElement("div"); el.currency = new FakeElement("ul"); return el; };
+
+      enabled = false;
+      const off = sheet();
+      render({ actor }, off);
+      assert.equal(off.currency.children.length, 0, "setting off adds no button");
+      enabled = true;
+      const el = sheet();
+      render({ actor }, el);
+      render({ actor }, el);
+      assert.equal(el.currency.children.length, 1, "inserted once");
+      const li = el.currency.children[0];
+      const button = li.children[0];
+      assert.equal(button.id, "pf2e-combater-battery-recharge");
+      assert.equal(button.type, "button");
+      assert.ok(button.attrs["data-tooltip"]);
+      await button.listeners.click({ preventDefault() {}, stopPropagation() {} });
+      assert.deepEqual(loose.updates, [{ "system.uses.value": 20 }]);
+      assert.deepEqual(loaded.updates, [{ "system.uses.value": 20 }]);
+      assert.equal(notes.info.length, 0);
+
+      // jQuery-style wrapper.
+      const wrapped = sheet();
+      render({ actor }, [wrapped]);
+      assert.equal(wrapped.currency.children.length, 1, "accepts a jQuery-style wrapper");
+
+      // No batteries: informs, writes nothing.
+      const empty = sheet();
+      render({ actor: { items: [] } }, empty);
+      await empty.currency.children[0].children[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
+      assert.deepEqual(notes.info, ["No batteries found in inventory."]);
+
+      // A failed update is reported, not thrown.
+      const failing = battery("failing");
+      failing.update = () => Promise.reject(new Error("boom"));
+      const bad = sheet();
+      render({ actor: { items: [failing] } }, bad);
+      console.error = () => {};
+      await bad.currency.children[0].children[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
+      assert.equal(notes.error.length, 1, "failure notifies the user");
+    } finally {
+      console.error = savedConsoleError;
+      globalThis.document = savedDocument;
+      globalThis.HTMLElement = savedHTMLElement;
+      globalThis.ui = savedUi;
+    }
   }
 } finally {
   globalThis.game = savedGame;
