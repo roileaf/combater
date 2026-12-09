@@ -97,6 +97,17 @@ try {
   game.modules.get = moduleLookup;
   settings.get = settingLookup;
 
+  actor.wornArmor = { category: "heavy" };
+  await applyCombatStartCharacterActions(combat);
+  assert.equal(rageCalls, 1, "Quick-Tempered does not Rage in heavy armor");
+  actor.wornArmor = { category: "medium" };
+  actor.hasCondition = (slug) => slug === "encumbered";
+  await applyCombatStartCharacterActions(combat);
+  assert.equal(rageCalls, 1, "Quick-Tempered does not Rage while encumbered");
+  actor.hasCondition = () => false;
+  await applyCombatStartCharacterActions(combat);
+  assert.equal(rageCalls, 2, "Quick-Tempered Rages in medium armor when not encumbered");
+
   class Token {
     onOppositeSides() { return false; }
   }

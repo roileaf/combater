@@ -60,8 +60,15 @@ async function raiseDefendingShields(characters) {
   }
 }
 
+// Quick-Tempered requires the barbarian to be neither encumbered nor in heavy armor.
+function canQuickTemper(actor) {
+  if (actor?.wornArmor?.category === 'heavy') return false;
+  return actor?.hasCondition?.('encumbered') !== true;
+}
+
 function rageAction(actor) {
   if (!actor?.itemTypes?.feat?.some((feat) => feat.slug === 'quick-tempered')) return null;
+  if (!canQuickTemper(actor)) return null;
   return actor.itemTypes.action?.find((action) => action.slug === 'rage' && action.system?.selfEffect?.uuid) ?? null;
 }
 
