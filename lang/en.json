@@ -2389,6 +2389,7 @@
         "Hostile": "Iomedae's Shield only protects allies, so it skips: {names}."
       },
       "UpstreamMacroMissing": "SF2e Anachronism Automation is active but its {macro} macro is missing.",
+      "UpstreamMacroFailed": "SF2e Anachronism Automation's {macro} macro failed. See the console for details.",
       "ForceFieldCrit": "Your Force Field might negate the crit! Flat check: @Check[flat|dc:{dc}]",
       "Vitality": {
         "Title": "Vitality Network Healing",

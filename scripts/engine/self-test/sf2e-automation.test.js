@@ -611,6 +611,18 @@ try {
       assert.ok(await toggleEnvironmentalProtection({ actor: withArmor({}) }));
       assert.ok(await resetEnvironmentalProtection({ actor: withArmor({}) }));
       assert.deepEqual(called, ["toggle", "reset"]);
+      // An upstream macro that throws resolves null with an error notice instead of rejecting.
+      const errored = [];
+      globalThis.ui.notifications.error = (msg) => errored.push(msg);
+      const keepConsoleError = console.error;
+      console.error = () => {};
+      try {
+        globalThis.game.modules.get("sf2e-anachronism-automation").macros.toggleEnvironmentalProtection = async () => { throw new TypeError("upstream boom"); };
+        assert.equal(await toggleEnvironmentalProtection({ actor: withArmor({}) }), null, "upstream throw");
+        assert.equal(errored.length, 1);
+      } finally {
+        console.error = keepConsoleError;
+      }
 
       // Own implementation: a live actor with a fake document store.
       withModule(null);

@@ -15,7 +15,7 @@ export function anachronismActive() {
 // Explicit actions (a button the user pressed) hand off to the upstream module's macro while it is
 // active, so the two modules never both act. `targets` replaces the user's Foundry targets first;
 // `actor` is made the controlled token's actor, which is what the upstream macros read.
-// Resolves false (after a warning) when the macro is missing.
+// Resolves false (after a warning) when the macro is missing or throws.
 export async function delegateToUpstream(macroName, { label = macroName, targets = null, actor = null } = {}) {
   const macro = globalThis.game.modules.get(ANACHRONISM_MODULE_ID)?.macros?.[macroName];
   if (typeof macro !== "function") {
@@ -26,6 +26,13 @@ export async function delegateToUpstream(macroName, { label = macroName, targets
   if (targets) setTokenTargets([...targets]);
   const token = actor?.getActiveTokens?.()[0];
   if (token && typeof token.control === "function") token.control({ releaseOthers: true });
-  await macro();
+  try {
+    await macro();
+  } catch (error) {
+    // An upstream macro crash must not escape through Combater's action or API call.
+    console.error(`pf2e-combater | SF2e Anachronism Automation ${macroName} macro failed`, error);
+    globalThis.ui?.notifications?.error?.(t("Sf2e.UpstreamMacroFailed", "SF2e Anachronism Automation's {macro} macro failed. See the console for details.", { macro: label }));
+    return false;
+  }
   return true;
 }
