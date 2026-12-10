@@ -10,6 +10,7 @@ import { setTarget, setTokenTargets } from "./targets.js";
 import { pf2eRuntime } from "../../runtime/pf2e-runtime.js";
 import { parseActionText } from "../action/text.js";
 import { executeCommanderTactic } from "../../integrations/commanderer.js";
+import { castThroughBarrageWindow, marksModsAsksForBarrage } from "../../integrations/marks-mods.js";
 import { summonsAssistantHandlesSpell } from "../../integrations/summons-assistant.js";
 import { readDamageProfile } from "../spell/classifier.js";
 import { heightenedSpellForRank } from "../spell/heightening.js";
@@ -406,6 +407,18 @@ async function castSpellFromEntry({ actor, action, event, entry, item }) {
   const spell = spellForPlannedActions(item, action);
   if (!spell) return { spellCast: true, castFailed: true, variantUnavailable: true };
   const resourceOk = spellCastResourceSufficient(actor, entry, item, action);
+  if (resourceOk !== false && marksModsAsksForBarrage(item)) {
+    const asked = await castThroughBarrageWindow({
+      actor,
+      actions: action?.actionCost,
+      cast: () => pf2eRuntime.castSpell(entry, spell, {
+        event,
+        rank: action?.castRank ?? action?.rank,
+        slotId: action?.slotId ?? action?.location,
+      }),
+    });
+    return { spellCast: true, castSpell: spell, ...barrageResult(asked) };
+  }
   let castMessage = null;
   let resolveCastMessage = null;
   const castMessagePromise = new Promise((resolve) => { resolveCastMessage = resolve; });
@@ -431,6 +444,12 @@ async function castSpellFromEntry({ actor, action, event, entry, item }) {
   return { spellCast: true, message: castMessage, castFailed: resourceOk === false, castSpell: spell };
 }
 
+// Marks Mods rolled the damage itself; its messages are only kept for undo.
+function barrageResult({ opened, card, damageMessageIds }) {
+  if (opened && !card) return { cancelled: true };
+  return { message: card, ...(opened ? { damageMessageIds } : {}) };
+}
+
 async function executeNonSpellItem({ actor, action, event, item }) {
   if (typeof action?.generatedAction?.use === "function") return action.generatedAction.use({ event });
   if (typeof item?.use === "function") {
@@ -441,9 +460,13 @@ async function executeNonSpellItem({ actor, action, event, item }) {
   }
   if (typeof item?.consume === "function" && item.type === "consumable") {
     const before = consumableUseSnapshot(item);
-    await item.consume();
+    let asked = null;
+    if (marksModsAsksForBarrage(item)) {
+      asked = barrageResult(await castThroughBarrageWindow({ actor, actions: action?.actionCost, cast: () => item.consume() }));
+      if (asked.cancelled) return asked;
+    } else await item.consume();
     const consumableRevertOp = before ? await consumableRevertOpAfterUse(before, actor) : null;
-    return consumableRevertOp ? { consumableRevertOp } : null;
+    return consumableRevertOp || asked ? { ...asked, ...(consumableRevertOp ? { consumableRevertOp } : {}) } : null;
   }
   if (typeof item?.cast === "function") return item.cast({ event, rank: action?.castRank ?? action?.rank });
   if (item?.isOfType?.("action", "feat") && item.uuid) {
@@ -461,6 +484,7 @@ async function executeNonSpellItem({ actor, action, event, item }) {
 export async function executeOpenItem({ actor, action, event }) {
   const frequencyBefore = frequencySnapshot(action?.item);
   const result = await executeNativeItem({ actor, action, event });
+  if (result?.cancelled) return result;
   if (result) {
     const frequencyRevertOp = await consumeFrequencyIfUnspent(frequencyBefore);
     return frequencyRevertOp ? { ...result, frequencyRevertOp } : result;
@@ -564,6 +588,7 @@ export async function executeNativeAction({ actor, action, event, target = null,
   else if (target?.token) setTarget(target.token);
   const slotBefore = spellSlotRevertOp(actor, action);
   const nativeResult = await executeOpenItem({ actor, action, event });
+  if (nativeResult?.cancelled === true) return { status: "cancelled", patch: {}, nativeResult };
   const slotOp = finalizeSpellSlotRevertOp(actor, slotBefore);
   if (nativeResult?.spellCast === true && nativeResult?.castFailed === true) {
     const reason = nativeResult?.variantUnavailable
@@ -588,8 +613,9 @@ export async function executeNativeAction({ actor, action, event, target = null,
     ? await rollSpellAttack({ action, nativeResult, event, attackNumber })
     : null;
   // An attack spell's damage depends on the hit: like a Strike, it is rolled from the card after.
-  const spellDamage = attackMessageId ? null : await rollSpellDamage({ action, nativeResult, event });
-  const damageMessageIds = attackMessageId ? [] : spellDamage ? [spellDamage.messageId].filter(Boolean) : await rollActionDamageMessages({
+  const rolledElsewhere = nativeResult?.damageMessageIds ?? null;
+  const spellDamage = attackMessageId || rolledElsewhere ? null : await rollSpellDamage({ action, nativeResult, event });
+  const damageMessageIds = attackMessageId ? [] : rolledElsewhere ? rolledElsewhere : spellDamage ? [spellDamage.messageId].filter(Boolean) : await rollActionDamageMessages({
     actor,
     action: actionForCastVariant(action, nativeResult?.castSpell),
     target,
