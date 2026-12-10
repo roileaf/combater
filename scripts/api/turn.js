@@ -8,7 +8,11 @@ import { autoFillAllowed } from "../ui/panel/auto-fill-access.js";
 import { gmPlayerPlanAccess } from "../ui/panel/context-workflow.js";
 import { canUndoPanelDraftClear } from "../ui/panel/draft-workflow.js";
 import { clearActionPreview } from "../ui/action/preview.js";
-import { tokenIntelView } from "../ui/combat-tracker-intel.js";
+import { combatantNameIsHidden, tokenIntelView } from "../ui/combat-tracker-intel.js";
+import { awaitRecallKnowledgeRuling, recallKnowledgeBlockedText, startRecallKnowledge } from "../ui/recall-knowledge-flow.js";
+import { isNpcIntelTarget } from "../rules/intel-ledger.js";
+import { recallKnowledgeAttemptState } from "../rules/recall-knowledge.js";
+import { t } from "../i18n.js";
 import { buildCandidates } from "../engine/candidates.js";
 import { readCombatContext } from "../state/combat-context.js";
 import { readDraftPlan, readSharedDraftPlan, shouldDisplaySharedDraft } from "../state/draft-plans.js";
@@ -142,6 +146,37 @@ function controls(combatantId) {
 function intel(token) {
   if (isDnd5e()) return null;
   return serializeIntel(tokenIntelView(token));
+}
+
+function loadedDocument(uuid, documentName) {
+  try {
+    const document = globalThis.fromUuidSync?.(uuid);
+    return document?.documentName === documentName ? document : null;
+  } catch (_error) {
+    return null; // Inside a compendium: not readable without loading it.
+  }
+}
+
+// Who would recall knowledge about what, or null when this user is not offered it.
+function recallPair(actorUuid, tokenUuid) {
+  if (isDnd5e() || !componentEnabled("intel") || !playerAccessAllowed()) return null;
+  const actor = loadedDocument(actorUuid, "Actor");
+  const token = loadedDocument(tokenUuid, "Token");
+  return actor && ownsTurn({ actor }) && isNpcIntelTarget(token) ? { actor, token } : null;
+}
+
+// Whether Combater would run Recall Knowledge for this pair, in or out of combat. Cheap: reads only
+// the actor's own record of attempts.
+function recallOffer(actorUuid, tokenUuid) {
+  const pair = recallPair(actorUuid, tokenUuid);
+  if (!pair) return null;
+  const { attempts, blocked } = recallKnowledgeAttemptState(pair.actor, pair.token.actor);
+  return { blocked, attempts, hint: blocked ? recallKnowledgeBlockedText() : "" };
+}
+
+function recallFailed(error) {
+  globalThis.console?.error?.("pf2e-combater | Recall Knowledge failed", error);
+  globalThis.ui?.notifications?.error?.(t("Notify.ExecuteFailed", "Could not execute the step; see the console."));
 }
 
 // A step's tools, by the names the panel's own buttons use.
@@ -372,5 +407,33 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     });
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, setReaction, shown, verdicts, plan, planDetails, planTools, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel });
+  // Asks the question and posts the secret roll. True once it is posted: the GM rules in the background,
+  // and the action is the caller's to spend. False when nothing was rolled.
+  let recalling = false;
+  async function recall(actorUuid, tokenUuid) {
+    const pair = recallPair(actorUuid, tokenUuid);
+    if (!pair || recalling) return false;
+    recalling = true;
+    try {
+      const { actor, token } = pair;
+      const targetName = combatantNameIsHidden({ token }) ? "" : token.name;
+      const started = await startRecallKnowledge({ actor, token, targetName });
+      if (!started) return false;
+      const { rollResult, payload } = started;
+      if (rollResult.status !== "done" || !rollResult.messageId) {
+        globalThis.ui?.notifications?.warn?.(rollResult.error
+          ?? t("RecallKnowledge.NativeUnavailable", "Foundry Recall Knowledge roll is unavailable."));
+        return false;
+      }
+      awaitRecallKnowledgeRuling(payload).catch(recallFailed).finally(changed);
+      return true;
+    } catch (error) {
+      recallFailed(error);
+      return false;
+    } finally {
+      recalling = false;
+    }
+  }
+
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, setReaction, shown, verdicts, plan, planDetails, planTools, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
 }

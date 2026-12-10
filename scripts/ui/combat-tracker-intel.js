@@ -86,7 +86,7 @@ function unknownCombatantName() {
   return globalThis.game?.i18n?.localize?.("COMBATANT.Unknown") || "Unknown";
 }
 
-function combatantNameIsHidden(combatant) {
+export function combatantNameIsHidden(combatant) {
   if (globalThis.game?.user?.isGM === true) return false;
   if (!globalThis.game?.pf2e?.settings?.tokens?.nameVisibility) return false;
   if (combatant?.playersCanSeeName === false) return true;

@@ -1,19 +1,14 @@
 import { executeDraftStep } from "../../engine/action/executor.js";
 import { contextActorDocument } from "../../engine/actor-context.js";
-import { rollRecallKnowledge } from "../../engine/execution/recall-knowledge.js";
 import { executionReadinessForStep } from "../../engine/execution/state.js";
 import { resolveTarget } from "../../engine/execution/targets.js";
 import { revertDraftExecution, revertDraftStep } from "../../engine/action/revert.js";
 import { readSustainedSpellEntries } from "../../engine/sustained-spells.js";
 import { promptRetchDc, promptRetchResult } from "../retch-decision.js";
 import { chooseRecovery } from "../assisted-recovery.js";
-import { recallKnowledgeAttemptState } from "../../rules/recall-knowledge.js";
-import { requestRecallKnowledgeResolution, requestRetchDc, requestRetchResult } from "../../socket.js";
+import { requestRetchDc, requestRetchResult } from "../../socket.js";
 import { clearActionPreview } from "../action/preview.js";
-import {
-  promptRecallKnowledgeQuestion,
-  resolveRecallKnowledgeRequest,
-} from "../recall-knowledge.js";
+import { awaitRecallKnowledgeRuling, startRecallKnowledge } from "../recall-knowledge-flow.js";
 import { isSustainAction, sustainedSpellDraftFields } from "./view-model.js";
 import { t } from "../../i18n.js";
 import { drawableSwapItems, heldSwapItems, swapItemById } from "../../engine/equipment-items.js";
@@ -144,19 +139,6 @@ export async function executePanelDraftStep(panel, instanceId, event) {
   }
 }
 
-function recallKnowledgePayload(actor, target, question, messageId) {
-  const targetActor = target?.token?.actor ?? target?.token?.document?.actor ?? null;
-  return {
-    actorUuid: actor?.uuid ?? null,
-    actorName: actor?.name ?? "",
-    targetActorUuid: targetActor?.uuid ?? null,
-    targetName: targetActor?.name ?? target?.label ?? "",
-    question: question?.id ?? "",
-    ...(question?.bonus ? { bonusQuestion: question.bonus } : {}),
-    messageId,
-  };
-}
-
 export async function resolvePanelRecallKnowledge(panel, step, action) {
   const context = panel._contextForDraftStep(step.instanceId) ?? panel._context;
   const actor = contextActorDocument(context, { allowActorFallback: true });
@@ -169,75 +151,22 @@ export async function resolvePanelRecallKnowledge(panel, step, action) {
     return;
   }
 
-  const targetActor = target.token?.actor ?? target.token?.document?.actor ?? null;
-  const attemptState = recallKnowledgeAttemptState(actor, targetActor);
-  if (attemptState.blocked) {
-    globalThis.ui?.notifications?.warn?.(t(
-      "RecallKnowledge.Blocked",
-      "A failed Recall Knowledge check prevents further attempts against this creature.",
-    ));
-    return;
-  }
-  if (globalThis.game?.user?.isGM !== true && !globalThis.game?.users?.activeGM) {
-    globalThis.ui?.notifications?.warn?.(t(
-      "RecallKnowledge.GMUnavailable",
-      "Recall Knowledge requires an active GM and socketlib.",
-    ));
-    return;
-  }
-  const question = await promptRecallKnowledgeQuestion({
+  const started = await startRecallKnowledge({
+    actor,
+    token: target.token,
     targetName: target.name ?? target.token?.name ?? "",
-    targetActor,
-    rollerActor: actor,
-    attempt: (Number(attemptState.attempts) || 0) + 1,
+    beforeRoll: clearActionPreview,
   });
-  if (!question) return;
-  clearActionPreview();
-  const rollResult = await rollRecallKnowledge({ actor, target: target.token, question: question.id });
+  if (!started) return;
+  const { rollResult, payload } = started;
   if (rollResult.status !== "done") {
     await applyPanelExecutionResult(panel, step, rollResult);
     return;
   }
-  const payload = recallKnowledgePayload(actor, target, question, rollResult.messageId);
-  if (!payload.actorUuid || !payload.targetActorUuid) {
-    globalThis.ui?.notifications?.warn?.(t(
-      "RecallKnowledge.DocumentsUnavailable",
-      "Recall Knowledge actor or target is unavailable.",
-    ));
-    return;
-  }
-
-  let result;
-  if (globalThis.game?.user?.isGM === true) {
-    result = await resolveRecallKnowledgeRequest(payload);
-  } else {
-    globalThis.ui?.notifications?.info?.(t(
-      "RecallKnowledge.WaitingGM",
-      "Roll sent. Waiting for the GM to adjudicate Recall Knowledge.",
-    ));
-    await setPanelAwaitingGm(panel, step.instanceId, true);
-    try {
-      result = await requestRecallKnowledgeResolution(payload);
-    } finally {
-      await setPanelAwaitingGm(panel, step.instanceId, false);
-    }
-  }
-
-  if (!result?.completed) {
-    globalThis.ui?.notifications?.warn?.(result?.reason ?? t(
-      "RecallKnowledge.GMUnavailable",
-      "Recall Knowledge requires an active GM and socketlib.",
-    ));
-    return;
-  }
-  if (result.revealed > 0) {
-    globalThis.ui?.notifications?.info?.(t(
-      "RecallKnowledge.IntelRevealed",
-      "GM added {count} Recall Knowledge fact(s) to Intel.",
-      { count: result.revealed },
-    ));
-  }
-  await applyPanelExecutionResult(panel, step, rollResult);
+  const ruled = await awaitRecallKnowledgeRuling(payload, {
+    onWaiting: (on) => setPanelAwaitingGm(panel, step.instanceId, on),
+  });
+  if (ruled) await applyPanelExecutionResult(panel, step, rollResult);
 }
 
 export function handlePanelExecutionChoice(panel, step, choice, event, result = null) {
