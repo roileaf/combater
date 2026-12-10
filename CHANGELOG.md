@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.6.0]
+
+### Added
+
+- **`api.turn` for other HUDs** ([API.md](API.md)): the running turn's count of actions, reaction and attacks, also for players on their own creatures. PF2e Docker uses it to share one count.
+- **`api.turn` also gives verdicts, the planned turn with every step tool, undo and canvas preview, Auto-fill, Delay / Ready and known intel** (API 1.3.0), with the same limits for players as the panel. PF2e Docker shows them on its dock.
+- **`api.turn` can run Recall Knowledge** (`recallOffer` and `recall`, API 1.3.0): another HUD's button opens Combater's question, rolls once in secret and sends it to the GM for a ruling, in or out of combat. PF2e Docker uses it on its creature card.
+- PF2e Docker: action/reaction glyphs and intel buttons also show on PF2e Docker's initiative ribbon.
+
+### Fixed
+
+- Force Barrage with Marks Mods. Running it from the plan now waits for the missile window, starts it at the planned number of actions, no longer rolls its own damage on top, and undo gives the spell slot back. Closing the window leaves the step unused.
+- Adding a Stride and Strike to the plan now asks for the Stride's square at once, like a plain Stride.
+
 ## [3.5.0]
 
 ### Added

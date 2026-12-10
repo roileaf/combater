@@ -1,0 +1,439 @@
+import { isDnd5e } from "../system.js";
+import { componentEnabled, playerAccessAllowed, trackerOnlyMode } from "../settings.js";
+import { adjustTrackedActions, trackedActionContext } from "../state/action-tracker.js";
+import { attacksThisTurn, ownsTurn, turnIdentity } from "../state/turn-controls.js";
+import { actionTrackerView } from "../ui/panel/action-tracker.js";
+import { runTurnControl, sendTurnControl, turnControlsView } from "../ui/panel/turn-controls.js";
+import { autoFillAllowed } from "../ui/panel/auto-fill-access.js";
+import { gmPlayerPlanAccess } from "../ui/panel/context-workflow.js";
+import { canUndoPanelDraftClear } from "../ui/panel/draft-workflow.js";
+import { clearActionPreview } from "../ui/action/preview.js";
+import { combatantNameIsHidden, tokenIntelView } from "../ui/combat-tracker-intel.js";
+import { awaitRecallKnowledgeRuling, recallKnowledgeBlockedText, startRecallKnowledge } from "../ui/recall-knowledge-flow.js";
+import { isNpcIntelTarget } from "../rules/intel-ledger.js";
+import { recallKnowledgeAttemptState } from "../rules/recall-knowledge.js";
+import { t } from "../i18n.js";
+import { buildCandidates } from "../engine/candidates.js";
+import { readCombatContext } from "../state/combat-context.js";
+import { readDraftPlan, readSharedDraftPlan, shouldDisplaySharedDraft } from "../state/draft-plans.js";
+import { plannableOptions, serializeIntel, serializePlanDetails, serializePlanSteps, serializeVerdicts } from "./hud.js";
+
+// Turn state for other HUDs (API.md, "Turn state"): the count Combater's own tracker shows, so a
+// second display never keeps a count of its own. Unlike the planning calls this is open to players,
+// for creatures they own.
+export const TURN_STATE_HOOK = "pf2e-combater.turnStateChanged";
+const PANEL_ID = "pf2e-combater-panel";
+
+function ownedCombatant(combatantId) {
+  const combat = globalThis.game?.combat;
+  const combatant = combat?.started ? combat.combatants?.get?.(combatantId) : null;
+  return combatant?.actor && ownsTurn(combatant) ? combatant : null;
+}
+
+function trackedFor(combatant) {
+  const combat = globalThis.game.combat;
+  return trackedActionContext({ combat, combatant, actor: { document: combatant.actor }, token: combatant.token ?? null }, { combat });
+}
+
+// Plain JSON, or null when Combater is not tracking this creature for this user.
+function state(combatantId) {
+  if (isDnd5e() || !componentEnabled("tracker") || !playerAccessAllowed()) return null;
+  const combatant = ownedCombatant(combatantId);
+  const tracked = combatant ? trackedFor(combatant) : null;
+  if (!tracked?.actionTracker) return null;
+  const view = actionTrackerView(tracked);
+  const { forecast = false, turnKey = null, pool } = tracked.actionTracker;
+  return {
+    combatantId: combatant.id,
+    ownTurn: !forecast,
+    turnKey,
+    total: pool.totalActions,
+    spent: tracked.actionsSpent?.total ?? 0,
+    attacks: forecast ? 0 : attacksThisTurn(globalThis.game.combat),
+    reaction: view.reaction ? { used: view.reaction.used, blocked: view.reaction.blocked, label: view.reaction.label, guardian: Boolean(view.reaction.guarder) } : null,
+    // Whether clicking the glyphs may change them, as in the panel.
+    canAdjust: view.glyphControls === true,
+  };
+}
+
+// Spend (positive) or give back (negative) actions on the running turn.
+async function spend(combatantId, amount) {
+  const combatant = ownedCombatant(combatantId);
+  const tracked = combatant ? trackedFor(combatant) : null;
+  const delta = Math.trunc(Number(amount)) || 0;
+  if (!tracked?.actionTracker?.turnKey || !delta) return false;
+  await adjustTrackedActions(tracked, "normal", delta);
+  return true;
+}
+
+async function setReaction(combatantId, used) {
+  if (!ownedCombatant(combatantId)) return false;
+  await sendTurnControl({ ...turnIdentity(globalThis.game.combat), action: "reaction", reactionId: combatantId, used: used === true });
+  return true;
+}
+
+// What the open Combater window shows for this creature, so another HUD can leave it out.
+function shown(combatantId) {
+  const panel = globalThis.foundry?.applications?.instances?.get?.(PANEL_ID);
+  const element = panel?.rendered && panel._context?.combatant?.id === combatantId ? panel.element : null;
+  const visible = (selector) => Array.from(element?.querySelectorAll?.(selector) ?? []).some((node) => node.getClientRects().length > 0);
+  return {
+    actions: visible(".combater-tracker-pips"),
+    reaction: visible(".combater-tracker-reaction"),
+    endTurn: visible("[data-turn-control=\"end\"]"),
+    plan: visible(".combater-minimal-plan") || visible("[data-execute-draft-step]"),
+    turnMenu: visible("[data-turn-menu-toggle]"),
+    autoFill: visible("[data-auto-fill], [data-empty-auto-fill]"),
+  };
+}
+
+// The creature this user may plan for on its running turn, unless planning is off for them.
+function plannedCombatant(combatantId) {
+  if (isDnd5e() || !playerAccessAllowed() || trackerOnlyMode()) return null;
+  const combatant = ownedCombatant(combatantId);
+  return combatant && globalThis.game.combat.combatant?.id === combatant.id ? combatant : null;
+}
+
+// Whether each action works from where the creature stands. Reads the whole battlefield (about 30 ms):
+// call it after changes settle, not on every render.
+function verdicts(combatantId) {
+  const combatant = plannedCombatant(combatantId);
+  const context = combatant ? trackedActionContext(readCombatContext("api", { combatant })) : null;
+  return context ? serializeVerdicts(buildCandidates(context), context) : null;
+}
+
+// The draft the panel would show: the user's own, or for a GM the one a player shares.
+function activeDraft(combatant) {
+  const context = { combat: globalThis.game.combat, combatant, actor: { document: combatant.actor } };
+  const draft = readDraftPlan(context);
+  if (globalThis.game.user?.isGM !== true) return draft;
+  const shared = readSharedDraftPlan(context);
+  return gmPlayerPlanAccess(combatant.actor).viewing || shouldDisplaySharedDraft(draft, shared) ? shared : draft;
+}
+
+function plan(combatantId) {
+  const combatant = plannedCombatant(combatantId);
+  return combatant ? serializePlanSteps(activeDraft(combatant)) : null;
+}
+
+// Which planning buttons the panel would offer this user now. A player's plan is theirs: the GM only
+// edits it while no owner is connected.
+function planAccess(combatantId) {
+  const combatant = plannedCombatant(combatantId);
+  if (!combatant) return null;
+  const access = gmPlayerPlanAccess(combatant.actor);
+  if (access.viewing && !access.editable) return null;
+  const draft = activeDraft(combatant);
+  const planned = serializePlanSteps(draft).some((step) => step.status === "pending");
+  const autoFill = autoFillAllowed(trackedFor(combatant), undefined, draft);
+  return { autoFill, next: autoFill && planned, clear: planned, draft };
+}
+
+// Delay and Ready as the panel's turn menu offers them.
+function controls(combatantId) {
+  if (isDnd5e() || !playerAccessAllowed()) return null;
+  const combatant = ownedCombatant(combatantId);
+  const combat = globalThis.game?.combat;
+  if (!combatant || combat.combatant?.id !== combatant.id) return null;
+  const view = turnControlsView({ combat, combatant }, combat);
+  if (!view.controlsCurrent) return null;
+  return {
+    delay: { enabled: view.canDelay === true, label: view.delayLabel, hint: view.delayDetail ?? "" },
+    ready: { enabled: view.canReady === true, label: view.readyLabel, hint: view.readyDetail ?? "" },
+  };
+}
+
+function intel(token) {
+  if (isDnd5e()) return null;
+  return serializeIntel(tokenIntelView(token));
+}
+
+function loadedDocument(uuid, documentName) {
+  try {
+    const document = globalThis.fromUuidSync?.(uuid);
+    return document?.documentName === documentName ? document : null;
+  } catch (_error) {
+    return null; // Inside a compendium: not readable without loading it.
+  }
+}
+
+// Who would recall knowledge about what, or null when this user is not offered it.
+function recallPair(actorUuid, tokenUuid) {
+  if (isDnd5e() || !componentEnabled("intel") || !playerAccessAllowed()) return null;
+  const actor = loadedDocument(actorUuid, "Actor");
+  const token = loadedDocument(tokenUuid, "Token");
+  return actor && ownsTurn({ actor }) && isNpcIntelTarget(token) ? { actor, token } : null;
+}
+
+// Whether Combater would run Recall Knowledge for this pair, in or out of combat. Cheap: reads only
+// the actor's own record of attempts.
+function recallOffer(actorUuid, tokenUuid) {
+  const pair = recallPair(actorUuid, tokenUuid);
+  if (!pair) return null;
+  const { attempts, blocked } = recallKnowledgeAttemptState(pair.actor, pair.token.actor);
+  return { blocked, attempts, hint: blocked ? recallKnowledgeBlockedText() : "" };
+}
+
+function recallFailed(error) {
+  globalThis.console?.error?.("pf2e-combater | Recall Knowledge failed", error);
+  globalThis.ui?.notifications?.error?.(t("Notify.ExecuteFailed", "Could not execute the step; see the console."));
+}
+
+// A step's tools, by the names the panel's own buttons use.
+const STEP_TOOLS = {
+  "open-draft-step": (panel, id) => panel._openDraftStep(id),
+  "choose-summon": (panel, id) => panel._chooseSummon(id),
+  "choose-target": (panel, id, event, quick) => panel._chooseTarget(id, { useBestTarget: event?.shiftKey === true, runAfter: quick, event }),
+  "choose-area": (panel, id) => panel._chooseArea(id),
+  "choose-recommended-area": (panel, id) => panel._chooseRecommendedArea(id),
+  "remove-area": (panel, id) => panel._removeAreaTemplate(id),
+  "choose-swap-items": (panel, id) => panel._chooseSwapItems(id),
+  "choose-destination": (panel, id) => panel._chooseDestination(id),
+  "cycle-destination": (panel, id, event) => panel._cycleStepDestination(id, event?.shiftKey ? -1 : 1),
+  "cycle-map": (panel, id) => panel._cycleStepMap(id),
+  "cycle-movement": (panel, id) => panel._cycleStepMovement(id),
+  "cycle-route": (panel, id) => panel._cycleStepRoute(id),
+  "cycle-weapon": (panel, id) => panel._cycleStepWeapon(id),
+  "cycle-amp": (panel, id) => panel._cycleStepAmp(id),
+  "execute-draft-step": (panel, id, event) => panel._executeDraftStep(id, event),
+  "revert-step": (panel, id) => panel._revertDraftStep(id),
+  "duplicate-draft-step": (panel, id) => panel._duplicateDraftStep(id),
+  "remove-draft-step": (panel, id) => panel._removeDraftStep(id),
+};
+
+const SETUP_TOOLS = {
+  intent: (panel) => panel._configureTurnIntent(),
+  loadout: (panel) => panel._openLoadoutAdvisor(),
+  horizon: (panel) => panel._cycleResourceHorizon(),
+  clock: (panel) => panel._openEffectClock(),
+  intel: (panel) => panel._configureIntelLedger(),
+  tactic: (panel) => panel._configureTacticPersonality(),
+};
+
+const picking = (panel) => Boolean(panel?._destinationPicker || panel?._areaPicker);
+
+// `openPanel(combatant)` opens Combater's window on a creature, `currentPanel()` is the open one and
+// `createPanel(combatant, options)` makes one without a window.
+export function createTurnApi({ openPanel = null, currentPanel = () => null, createPanel = null } = {}) {
+  let busy = false;
+  const once = async (task) => {
+    if (busy) return false;
+    busy = true;
+    try {
+      return await task();
+    } finally {
+      busy = false;
+      globalThis.Hooks?.callAll?.(TURN_STATE_HOOK);
+    }
+  };
+  // Kept for the turn, so "next plan" goes on from the last one shown and a clear can be undone.
+  let spare = null;
+  const changed = () => globalThis.Hooks?.callAll?.(TURN_STATE_HOOK);
+  const spareKey = (combatant) => [globalThis.game.combat.id, globalThis.game.combat.round, combatant.id].join(":");
+  const retire = () => {
+    spare?.panel.dispose?.();
+    spare = null;
+  };
+  // Combater's own window takes over from the one without a window; so does the next turn.
+  globalThis.Hooks?.on?.("renderCombaterPanel", (panel) => {
+    if (spare && panel?._context?.combatant?.id === spare.id) retire();
+  });
+  globalThis.Hooks?.on?.("updateCombat", (combat) => {
+    if (spare && (!combat?.started || combat.combatant?.id !== spare.id)) retire();
+  });
+  globalThis.Hooks?.on?.("deleteCombat", retire);
+  // The panel as it stands, without computing anything.
+  const readyPanel = (combatant) => {
+    const open = currentPanel();
+    if (open?._context?.combatant?.id === combatant.id) return open;
+    return spare?.key === spareKey(combatant) && spare.panel._context ? spare.panel : null;
+  };
+  const panelFor = async (combatant) => {
+    const open = currentPanel();
+    if (open?._context?.combatant?.id === combatant.id) return open;
+    const key = spareKey(combatant);
+    if (spare?.key !== key) {
+      retire();
+      spare = { key, id: combatant.id, panel: createPanel(combatant, { onChange: changed }) };
+    }
+    const { panel } = spare;
+    await panel.refresh("api");
+    return panel;
+  };
+  const viewOf = (panel) => panel._headlessView ?? panel._viewContext(panel._context);
+
+  // The planning buttons offered now.
+  function planTools(combatantId) {
+    const access = planAccess(combatantId);
+    if (!access) return null;
+    const { draft, ...tools } = access;
+    const panel = readyPanel(plannedCombatant(combatantId));
+    return { ...tools, undoClear: canUndoPanelDraftClear(panel, draft) };
+  }
+
+  // What each step offers, which plan of how many this is, and the plan setup. Plans the turn in the
+  // background (about 80 ms): ask after changes settle.
+  async function planDetails(combatantId) {
+    const combatant = plannedCombatant(combatantId);
+    return combatant ? serializePlanDetails(viewOf(await panelFor(combatant))) : null;
+  }
+
+  // The step's target, path, area or range on the canvas, as hovering it in the panel; null clears it.
+  let hovered = null;
+  async function previewStep(combatantId, instanceId = null) {
+    hovered = instanceId;
+    if (picking(currentPanel()) || picking(spare?.panel)) return false;
+    if (!instanceId) {
+      clearActionPreview();
+      return true;
+    }
+    const combatant = plannedCombatant(combatantId);
+    if (!combatant) return false;
+    const ready = readyPanel(combatant);
+    const panel = ready?._findDraftStep(instanceId) ? ready : await panelFor(combatant);
+    if (hovered !== instanceId) return false;
+    panel._showDraftActionPreview({ dataset: { previewDraftStep: instanceId } });
+    return true;
+  }
+
+  function useTool(combatantId, instanceId, tool, event, quick) {
+    const combatant = plannedCombatant(combatantId);
+    if (!combatant) return Promise.resolve(false);
+    return once(async () => {
+      const panel = await panelFor(combatant);
+      if (!panel._findDraftStep(instanceId)) return false;
+      let name = tool;
+      if (quick) {
+        const step = serializePlanDetails(viewOf(panel))?.steps[instanceId];
+        if (!step || step.blocked) {
+          if (step) globalThis.ui?.notifications?.warn?.(step.tooltip);
+          return false;
+        }
+        name = step.click;
+      }
+      if (!Object.hasOwn(STEP_TOOLS, name)) return false;
+      hovered = null;
+      await STEP_TOOLS[name](panel, instanceId, event, quick);
+      return true;
+    });
+  }
+
+  // What a click on the step does in Combater's bar: makes the choice it still needs (target, area,
+  // destination) on the canvas, runs it, or undoes it once done.
+  const runStep = (combatantId, instanceId, event = null) => useTool(combatantId, instanceId, null, event, true);
+  // One of the tools `planDetails` lists for the step.
+  const stepTool = (combatantId, instanceId, tool, event = null) => useTool(combatantId, instanceId, tool, event, false);
+
+  // Swaps a step with another one.
+  function moveStep(combatantId, instanceId, otherId) {
+    const combatant = plannedCombatant(combatantId);
+    if (!combatant) return Promise.resolve(false);
+    return once(async () => {
+      await (await panelFor(combatant))._reorderDraftStep(instanceId, otherId);
+      return true;
+    });
+  }
+
+  // What can be planned from a button: `{ kind, itemId, slug, altUsage, rank }` as in `verdicts`, or kind
+  // "weapon" with slug "draw", "sheathe" or "release".
+  async function addOptions(combatantId, button) {
+    if (!planAccess(combatantId)) return [];
+    const panel = await panelFor(plannedCombatant(combatantId));
+    return plannableOptions(Object.values(panel._builder?.tabs ?? {}).flatMap((tab) => tab.all ?? []), button);
+  }
+
+  // Adds one of them at the end of the plan, without running it. A move asks for its destination at once.
+  function addStep(combatantId, optionId) {
+    if (!planAccess(combatantId)) return Promise.resolve(false);
+    return once(async () => {
+      await (await panelFor(plannedCombatant(combatantId)))._addAction(optionId, { runNow: false });
+      return true;
+    });
+  }
+
+  // Opens one of the plan setup windows, or "window" (Combater's own).
+  async function planSetup(combatantId, id) {
+    const combatant = plannedCombatant(combatantId);
+    if (!combatant) return false;
+    if (id === "window") return Boolean(await openPanel(combatant));
+    const panel = await panelFor(combatant);
+    if (!Object.hasOwn(SETUP_TOOLS, id)) return false;
+    await SETUP_TOOLS[id](panel);
+    return true;
+  }
+
+  // Fills the plan as the Auto-fill button does: around steps planned by hand, or the whole turn with
+  // `full`. `cycle` 1 or -1 takes the next or previous plan instead.
+  function autoFill(combatantId, { cycle = 0, full = false } = {}) {
+    if (!planTools(combatantId)?.autoFill) return Promise.resolve(false);
+    return once(async () => {
+      const panel = await panelFor(plannedCombatant(combatantId));
+      if (cycle) await panel._cycleAutoFillDraft(cycle < 0 ? -1 : 1);
+      else await panel._autoFillDraft({ forceFull: full === true });
+      return true;
+    });
+  }
+
+  // Removes the steps not done yet.
+  function clearPlan(combatantId) {
+    if (!planTools(combatantId)?.clear) return Promise.resolve(false);
+    return once(async () => {
+      await (await panelFor(plannedCombatant(combatantId)))._clearDraft();
+      return true;
+    });
+  }
+
+  // Puts back what the last clear removed.
+  function undoClear(combatantId) {
+    if (!planTools(combatantId)?.undoClear) return Promise.resolve(false);
+    return once(async () => {
+      await (await panelFor(plannedCombatant(combatantId)))._undoDraftClear();
+      return true;
+    });
+  }
+
+  // "delay" or "ready", with Combater's own dialogs. Shift with Delay asks whom to return after.
+  function control(combatantId, action, event = null) {
+    const offer = controls(combatantId)?.[action];
+    if (!offer?.enabled) return Promise.resolve(false);
+    return once(async () => {
+      try {
+        await runTurnControl(await panelFor(ownedCombatant(combatantId)), { action }, event ?? {});
+        return true;
+      } catch (error) {
+        globalThis.ui?.notifications?.warn?.(error.message);
+        return false;
+      }
+    });
+  }
+
+  // Asks the question and posts the secret roll. True once it is posted: the GM rules in the background,
+  // and the action is the caller's to spend. False when nothing was rolled.
+  let recalling = false;
+  async function recall(actorUuid, tokenUuid) {
+    const pair = recallPair(actorUuid, tokenUuid);
+    if (!pair || recalling) return false;
+    recalling = true;
+    try {
+      const { actor, token } = pair;
+      const targetName = combatantNameIsHidden({ token }) ? "" : token.name;
+      const started = await startRecallKnowledge({ actor, token, targetName });
+      if (!started) return false;
+      const { rollResult, payload } = started;
+      if (rollResult.status !== "done" || !rollResult.messageId) {
+        globalThis.ui?.notifications?.warn?.(rollResult.error
+          ?? t("RecallKnowledge.NativeUnavailable", "Foundry Recall Knowledge roll is unavailable."));
+        return false;
+      }
+      awaitRecallKnowledgeRuling(payload).catch(recallFailed).finally(changed);
+      return true;
+    } catch (error) {
+      recallFailed(error);
+      return false;
+    } finally {
+      recalling = false;
+    }
+  }
+
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, setReaction, shown, verdicts, plan, planDetails, planTools, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
+}

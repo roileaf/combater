@@ -4,7 +4,7 @@ For macros and other modules. It lets a script ask Combater for plans, put one i
 
 ```js
 const api = game.modules.get("pf2e-combater").api;
-api.apiVersion; // "1.1.0"
+api.apiVersion; // "1.3.0"
 ```
 
 **Experimental.** This is the first version. Check `apiVersion` before relying on it: a breaking change raises the first number and is noted in the changelog.
@@ -178,3 +178,52 @@ A context snapshot, a player-safe view, writing hand-built steps, and hooks for 
 
 - **1.1.0** — `endTurn`; `rolls` on `runNextStep` results and the `stepExecuted` hook; `rollDamage` option.
 - **1.0.0** — `suggestPlans`, `setDraft`, `getDraft`, `runNextStep`, `undoLastStep`, `stepExecuted`.
+
+## Turn state (`api.turn`)
+
+For HUDs that show a creature's actions. It reads and changes the count Combater's own tracker shows, so a second display never drifts from it. Unlike the rest of the API, **players can use it** for creatures they own. Added in 1.2.0.
+
+- `state(combatantId)`: the count, or `null` when Combater is not tracking that creature for this user (no encounter, tracker switched off, not an owner, D&D 5e).
+  ```js
+  {
+    combatantId: "NaZCuiE6RerBRgbH",
+    ownTurn: true,      // false: the forecast for its next turn
+    turnKey: "QdOWCSwvgvHDoZg6", // changes every turn; null off its turn
+    total: 3, spent: 1, // spent can go past total
+    attacks: 1,         // strikes made this turn
+    reaction: { used: false, blocked: false, label: "Reaction available", guardian: false }, // or null
+    canAdjust: true,    // this user may correct the count by clicking glyphs (the GM)
+  }
+  ```
+- `spend(combatantId, amount)`: spends actions on the running turn; a negative amount gives them back. Use it for actions that post nothing in chat; Combater counts chat cards and movement itself.
+- `setReaction(combatantId, used)`: spends or gives back the reaction. Needs a GM connected.
+- `shown(combatantId)`: `{ actions, reaction, endTurn, plan, turnMenu, autoFill }`, what Combater's open window shows for that creature.
+- `verdicts(combatantId)` (1.3.0): on its own turn, whether each action works from where the creature stands, or `null`. One entry per button:
+  ```js
+  {
+    kind: "strike", itemId: "etZrAnC2RcwuYyni", slug: "dagger", altUsage: "thrown", // or kind "item" + itemId, or "action" + slug
+    state: "yes",          // "no": can't be used now; "poor": legal, but Combater would not pick it
+    reasons: ["Target is in range."],
+    target: { id: "16UUBOJvGIrFlVo9", name: "Ogre" }, // the suggested enemy, or null
+    averageDamage: 2.5, rangePenalty: 2,
+  }
+  ```
+  It reads the whole battlefield (about 30 ms): call it after changes settle, not on every render.
+- `plan(combatantId)` (1.3.0): the planned steps, `[{ instanceId, label, cost, target, status }]`, or `null` off its turn.
+- `planDetails(combatantId)` (1.3.0): a promise of what each step offers, `{ steps, cycle, why, setup }`. `steps[instanceId]` is `{ click, icon, tooltip, title, map, needsChoice, blocked, next, tools }`, each tool `{ id, icon, tooltip, text, needed, run, danger, disabled }`; `cycle` is `{ position, total }`; `setup` lists the plan setup windows `{ id, label, tooltip, active }`. Plans the turn in the background (about 80 ms): ask after changes settle.
+- `runStep(combatantId, instanceId, event)` (1.3.0): what a click on the step does in Combater's bar. It asks on the canvas for a missing target, area or destination, runs the step, or undoes it once done. Combater's window stays closed.
+- `stepTool(combatantId, instanceId, toolId, event)` (1.3.0): uses one of the step's `tools`.
+- `moveStep(combatantId, instanceId, otherId)` (1.3.0): swaps two steps.
+- `previewStep(combatantId, instanceId)` (1.3.0): shows the step's target, path, area or range on the canvas; call it without an id to clear.
+- `planTools(combatantId)` (1.3.0): the planning buttons this user may use now, `{ autoFill, next, clear, undoClear }` (booleans), or `null`. Follows the world's Auto-fill limits for players.
+- `autoFill(combatantId, { cycle, full })` (1.3.0): fills the plan as the Auto-fill button does, keeping steps planned by hand; `full: true` plans the whole turn anew. `cycle: 1` or `-1` takes the next or previous plan instead.
+- `clearPlan(combatantId)` and `undoClear(combatantId)` (1.3.0): removes the steps not done yet, and puts them back.
+- `planSetup(combatantId, id)` (1.3.0): opens a window from `setup`, or Combater's own window (`"window"`).
+- `addOptions(combatantId, button)` (1.3.0): a promise of what can be planned from a button, `[{ id, label, cost, rank, disabled, hint }]`: a spell's ranks and action costs, an item's activations. `button` is `{ kind, itemId, slug, altUsage, rank }` with the kinds of `verdicts`, or kind `"weapon"` with slug `"draw"`, `"sheathe"` or `"release"`.
+- `addStep(combatantId, optionId)` (1.3.0): adds one to the end of the plan without running it. A move asks for its destination on the canvas.
+- `controls(combatantId)` (1.3.0): `{ delay, ready }`, each `{ enabled, label, hint }`, or `null` off its turn.
+- `control(combatantId, "delay" | "ready", event)` (1.3.0): runs it, with Combater's own dialogs.
+- `intel(token)` (1.3.0): what this user has learned about a token's creature, `{ facts: [{ id, label, values }], note }`, or `null`. Never holds anything unrevealed.
+- `recallOffer(actorUuid, tokenUuid)` (1.3.0): whether this user can have Combater run Recall Knowledge with that actor about that token's creature, in or out of combat: `{ blocked, attempts, hint }`, or `null` when it is not offered (D&D 5e, Intel switched off, not an owner, not an NPC, a document that is not loaded). `blocked` is true after a failed check, and `hint` then says so. Synchronous and cheap enough for every render.
+- `recall(actorUuid, tokenUuid)` (1.3.0): a promise that runs it: Combater's question, one secret d20 against every skill, then the GM's ruling. Resolves `true` as soon as the roll is posted, without waiting for the ruling, whose notices follow and which fires `turnStateChanged` when it is done. Resolves `false` when nothing was rolled: the question was closed or is already open, the creature is blocked, no GM is connected, or the roll failed. **It spends no action**, and Combater does not count the roll's chat card either: call `spend` yourself.
+- `Hooks.on("pf2e-combater.turnStateChanged", ...)`: something in the count may have changed; read `state` again.

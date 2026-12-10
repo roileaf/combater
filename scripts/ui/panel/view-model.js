@@ -1429,6 +1429,22 @@ function quickStepTools(step) {
   return tools;
 }
 
+// The full row's drawer of tweaks, for a HUD whose step menu holds everything.
+export function drawerStepTools(step) {
+  const tools = [];
+  const add = (when, attr, icon, tooltip, extra = {}) => { if (when) tools.push({ attr, icon, tooltip, ...extra }); };
+  const live = !step.isExecutionDone;
+  add(live && step.canChooseRecommendedArea, "choose-recommended-area", "fa-bullseye", step.areaPlacementToolTip, { text: step.areaPlacementToolLabel });
+  add(live && step.canCycleMovement, "cycle-movement", "fa-shoe-prints", step.movementToolTip, { text: step.movementToolLabel });
+  add(live && step.canCycleRoute, "cycle-route", "fa-route", step.routeModeToolTip, { text: step.routeModeLabel });
+  add(live && step.canCycleDestination, "cycle-destination", "fa-location-crosshairs", step.movementAlternativeToolTip, { text: step.movementAlternativeToolLabel });
+  add(live && step.canCycleWeapon, "cycle-weapon", "fa-khanda", step.weaponToolTip, { text: step.weaponToolLabel });
+  add(live && step.showAmp, "cycle-amp", "fa-brain", step.ampToolTip, { text: step.ampToolLabel, disabled: !step.canCycleAmp });
+  add(step.hasAreaMarker && !step.readonly, "remove-area", "fa-eraser", t("Panel.RemoveTemplate", "Remove template"));
+  add(step.canDuplicateStep, "duplicate-draft-step", "fa-clone", t("Panel.DuplicateStep", "Duplicate this step"));
+  return tools;
+}
+
 // The minimal bar's plan: every step still to run, clickable in any order. Steps of one
 // activity (Flurry of Blows' two Strikes) stay together as a group of chips.
 function quickPlanSteps(steps, nextId) {

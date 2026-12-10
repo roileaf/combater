@@ -120,7 +120,7 @@ function strikeHitChance(action, target, profile) {
 }
 
 // -2 to attack per range increment past the first (PF2e range penalty), ~3 points per point.
-function rangeIncrementPenalty(action, target) {
+export function rangeIncrementPenalty(action, target) {
   const increment = Number(action?.range?.increment);
   const distance = Number(target?.distance);
   if (!(increment > 0) || !Number.isFinite(distance) || distance <= increment) return 0;
