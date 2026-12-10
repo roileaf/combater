@@ -892,8 +892,8 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     return writePanelActiveSharedDraft(this, draft);
   }
 
-  async _addAction(actionKey) {
-    return addPanelAction(this, actionKey);
+  async _addAction(actionKey, options) {
+    return addPanelAction(this, actionKey, options);
   }
 
   async _addUncountedAction(actionKey, options = {}) {
@@ -1403,6 +1403,45 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     if (step.item && await renderSheet(step.item)) return;
     if (await renderSheetFromUuid(step.uuid ?? step.sourceId)) return;
     await createGuidance(step, actor);
+  }
+}
+
+// The panel's plan and execution logic without its window, for a HUD that shows the plan while the panel
+// is closed. The canvas pickers need no window. `onChange` hears of changes made
+// here; a refresh the API asks for ("api") is silent, or asking would count as a change.
+export class HeadlessCombaterPanel extends CombaterPanel {
+  constructor(options = {}) {
+    super(options);
+    this._onChange = typeof options.onChange === "function" ? options.onChange : null;
+    this._headlessView = null;
+  }
+
+  get trackerOnly() {
+    return false;
+  }
+
+  async render() {
+    this._headlessView = preparePanelContext(this);
+    if (this.refreshSource !== "api") this._onChange?.();
+    return this;
+  }
+
+  async refresh(refreshSource = "manual") {
+    this.refreshSource = refreshSource;
+    this._autoFillPreparationCache = null;
+    this._fillGapPlanCache = null;
+    this._fillGapPlanCacheKey = null;
+    try {
+      return await this.render();
+    } finally {
+      this.refreshSource = "manual";
+    }
+  }
+
+  // Its turn is over, or the real panel took over.
+  dispose() {
+    this._onChange = null;
+    if (this._destinationPicker || this._areaPicker) this._cancelDestinationPicker();
   }
 }
 

@@ -821,8 +821,10 @@ export async function cyclePanelMinionPlanStep(panel, instanceId, stepIndex, dir
   await panel.render({ force: true });
 }
 
-export async function addPanelAction(panel, actionKey) {
+// `runNow: false` only plans it, whatever "run browser picks" says.
+export async function addPanelAction(panel, actionKey, { runNow = true } = {}) {
   return appendAtomizedActionToDraft(panel, actionKey, {
+    runNow,
     listKey: "steps",
     canEdit: (activePanel) => activePanel._canEditDraft(),
     checkBudgetAndMinion: true,
@@ -890,7 +892,7 @@ export async function addPanelUncountedAction(panel, actionKey, { plannedTarget 
 // Shared by addPanelAction/addPanelUncountedAction, which differ only in which draft list they
 // append to, which permission gate applies, and whether a plan add can be refused/redirected
 // (budget check, minion-browse delegation) -- off-budget uncounted adds skip both by design.
-async function appendAtomizedActionToDraft(panel, actionKey, { listKey, canEdit, checkBudgetAndMinion, plannedTarget = false }) {
+async function appendAtomizedActionToDraft(panel, actionKey, { listKey, canEdit, checkBudgetAndMinion, plannedTarget = false, runNow = true }) {
   if (!canEdit(panel)) return;
   const action = panel._findBuilderAction(actionKey);
   if (!panel._context || !action || (action.userExcluded && globalThis.game?.user?.isGM !== true)) return;
@@ -958,10 +960,11 @@ async function appendAtomizedActionToDraft(panel, actionKey, { listKey, canEdit,
   }));
   clearActionPreview();
   await panel.render({ force: true });
-  // A Stride you just added needs its square: go straight to picking it on the map.
-  const move = added.find(({ atom }) => requiresDestinationForAction(atom) && !atom?.destination);
+  // A Stride you just added needs its square: go straight to picking it on the map. Also the Stride of a
+  // Stride -> Strike: the square worked out for it is not kept in the plan.
+  const move = added.find(({ atom }) => requiresDestinationForAction(atom));
   if (move && listKey === "steps") await panel._chooseDestination(move.instanceId);
-  else if (listKey === "steps" && added.length === 1) await runBrowserPickNow(panel, added[0].instanceId, draft);
+  else if (runNow && listKey === "steps" && added.length === 1) await runBrowserPickNow(panel, added[0].instanceId, draft);
 }
 
 // On the creature's own turn, a single action picked from the browser runs at once when it's next

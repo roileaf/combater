@@ -3344,13 +3344,13 @@ assert.ok(
   "player draft sync should mirror the plan onto the owned actor so GM clients update even if module socket delivery is missed",
 );
 assert.ok(
-  /addPanelAction\(panel, actionKey\)[\s\S]*panel\._writeActiveDraftPlan\(markManualDraft\(/.test(panelDraftWorkflowSource),
+  /addPanelAction\(panel, actionKey\b[\s\S]*panel\._writeActiveDraftPlan\(markManualDraft\(/.test(panelDraftWorkflowSource),
   "adding an action should sync updated player plan to GM",
 );
 // A persisted display name keeps a step readable after its action stops being generated (e.g. a
 // drawn weapon no longer offers its Draw action), instead of falling back to the raw action key.
 assert.ok(
-  /addPanelAction\(panel, actionKey\)[\s\S]*name: atom\?\.name/.test(panelDraftWorkflowSource),
+  /addPanelAction\(panel, actionKey\b[\s\S]*name: atom\?\.name/.test(panelDraftWorkflowSource),
   "added plan steps should persist a display name",
 );
 assert.ok(
@@ -3360,7 +3360,7 @@ assert.ok(
 // A self-centered area (an emanation) has only one possible location -- pre-fill it the same way
 // Auto-fill already does, instead of forcing a "Place template" prompt with no real choice to make.
 assert.ok(
-  /addPanelAction\(panel, actionKey\)[\s\S]*computeAreaMarker\(panel\._context, atom\)[\s\S]*presetAreaMarker \? \{ areaMarker: presetAreaMarker \}/.test(panelDraftWorkflowSource),
+  /addPanelAction\(panel, actionKey\b[\s\S]*computeAreaMarker\(panel\._context, atom\)[\s\S]*presetAreaMarker \? \{ areaMarker: presetAreaMarker \}/.test(panelDraftWorkflowSource),
   "manually adding an action should pre-fill a self-computable area marker (e.g. an emanation), not force a placement prompt",
 );
 assert.ok(

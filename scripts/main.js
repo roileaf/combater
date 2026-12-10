@@ -48,6 +48,7 @@ import {
 import { clearMovementPreview } from "./ui/movement-preview.js";
 import {
   clearLockedTurnIntentsForCombat,
+  HeadlessCombaterPanel,
   openPanelForCurrentCombatant,
   togglePanelForCurrentCombatant,
 } from "./ui/CombaterPanel.js";
@@ -79,6 +80,7 @@ import { initAnimaterIntegration } from "./integrations/animater.js";
 import { isPlannableActor, isPlannableCombatant } from "./rules/actor-eligibility.js";
 import { respondLiveEngineMatrixPing, runLiveEngineMatrix } from "./runtime/live-engine-matrix.js";
 import { createCombaterApi } from "./api/index.js";
+import { createTurnApi } from "./api/turn.js";
 import { createSf2eApi } from "./systems/sf2e/api.js";
 import { applyPanelExecutionResult, revertPanelDraftStep } from "./ui/panel/execution-workflow.js";
 
@@ -450,6 +452,12 @@ Hooks.once("init", () => {
         revert: revertPanelDraftStep,
         turnControl: sendTurnControlRequest,
         identity: turnIdentity,
+      }),
+      // The running turn's count, for other HUDs; open to players for their own creatures.
+      turn: createTurnApi({
+        openPanel: panelForApi,
+        currentPanel: () => activePanel,
+        createPanel: (combatant, options) => new HeadlessCombaterPanel({ ...options, combatant }),
       }),
     });
   }

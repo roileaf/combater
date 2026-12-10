@@ -470,6 +470,68 @@ function bindReadiedPreview(panel, element) {
   banner.addEventListener("pointercancel", clear);
 }
 
+// What a turn control does, for the panel's own buttons and for other HUDs (api.turn.control). The
+// panel supplies the context and holds the destination picker.
+export async function runTurnControl(panel, { action, delayedId = null, readiedId = null }, event) {
+  const combat = globalThis.game?.combat;
+  const request = { ...turnIdentity(combat), action };
+  let announce = null;
+  // Delay is one click; Shift-click still names the creature to return after.
+  if (request.action === "delay" && event.shiftKey) {
+    const choices = delayTargets(combat);
+    if (!choices.length) return;
+    const escape = globalThis.foundry.utils.escapeHTML;
+    const suffix = t("TurnControls.NextRound", "next round");
+    const initiativeLabel = escape(t("TurnControls.Initiative", "Initiative"));
+    const choicesHtml = choices.map((entry, index) => `<label class="combater-delay-choice">
+      <input type="radio" name="afterId" value="${escape(entry.id)}"${index === 0 ? " checked" : ""} required>
+      <span class="combater-delay-order" aria-label="${escape(t("TurnControls.Order", "Turn order {order}", { order: entry.order }))}">#${entry.order}</span>
+      <img class="combater-delay-portrait" src="${escape(entry.img)}" alt="">
+      <span class="combater-delay-identity"><span class="combater-delay-name">${escape(entry.name)}</span>${entry.nextRound ? `<span class="combater-delay-round">${escape(suffix)}</span>` : ""}</span>
+      <span class="combater-delay-initiative"><small>${initiativeLabel}</small><strong>${entry.initiative}</strong></span>
+      <span class="combater-delay-check" aria-hidden="true"></span>
+    </label>`).join("");
+    const afterId = await globalThis.foundry.applications.api.DialogV2.prompt({
+      classes: ["pf2e-combater-delay-dialog"],
+      position: { width: 460, height: "auto" },
+      window: { title: t("TurnControls.DelayTitle", "Delay {name}'s turn", { name: turnCombatantName(combat.combatant) }) },
+      content: `<fieldset class="combater-delay-targets"><legend>${escape(t("TurnControls.DelayPrompt", "Return after whose turn?"))}</legend><div class="combater-delay-choices">${choicesHtml}</div></fieldset>`,
+      ok: { label: t("TurnControls.Delay", "Delay"), callback: (_event, button) => button.form.elements.afterId.value },
+      rejectClose: false,
+    });
+    if (!afterId) return;
+    request.afterId = afterId;
+  } else if (request.action === "ready") {
+    const { movementSlug, ...ready } = (await promptReady(combat)) ?? {};
+    if (!ready.label) return;
+    if (movementSlug) {
+      const movement = await pickReadyDestination(panel, movementSlug);
+      if (!movement) return;
+      ready.movement = movement;
+    }
+    Object.assign(request, ready);
+    announce = { combatant: combat.combatant, ready };
+  } else if (request.action === "rejoin") request.delayedId = delayedId;
+  else if (request.action === "ready-move") {
+    const combatant = combat?.combatants?.get?.(readiedId);
+    const slug = readiedAction(combatant)?.movement?.slug;
+    if (!slug) return;
+    const movement = await pickReadyDestination(panel, slug);
+    if (!movement) return;
+    request.readiedId = readiedId;
+    request.movement = movement;
+  } else if (request.action === "ready-use" || request.action === "ready-clear") {
+    const combatant = combat?.combatants?.get?.(readiedId);
+    if (request.action === "ready-use" && !(await useReadied(panel, combatant, event))) return;
+    request.used = request.action === "ready-use";
+    request.action = "ready-clear";
+    request.readiedId = readiedId;
+  }
+  await sendTurnControl(request);
+  if (announce) await announceReady(announce.combatant, announce.ready);
+  await panel.refresh("turn-controls");
+}
+
 export function activateTurnControlBindings(panel, element) {
   bindReadiedPreview(panel, element);
   bindPopoverMenu(element, element.querySelector("[data-turn-menu-toggle]"), element.querySelector("[data-turn-menu]"),
@@ -480,63 +542,9 @@ export function activateTurnControlBindings(panel, element) {
       panel._turnControlInFlight = true;
       button.disabled = true;
       try {
-        const combat = globalThis.game?.combat;
-        const request = { ...turnIdentity(combat), action: button.dataset.turnControl };
-        let announce = null;
-        // Delay is one click; Shift-click still names the creature to return after.
-        if (request.action === "delay" && event.shiftKey) {
-          const choices = delayTargets(combat);
-          if (!choices.length) return;
-          const escape = globalThis.foundry.utils.escapeHTML;
-          const suffix = t("TurnControls.NextRound", "next round");
-          const initiativeLabel = escape(t("TurnControls.Initiative", "Initiative"));
-          const choicesHtml = choices.map((entry, index) => `<label class="combater-delay-choice">
-            <input type="radio" name="afterId" value="${escape(entry.id)}"${index === 0 ? " checked" : ""} required>
-            <span class="combater-delay-order" aria-label="${escape(t("TurnControls.Order", "Turn order {order}", { order: entry.order }))}">#${entry.order}</span>
-            <img class="combater-delay-portrait" src="${escape(entry.img)}" alt="">
-            <span class="combater-delay-identity"><span class="combater-delay-name">${escape(entry.name)}</span>${entry.nextRound ? `<span class="combater-delay-round">${escape(suffix)}</span>` : ""}</span>
-            <span class="combater-delay-initiative"><small>${initiativeLabel}</small><strong>${entry.initiative}</strong></span>
-            <span class="combater-delay-check" aria-hidden="true"></span>
-          </label>`).join("");
-          const afterId = await globalThis.foundry.applications.api.DialogV2.prompt({
-            classes: ["pf2e-combater-delay-dialog"],
-            position: { width: 460, height: "auto" },
-            window: { title: t("TurnControls.DelayTitle", "Delay {name}'s turn", { name: turnCombatantName(combat.combatant) }) },
-            content: `<fieldset class="combater-delay-targets"><legend>${escape(t("TurnControls.DelayPrompt", "Return after whose turn?"))}</legend><div class="combater-delay-choices">${choicesHtml}</div></fieldset>`,
-            ok: { label: t("TurnControls.Delay", "Delay"), callback: (_event, button) => button.form.elements.afterId.value },
-            rejectClose: false,
-          });
-          if (!afterId) return;
-          request.afterId = afterId;
-        } else if (request.action === "ready") {
-          const { movementSlug, ...ready } = (await promptReady(combat)) ?? {};
-          if (!ready.label) return;
-          if (movementSlug) {
-            const movement = await pickReadyDestination(panel, movementSlug);
-            if (!movement) return;
-            ready.movement = movement;
-          }
-          Object.assign(request, ready);
-          announce = { combatant: combat.combatant, ready };
-        } else if (request.action === "rejoin") request.delayedId = button.dataset.delayedId;
-        else if (request.action === "ready-move") {
-          const combatant = combat?.combatants?.get?.(button.dataset.readiedId);
-          const slug = readiedAction(combatant)?.movement?.slug;
-          if (!slug) return;
-          const movement = await pickReadyDestination(panel, slug);
-          if (!movement) return;
-          request.readiedId = button.dataset.readiedId;
-          request.movement = movement;
-        } else if (request.action === "ready-use" || request.action === "ready-clear") {
-          const combatant = combat?.combatants?.get?.(button.dataset.readiedId);
-          if (request.action === "ready-use" && !(await useReadied(panel, combatant, event))) return;
-          request.used = request.action === "ready-use";
-          request.action = "ready-clear";
-          request.readiedId = button.dataset.readiedId;
-        }
-        await sendTurnControl(request);
-        if (announce) await announceReady(announce.combatant, announce.ready);
-        await panel.refresh("turn-controls");
+        await runTurnControl(panel, {
+          action: button.dataset.turnControl, delayedId: button.dataset.delayedId, readiedId: button.dataset.readiedId,
+        }, event);
       } catch (error) {
         globalThis.ui?.notifications?.warn?.(error.message);
       } finally {

@@ -16,6 +16,8 @@ const GM_HUD_BUTTON_CLASS = `${MODULE_ID}-combatant-intel-gm-hud`;
 const HUD_ALT_CONTROL_SELECTORS = [".details .controls.alt", ".details"];
 const PF2E_HUD_MODULE_ID = "pf2e-hud";
 const PF2E_HUD_TRACKER_ID = "pf2e-hud-tracker";
+// PF2e Docker's initiative ribbon: tracker-shaped rows with a .combatant-controls slot.
+const DOCKER_RIBBON_ID = "pf2e-docker-ribbon";
 const CORE_CONTROL_SELECTORS = [".combatant-controls, .combatant-name, .token-name, .token-initiative"];
 // PF2e HUD rows: `.details > .controls` holds target/ping/pan; `.controls.alt` only shows while alt is held.
 // Tried in order: a selector list would match the `.details` ancestor first (document order).
@@ -135,6 +137,14 @@ function combatantIntelView(combatant, row = null) {
     : null;
 }
 
+// The intel this user holds about a token's creature, in or out of combat; null with nothing revealed.
+export function tokenIntelView(token) {
+  if (!componentEnabled("intel") || !playerAccessAllowed()) return null;
+  const document = token?.document ?? token;
+  const actor = document?.actor ?? null;
+  return actor ? combatantIntelView({ id: document.id, actor, token: document, name: document.name }) : null;
+}
+
 function rowCombatantId(row) {
   return row?.dataset?.combatantId
     ?? row?.getAttribute?.("data-combatant-id")
@@ -151,6 +161,7 @@ function trackerRoots() {
   return [
     rootElement(globalThis.ui?.combat?.element) ?? doc?.querySelector?.("#combat-tracker, #combat"),
     doc?.getElementById?.(PF2E_HUD_TRACKER_ID) ?? null,
+    doc?.getElementById?.(DOCKER_RIBBON_ID) ?? null,
   ].filter(Boolean);
 }
 
@@ -286,9 +297,14 @@ export function refreshCombatTrackerIntel() {
   // Re-decorate PF2e HUD's rows in place; a full HUD render would also redraw its own state.
   const hudTracker = globalThis.foundry?.applications?.instances?.get?.(PF2E_HUD_TRACKER_ID);
   if (hudTracker?.element) decoratePf2eHudTracker(hudTracker, hudTracker.element);
+  const ribbon = globalThis.foundry?.applications?.instances?.get?.(DOCKER_RIBBON_ID);
+  if (ribbon?.element) decorateCombatTracker(ribbon, ribbon.element);
 }
 
 export function registerCombatTrackerIntel() {
   Hooks.on("renderCombatTracker", decorateCombatTracker);
   if (pf2eHudActive()) Hooks.on("renderTrackerPF2eHUD", decoratePf2eHudTracker);
+  Hooks.on("renderApplicationV2", (app, html) => {
+    if (app?.id === DOCKER_RIBBON_ID) decorateCombatTracker(app, html);
+  });
 }

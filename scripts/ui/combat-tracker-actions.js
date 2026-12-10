@@ -14,6 +14,8 @@ import { adjustGuarderReaction } from "../integrations/guarder.js";
 // like the panel's: click spends, right-click gives back.
 const CONTAINER_CLASS = "pf2e-combater-tracker-actions";
 const HUD_TRACKER_ID = "pf2e-hud-tracker";
+// PF2e Docker's initiative ribbon: rows are li[data-combatant-id] with a .combatant-controls slot.
+const DOCKER_RIBBON_ID = "pf2e-docker-ribbon";
 
 function rootElement(value) {
   if (!value) return null;
@@ -237,6 +239,7 @@ export function refreshCombatTrackerActions() {
   const views = new Map();
   decorateTrackerRows(rootElement(globalThis.ui?.combat?.element), trackerCombat(globalThis.ui?.combat) ?? combat, views);
   decorateTrackerRows(hudTrackerElement(), combat, views);
+  decorateTrackerRows(rootElement(globalThis.foundry?.applications?.instances?.get?.(DOCKER_RIBBON_ID)?.element), combat, views);
 }
 
 function startedCombat() {
@@ -284,11 +287,19 @@ export function trackerTokenChangeMatters(token, changed, combat = startedCombat
 export function registerCombatTrackerActions() {
   Hooks.on("renderCombatTracker", (app, html) => decorateTrackerRows(rootElement(html) ?? rootElement(app?.element), trackerCombat(app)));
   Hooks.on("renderTrackerPF2eHUD", (app, html) => decorateTrackerRows(rootElement(html) ?? rootElement(app?.element), globalThis.game?.combat ?? null));
+  Hooks.on("renderApplicationV2", (app, html) => {
+    if (app?.id === DOCKER_RIBBON_ID) decorateTrackerRows(rootElement(html) ?? rootElement(app?.element), globalThis.game?.combat ?? null);
+  });
   let pending = null;
+  const refreshNow = () => {
+    refreshCombatTrackerActions();
+    // Other HUDs reading api.turn (PF2e Docker) redraw on the same changes.
+    Hooks.callAll?.("pf2e-combater.turnStateChanged");
+  };
   const refreshSoon = () => {
     if (pending) return;
-    pending = globalThis.setTimeout?.(() => { pending = null; refreshCombatTrackerActions(); }, 50) ?? null;
-    if (pending === null) refreshCombatTrackerActions();
+    pending = globalThis.setTimeout?.(() => { pending = null; refreshNow(); }, 50) ?? null;
+    if (pending === null) refreshNow();
   };
   Hooks.on("updateActor", (actor, changed) => { if (trackerActorChangeMatters(actor, changed)) refreshSoon(); });
   Hooks.on("updateCombatant", refreshSoon);
