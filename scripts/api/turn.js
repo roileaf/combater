@@ -10,6 +10,7 @@ import { canUndoPanelDraftClear } from "../ui/panel/draft-workflow.js";
 import { clearActionPreview } from "../ui/action/preview.js";
 import { combatantNameIsHidden, tokenIntelView } from "../ui/combat-tracker-intel.js";
 import { awaitRecallKnowledgeRuling, recallKnowledgeBlockedText, startRecallKnowledge } from "../ui/recall-knowledge-flow.js";
+import { adjustGuarderReaction, guarderReactionPool } from "../integrations/guarder.js";
 import { isNpcIntelTarget } from "../rules/intel-ledger.js";
 import { recallKnowledgeAttemptState } from "../rules/recall-knowledge.js";
 import { t } from "../i18n.js";
@@ -67,7 +68,10 @@ async function spend(combatantId, amount) {
 }
 
 async function setReaction(combatantId, used) {
-  if (!ownedCombatant(combatantId)) return false;
+  const combatant = ownedCombatant(combatantId);
+  if (!combatant) return false;
+  // PF2e Guarder counts a guardian's reactions, and state() reads them there: one at a time.
+  if (guarderReactionPool(combatant.actor)) return (await adjustGuarderReaction(combatant.actor, used === true ? 1 : -1)) !== false;
   await sendTurnControl({ ...turnIdentity(globalThis.game.combat), action: "reaction", reactionId: combatantId, used: used === true });
   return true;
 }

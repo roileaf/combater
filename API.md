@@ -196,9 +196,9 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
   }
   ```
 - `spend(combatantId, amount)`: spends actions on the running turn; a negative amount gives them back. Use it for actions that post nothing in chat; Combater counts chat cards and movement itself.
-- `setReaction(combatantId, used)`: spends or gives back the reaction. Needs a GM connected.
+- `setReaction(combatantId, used)`: spends or gives back the reaction. Needs a GM connected. A guardian tracked by PF2e Guarder has several: each call spends or gives back one.
 - `shown(combatantId)`: `{ actions, reaction, endTurn, plan, turnMenu, autoFill }`, what Combater's open window shows for that creature.
-- `verdicts(combatantId)` (1.3.0): on its own turn, whether each action works from where the creature stands, or `null`. One entry per button:
+- `verdicts(combatantId)` (1.3.0): on its own turn, whether each action works from where the creature stands, or `null`. One entry per button (an item with several activations gets its best one):
   ```js
   {
     kind: "strike", itemId: "etZrAnC2RcwuYyni", slug: "dagger", altUsage: "thrown", // or kind "item" + itemId, or "action" + slug

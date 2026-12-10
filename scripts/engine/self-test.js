@@ -99,6 +99,7 @@ await import("./self-test/turn-start-auto-fill.test.js");
 await import("./self-test/scripting-api.test.js");
 await import("./self-test/hud-api.test.js");
 await import("./self-test/recall-knowledge-api.test.js");
+await import("./self-test/turn-reaction-api.test.js");
 await import("./self-test/marks-mods.test.js");
 await import("./self-test/runtime.test.js");
 await import("./self-test/browser-summons.test.js");
