@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+
+// api.turn.setReaction: a guardian's reactions are PF2e Guarder's to count, everyone else's Combater's.
+const globals = ["game", "foundry"];
+const previous = Object.fromEntries(globals.map((name) => [name, globalThis[name]]));
+// Combater's windows extend ApplicationV2 at import time.
+globalThis.foundry = { applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => class extends Base {} } } };
+const { createTurnApi } = await import("../../api/turn.js");
+const { reactionUsed } = await import("../../state/turn-controls.js");
+
+try {
+  const updates = [];
+  const combatant = (id, slugs) => ({
+    id, flags: {}, actor: { id, items: slugs.map((slug) => ({ slug })), testUserPermission: () => false },
+    update: async (changes) => { updates.push([id, changes]); },
+  });
+  const guardian = combatant("guardian", ["intercept-attack"]);
+  const fighter = combatant("fighter", []);
+  const combatants = new Map([["guardian", guardian], ["fighter", fighter]]);
+  let pool = { general: 1, guardian: 1 };
+  const guarder = {
+    active: true,
+    api: {
+      reactions: () => pool,
+      spendReaction: async () => {
+        if (pool.guardian) pool = { ...pool, guardian: 0 };
+        else if (pool.general) pool = { ...pool, general: 0 };
+        else return false;
+        return true;
+      },
+      restoreReaction: async () => { pool = { ...pool, general: 1 }; return true; },
+    },
+  };
+  const user = { id: "gm", isGM: true, active: true };
+  globalThis.game = {
+    user, users: { activeGM: user, get: () => user }, system: { id: "pf2e" },
+    modules: { get: (id) => (id === "pf2e-guarder" ? guarder : null) },
+    i18n: { localize: (key) => key }, settings: { get: () => undefined },
+    combat: { id: "k", started: true, round: 1, turn: 0, turns: [...combatants.values()], combatants, combatant: guardian, flags: {} },
+  };
+  globalThis.game.combats = new Map([["k", globalThis.game.combat]]);
+  const api = createTurnApi();
+
+  assert.equal(await api.setReaction("guardian", true), true);
+  assert.deepEqual(pool, { general: 1, guardian: 0 }, "one reaction, as Guarder spends it");
+  assert.equal(await api.setReaction("guardian", true), true);
+  assert.equal(reactionUsed(guardian), true, "none left");
+  assert.equal(await api.setReaction("guardian", true), false, "nothing to spend");
+  assert.equal(await api.setReaction("guardian", false), true);
+  assert.equal(reactionUsed(guardian), false, "given back");
+  assert.deepEqual(updates, [], "Combater's own marker stays out of it");
+
+  assert.equal(await api.setReaction("fighter", true), true);
+  assert.deepEqual(updates.map(([id]) => id), ["fighter"], "anyone else keeps Combater's marker");
+
+  globalThis.game.user = { id: "player", isGM: false };
+  pool = { general: 1, guardian: 1 };
+  assert.equal(await api.setReaction("guardian", true), false, "someone else's guardian");
+  assert.deepEqual(pool, { general: 1, guardian: 1 });
+} finally {
+  for (const name of globals) globalThis[name] = previous[name];
+}
+
+console.log("Turn reaction API tests passed.");

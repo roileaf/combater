@@ -30,6 +30,13 @@ assert.equal(list.find((entry) => entry.itemId === "heal1").target, null, "only 
 assert.equal(list.find((entry) => entry.slug === "take-cover").state, "poor");
 assert.deepEqual(JSON.parse(JSON.stringify(list)), list, "plain JSON");
 
+// An item with several activations has one button: the activation that works wins.
+const helmet = { source: "system-inferred", item: { id: "helmet1" } };
+assert.deepEqual(serializeVerdicts({
+  candidates: [{ ...helmet, id: "item-helmet1-hunker-down", reasons: ["Enemies are close."] }],
+  rejected: [{ action: { ...helmet, id: "item-helmet1-headbutt", available: false }, reason: "No target in range." }],
+}).map(({ kind, itemId, state, reasons }) => ({ kind, itemId, state, reasons })), [{ kind: "item", itemId: "helmet1", state: "yes", reasons: ["Enemies are close."] }]);
+
 assert.deepEqual(serializePlanSteps({ steps: [
   { instanceId: "s1", name: "Spout", actionCost: 2, targetLabel: "Target: Ogre", execution: { status: "done" } },
   { instanceId: "s2", name: "Step", actionCost: 1 },

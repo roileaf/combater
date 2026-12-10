@@ -18,7 +18,8 @@ export function verdictKey(action) {
   const id = String(action?.id ?? "");
   const itemId = itemIdOf(action);
   if (action?.source === "strike") return itemId ? { kind: "strike", itemId, slug: String(action.strike?.slug ?? ""), altUsage: action.altUsage ?? null } : null;
-  if (itemId && (id.startsWith("spell-") || id.startsWith("consumable-spell-") || id === `item-${itemId}`)) return { kind: "item", itemId };
+  // "item-<id>-<activation>": one of the item's several activations.
+  if (itemId && (id.startsWith("spell-") || id.startsWith("consumable-spell-") || id === `item-${itemId}` || id.startsWith(`item-${itemId}-`))) return { kind: "item", itemId };
   if (action?.source === "generic" || id.startsWith("generic-")) return { kind: "action", slug: String(action.slug ?? id) };
   return null;
 }
