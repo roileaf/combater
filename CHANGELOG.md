@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.7.1]
+
+### Changed
+
+- `api.turn.planDetails` keeps the plans already worked out instead of planning the whole turn again: about 40 ms instead of 130–200 ms after a target, hit point or time change. Auto-fill, another plan and running a step still plan again. The plan counter (`cycle`) can lag until then.
+
 ## [3.7.0]
 
 ### Added
