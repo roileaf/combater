@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.6.1]
+
+### Fixed
+
+- `api.turn` answers about the creature it is asked about, also when another token is selected. Before, PF2e Docker's plan could show one creature while Combater planned for another, and clicking a step did nothing.
+
 ## [3.6.0]
 
 ### Added
