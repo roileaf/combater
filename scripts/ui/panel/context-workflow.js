@@ -378,7 +378,7 @@ export function reachSpellDraftStepActions(context, draft, actions, approachable
 
 export function preparePanelContext(panel) {
   const context = trackedActionContext(withResourceHorizon(
-    readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant }),
+    readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant, exact: panel.fixedCombatant === true }),
     panel.resourceHorizon,
   ));
   panel._context = context;

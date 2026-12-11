@@ -102,7 +102,7 @@ function plannedCombatant(combatantId) {
 // call it after changes settle, not on every render.
 function verdicts(combatantId) {
   const combatant = plannedCombatant(combatantId);
-  const context = combatant ? trackedActionContext(readCombatContext("api", { combatant })) : null;
+  const context = combatant ? trackedActionContext(readCombatContext("api", { combatant, exact: true })) : null;
   return context ? serializeVerdicts(buildCandidates(context), context) : null;
 }
 

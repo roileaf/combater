@@ -20521,6 +20521,11 @@ try {
     "combatant-second-owned",
     "controlled token should override stale panel-selected combatant on player refresh",
   );
+  assert.equal(
+    readCombatContext("api", { combatant: selectedCombatant, exact: true })?.combatant?.id,
+    "combatant-owned",
+    "another HUD asks about one creature: whichever token is selected, the answer is about that one",
+  );
   globalThis.canvas.tokens.controlled = [{
     id: "token-second-owned-copy",
     document: { id: "token-second-owned-copy", x: 15, y: 0, width: 1, height: 1 },

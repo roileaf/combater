@@ -1383,7 +1383,7 @@ function sameItemUse(candidate, step) {
 
 function rebuildPanelAutoFillContext(panel, draft = null, targetKey = "") {
   const context = trackedActionContext(withResourceHorizon(
-    readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant }),
+    readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant, exact: panel.fixedCombatant === true }),
     panel.resourceHorizon,
   ));
   if (!context) return null;

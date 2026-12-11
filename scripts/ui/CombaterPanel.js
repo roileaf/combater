@@ -1420,6 +1420,11 @@ export class HeadlessCombaterPanel extends CombaterPanel {
     return false;
   }
 
+  // Made for one combatant: it doesn't follow the selected token as the window does.
+  get fixedCombatant() {
+    return true;
+  }
+
   async render() {
     this._headlessView = preparePanelContext(this);
     if (this.refreshSource !== "api") this._onChange?.();

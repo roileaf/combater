@@ -683,8 +683,13 @@ function explorationCombatantForToken(token) {
   };
 }
 
+// The selected token comes before `options.combatant`, as the window follows the selection. `exact` asks about
+// that combatant whatever is selected: another HUD can show one creature while others are selected too.
 function selectedEncounterCombatant(options = {}) {
   const combat = options.combat ?? globalThis.game?.combat ?? null;
+  if (options.exact === true && options.combatant) {
+    return combatantInCombat(combat, options.combatant) ? options.combatant : null;
+  }
   const selectedToken = (globalThis.canvas?.tokens?.controlled ?? [])
     .find((token) => isPlannableActor(tokenActor(token)));
   const selectedCombatant = selectedToken ? combatantForSelectedToken(combat, selectedToken) : null;
