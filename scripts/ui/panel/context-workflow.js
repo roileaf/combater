@@ -426,7 +426,11 @@ export function preparePanelContext(panel) {
   panel._sharedDraftSeed = panel._gmExecuteMode ? activeDraft : null;
 
   const intentContext = withTurnIntent(context, panel._turnIntent);
-  const autoFillTargetKey = currentAutoFillTargetKey(panel._turnIntent?.lockedTargetIds ?? []);
+  // Plans a refresh kept (`refreshKeepingPlans`): reused once, still tagged with the targets they were
+  // made for, so Auto-fill sees the difference and plans again.
+  const kept = Array.isArray(panel._keptAutoFillPlans?.plans) ? panel._keptAutoFillPlans : null;
+  panel._keptAutoFillPlans = null;
+  const autoFillTargetKey = kept?.targetKey ?? currentAutoFillTargetKey(panel._turnIntent?.lockedTargetIds ?? []);
   const preparationCache = panel._autoFillPreparationCache?.targetKey === autoFillTargetKey
     && panel._autoFillPreparationCache?.contextKey === panel._turnIntentContextKey
     ? panel._autoFillPreparationCache
@@ -468,6 +472,7 @@ export function preparePanelContext(panel) {
       candidateBuild.approachable ?? baseBuild.approachable ?? []),
   };
   const autoFillPlans = preparationCache?.autoFillPlans
+    ?? kept?.plans
     // The panel cycle is for strong tactical alternatives. Exhaustive action coverage belongs in
     // Browse; forcing every low-ranked legal action into a plan made every real context refresh
     // rebuild dozens of irrelevant alternatives before any button could repaint.

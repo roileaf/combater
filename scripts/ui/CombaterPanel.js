@@ -336,6 +336,15 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.refresh(refreshSource);
   }
 
+  // A refresh that keeps the plans already worked out (about 90 ms of planning saved): for questions
+  // about the plan, where the "1/N" counter may lag until Auto-fill or another plan is asked for.
+  refreshKeepingPlans(refreshSource) {
+    const plans = this._autoFillPreparationCache?.autoFillPlans;
+    const refreshed = this.refresh(refreshSource);
+    this._keptAutoFillPlans = Array.isArray(plans) ? { plans, targetKey: this._autoFillTargetKey } : null;
+    return refreshed;
+  }
+
   refreshInBackground(refreshSource) {
     this._backgroundRefresh = true;
     return this.refresh(refreshSource);

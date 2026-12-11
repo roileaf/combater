@@ -253,7 +253,9 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     if (open?._context?.combatant?.id === combatant.id) return open;
     return spare?.key === spareKey(combatant) && spare.panel._context ? spare.panel : null;
   };
-  const panelFor = async (combatant) => {
+  // `keepPlans` reuses the plans already worked out, for questions about the plan; anything that acts
+  // on the turn plans it again.
+  const panelFor = async (combatant, { keepPlans = false } = {}) => {
     const open = currentPanel();
     if (open?._context?.combatant?.id === combatant.id) return open;
     const key = spareKey(combatant);
@@ -262,7 +264,8 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
       spare = { key, id: combatant.id, panel: createPanel(combatant, { onChange: changed }) };
     }
     const { panel } = spare;
-    await panel.refresh("api");
+    if (keepPlans && panel.refreshKeepingPlans) await panel.refreshKeepingPlans("api");
+    else await panel.refresh("api");
     return panel;
   };
   const viewOf = (panel) => panel._headlessView ?? panel._viewContext(panel._context);
@@ -286,11 +289,11 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     return view?.visible ? { label: view.shortLabel, tooltip: view.tooltip } : null;
   }
 
-  // What each step offers, which plan of how many this is, and the plan setup. Plans the turn in the
-  // background (about 80 ms): ask after changes settle.
+  // What each step offers, which plan of how many this is, and the plan setup. Reuses the plans already
+  // worked out (about 40 ms; the first ask plans the turn, about 130 ms): ask after changes settle.
   async function planDetails(combatantId) {
     const combatant = plannedCombatant(combatantId);
-    return combatant ? serializePlanDetails(viewOf(await panelFor(combatant))) : null;
+    return combatant ? serializePlanDetails(viewOf(await panelFor(combatant, { keepPlans: true }))) : null;
   }
 
   // The step's target, path, area or range on the canvas, as hovering it in the panel; null clears it.
@@ -305,7 +308,7 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     const combatant = plannedCombatant(combatantId);
     if (!combatant) return false;
     const ready = readyPanel(combatant);
-    const panel = ready?._findDraftStep(instanceId) ? ready : await panelFor(combatant);
+    const panel = ready?._findDraftStep(instanceId) ? ready : await panelFor(combatant, { keepPlans: true });
     if (hovered !== instanceId) return false;
     panel._showDraftActionPreview({ dataset: { previewDraftStep: instanceId } });
     return true;
