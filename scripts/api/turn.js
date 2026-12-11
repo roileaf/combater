@@ -13,6 +13,7 @@ import { awaitRecallKnowledgeRuling, recallKnowledgeBlockedText, startRecallKnow
 import { adjustGuarderReaction, guarderReactionPool } from "../integrations/guarder.js";
 import { isNpcIntelTarget } from "../rules/intel-ledger.js";
 import { recallKnowledgeAttemptState } from "../rules/recall-knowledge.js";
+import { tacticPersonalityView } from "../rules/tactic-personality.js";
 import { t } from "../i18n.js";
 import { buildCandidates } from "../engine/candidates.js";
 import { readCombatContext } from "../state/combat-context.js";
@@ -189,7 +190,7 @@ const STEP_TOOLS = {
   "choose-summon": (panel, id) => panel._chooseSummon(id),
   "choose-target": (panel, id, event, quick) => panel._chooseTarget(id, { useBestTarget: event?.shiftKey === true, runAfter: quick, event }),
   "choose-area": (panel, id) => panel._chooseArea(id),
-  "choose-recommended-area": (panel, id) => panel._chooseRecommendedArea(id),
+  "choose-recommended-area": (panel, id, event) => panel._chooseRecommendedArea(id, event?.shiftKey ? -1 : 1),
   "remove-area": (panel, id) => panel._removeAreaTemplate(id),
   "choose-swap-items": (panel, id) => panel._chooseSwapItems(id),
   "choose-destination": (panel, id) => panel._chooseDestination(id),
@@ -273,6 +274,16 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     const { draft, ...tools } = access;
     const panel = readyPanel(plannedCombatant(combatantId));
     return { ...tools, undoClear: canUndoPanelDraftClear(panel, draft) };
+  }
+
+  // The creature's tactic ("Boss"), which Auto-fill plans by, or null. Without a plan yet it reads the whole
+  // battlefield (about 30 ms): ask after changes settle. `planSetup(id, "tactic")` changes it.
+  function tactic(combatantId) {
+    if (!planAccess(combatantId)?.autoFill) return null;
+    const combatant = plannedCombatant(combatantId);
+    const context = readyPanel(combatant)?._context ?? readCombatContext("api", { combatant, exact: true });
+    const view = context ? tacticPersonalityView(context) : null;
+    return view?.visible ? { label: view.shortLabel, tooltip: view.tooltip } : null;
   }
 
   // What each step offers, which plan of how many this is, and the plan setup. Plans the turn in the
@@ -439,5 +450,5 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, setReaction, shown, verdicts, plan, planDetails, planTools, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
 }

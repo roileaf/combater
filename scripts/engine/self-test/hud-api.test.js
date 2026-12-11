@@ -90,6 +90,22 @@ assert.deepEqual(details.cycle, { position: 2, total: 5 });
 assert.deepEqual(details.setup.map((entry) => entry.id), ["intent"]);
 assert.equal(serializePlanDetails(null), null);
 
+// What can be stepped through both ways says where it is, so a HUD can offer arrows.
+const spots = serializePlanDetails({ planLayout: {
+  steps: [{
+    instanceId: "s1",
+    canChooseRecommendedArea: true, areaPlacementToolLabel: "AOE 3/3", areaPlacementChoices: { position: 3, total: 3, detail: "3 enemies, 0 allies" },
+    canCycleDestination: true, movementAlternativeToolLabel: "SPOT 1/2", movementAlternativeChoices: { position: 1, total: 2 },
+    canCycleWeapon: true, weaponToolLabel: "Fist",
+  }],
+  quickSteps: [{ instanceId: "s1", tools: [] }],
+} }).steps.s1.tools;
+assert.deepEqual(Object.fromEntries(spots.map((tool) => [tool.id, tool.choices])), {
+  "choose-recommended-area": { position: 3, total: 3, detail: "3 enemies, 0 allies" },
+  "cycle-destination": { position: 1, total: 2, detail: "" },
+  "cycle-weapon": null,
+});
+
 const categories = [{ id: "saves", label: "Saves" }, { id: "weaknesses", label: "Weaknesses" }];
 const entry = { hasRevealed: true, revealed: { weaknesses: ["Fire 5"], saves: [] }, details: { revealed: false, text: "GM secret" } };
 assert.deepEqual(serializeIntel({ categories, entries: [entry] }), { facts: [{ id: "weaknesses", label: "Weaknesses", values: ["Fire 5"] }], note: "" }, "unrevealed facts and notes stay out");

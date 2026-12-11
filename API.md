@@ -4,7 +4,7 @@ For macros and other modules. It lets a script ask Combater for plans, put one i
 
 ```js
 const api = game.modules.get("pf2e-combater").api;
-api.apiVersion; // "1.3.0"
+api.apiVersion; // "1.4.0"
 ```
 
 **Experimental.** This is the first version. Check `apiVersion` before relying on it: a breaking change raises the first number and is noted in the changelog.
@@ -210,12 +210,13 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
   ```
   It reads the whole battlefield (about 30 ms): call it after changes settle, not on every render.
 - `plan(combatantId)` (1.3.0): the planned steps, `[{ instanceId, label, cost, target, status }]`, or `null` off its turn.
-- `planDetails(combatantId)` (1.3.0): a promise of what each step offers, `{ steps, cycle, why, setup }`. `steps[instanceId]` is `{ click, icon, tooltip, title, map, needsChoice, blocked, next, tools }`, each tool `{ id, icon, tooltip, text, needed, run, danger, disabled }`; `cycle` is `{ position, total }`; `setup` lists the plan setup windows `{ id, label, tooltip, active }`. Plans the turn in the background (about 80 ms): ask after changes settle.
+- `planDetails(combatantId)` (1.3.0): a promise of what each step offers, `{ steps, cycle, why, setup }`. `steps[instanceId]` is `{ click, icon, tooltip, title, map, needsChoice, blocked, next, tools }`, each tool `{ id, icon, tooltip, text, needed, run, danger, disabled, choices }`, where `choices` (1.4.0) is `{ position, total, detail }` for a tool that steps through recommended spots (`position` 0: placed by hand) and `null` for the others; `cycle` is `{ position, total }`; `setup` lists the plan setup windows `{ id, label, tooltip, active }`. Plans the turn in the background (about 80 ms): ask after changes settle.
 - `runStep(combatantId, instanceId, event)` (1.3.0): what a click on the step does in Combater's bar. It asks on the canvas for a missing target, area or destination, runs the step, or undoes it once done. Combater's window stays closed.
-- `stepTool(combatantId, instanceId, toolId, event)` (1.3.0): uses one of the step's `tools`.
+- `stepTool(combatantId, instanceId, toolId, event)` (1.3.0): uses one of the step's `tools`. With `event.shiftKey`, a tool that has `choices` goes back instead of on (the area spots since 1.4.0).
 - `moveStep(combatantId, instanceId, otherId)` (1.3.0): swaps two steps.
 - `previewStep(combatantId, instanceId)` (1.3.0): shows the step's target, path, area or range on the canvas; call it without an id to clear.
 - `planTools(combatantId)` (1.3.0): the planning buttons this user may use now, `{ autoFill, next, clear, undoClear }` (booleans), or `null`. Follows the world's Auto-fill limits for players.
+- `tactic(combatantId)` (1.4.0): the tactic Auto-fill plans by, `{ label, tooltip }` (`label` is one role, like "Boss"), or `null` when this user can't use Auto-fill or may not see it (players never see an NPC's). May read the battlefield (about 30 ms): ask after changes settle. `planSetup(combatantId, "tactic")` opens its window.
 - `autoFill(combatantId, { cycle, full })` (1.3.0): fills the plan as the Auto-fill button does, keeping steps planned by hand; `full: true` plans the whole turn anew. `cycle: 1` or `-1` takes the next or previous plan instead.
 - `clearPlan(combatantId)` and `undoClear(combatantId)` (1.3.0): removes the steps not done yet, and puts them back.
 - `planSetup(combatantId, id)` (1.3.0): opens a window from `setup`, or Combater's own window (`"window"`).

@@ -275,6 +275,11 @@ export function activatePanelRenderBindings(panel, element) {
 
   for (const button of element.querySelectorAll("[data-choose-recommended-area]")) {
     button.addEventListener("click", () => panel._chooseRecommendedArea(button.dataset.chooseRecommendedArea));
+    button.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      panel._chooseRecommendedArea(button.dataset.chooseRecommendedArea, -1);
+    });
   }
 
   for (const button of element.querySelectorAll("[data-remove-area]")) {

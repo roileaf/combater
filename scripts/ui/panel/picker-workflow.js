@@ -280,15 +280,17 @@ function recommendedAreaOptions(action) {
     .slice(0, 3);
 }
 
-function nextRecommendedAreaPlacement(options, currentIndex = 0) {
+// `direction` 1 for the next one, -1 for the previous; an area placed by hand (index -1) is before the first.
+function nextRecommendedAreaPlacement(options, currentIndex = 0, direction = 1) {
   const values = Array.isArray(options) ? options.slice(0, 3) : [];
   if (!values.length) return null;
   const normalizedCurrent = Number.isInteger(Number(currentIndex)) ? Number(currentIndex) : 0;
-  const index = (Math.max(-1, normalizedCurrent) + 1) % values.length;
+  const current = Math.max(-1, Math.min(values.length - 1, normalizedCurrent));
+  const index = direction < 0 ? (current <= 0 ? values.length : current) - 1 : (current + 1) % values.length;
   return { option: values[index], index };
 }
 
-export async function choosePanelRecommendedArea(panel, instanceId) {
+export async function choosePanelRecommendedArea(panel, instanceId, direction = 1) {
   if (!panel._canExecuteDraft() || !panel._context) return;
   const step = panel._findDraftStep(instanceId);
   if (!step) return;
@@ -296,7 +298,7 @@ export async function choosePanelRecommendedArea(panel, instanceId) {
   const options = recommendedAreaOptions(action);
   if (options.length < 1) return;
 
-  const selected = nextRecommendedAreaPlacement(options, Number(step?.areaPlacementIndex ?? 0));
+  const selected = nextRecommendedAreaPlacement(options, Number(step?.areaPlacementIndex ?? 0), direction);
   if (!selected) return;
   const placementAction = {
     ...action,

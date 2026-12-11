@@ -2,7 +2,7 @@
 // Everything here is ids, numbers and strings only, so a value can cross a socket or an MCP bridge.
 // These shapes are the API's contract: change them only with an apiVersion bump.
 
-export const API_VERSION = "1.3.0";
+export const API_VERSION = "1.4.0";
 export const STEP_EXECUTED_HOOK = "pf2e-combater.stepExecuted";
 
 function point(value) {

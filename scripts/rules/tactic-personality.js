@@ -1049,6 +1049,12 @@ function formatTacticLabel(tactic) {
   return custom ? `${base} / ${custom}` : base;
 }
 
+// "Boss": the role in force, or the temperament when no role stands out.
+function shortTacticLabel(tactic) {
+  const { effectiveRole: role = tactic.role, effectiveTemperament: temperament = tactic.temperament } = tactic;
+  return role === "auto" ? labelFor(TACTIC_TEMPERAMENTS, temperament) : labelFor(TACTIC_ROLES, role);
+}
+
 function reasonFor(tactic, parts) {
   const positive = parts.filter((part) => part.delta > 0).map((part) => part.category);
   const negative = parts.filter((part) => part.delta < 0).map((part) => part.category);
@@ -1226,6 +1232,7 @@ export function tacticPersonalityView(context) {
       ? t("Tactic.NpcHelp", "Set this NPC's tactical personality. Auto-fill and shuffle weight actions and targets from this profile.")
       : t("Tactic.PlayerHelp", "Set this character's combat role. Auto-fill and shuffle weight actions and targets from this profile."),
     label,
+    shortLabel: shortTacticLabel(tactic),
     tooltip: tactic.source === "token"
       ? t("Tactic.TokenOverrideTooltip", "Token tactic override: {label}", { label })
       : t("Tactic.ActorDefaultTooltip", "Actor tactic default: {label}", { label }),

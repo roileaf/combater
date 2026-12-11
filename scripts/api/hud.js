@@ -104,7 +104,7 @@ export function serializePlanSteps(draft) {
   })).filter((step) => step.instanceId);
 }
 
-const toolView = ({ attr, icon, tooltip, text, needed, run, danger, disabled }) => ({
+const toolView = ({ attr, icon, tooltip, text, needed, run, danger, disabled, choices }) => ({
   id: String(attr),
   icon: String(icon ?? ""),
   tooltip: String(tooltip ?? ""),
@@ -113,6 +113,8 @@ const toolView = ({ attr, icon, tooltip, text, needed, run, danger, disabled }) 
   run: run === true,
   danger: danger === true,
   disabled: disabled === true,
+  // Which of how many this is; position 0 is one made by hand.
+  choices: choices ? { position: Number(choices.position) || 0, total: Number(choices.total) || 0, detail: String(choices.detail ?? "") } : null,
 });
 
 const SETUP = { intent: "turnIntent", loadout: "loadoutAdvisor", horizon: "resourceHorizon", clock: "effectClock", intel: "intelLedger", tactic: "tacticPersonality" };

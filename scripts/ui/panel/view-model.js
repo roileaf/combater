@@ -653,7 +653,8 @@ function recommendedAreaPlacementView(step, action, context, { canRunStep, isExe
   return {
     canChoose: canRunStep && !isExecutionDone,
     label,
-    tooltip: t("Panel.AreaPlacementChoose", "Recommended area placement. Click to cycle. Current: {counts}.", { counts }),
+    choices: { position: selectedIndex + 1, total: options.length, detail: counts },
+    tooltip: t("Panel.AreaPlacementChoose", "Recommended area placement. Click for next; right-click for previous. Current: {counts}.", { counts }),
   };
 }
 
@@ -912,6 +913,7 @@ function decorateDraftStep(step, index, { readonly = false, gmExecute = false, r
     canChooseRecommendedArea: recommendedAreaPlacement.canChoose,
     areaPlacementToolLabel: recommendedAreaPlacement.label,
     areaPlacementToolTip: recommendedAreaPlacement.tooltip,
+    areaPlacementChoices: recommendedAreaPlacement.choices,
     canChooseSwapItems,
     canChooseSummon: canRunStep && !isExecutionDone && canPlanSummon(action),
     summonLabel: step?.summonPlan?.actorName
@@ -958,6 +960,7 @@ function decorateDraftStep(step, index, { readonly = false, gmExecute = false, r
     canCycleDestination,
     movementAlternativeToolLabel,
     movementAlternativeToolTip,
+    movementAlternativeChoices: { position: movementAlternativeIndex + 1, total: movementAlternatives.length },
     canCycleWeapon,
     weaponToolLabel,
     weaponToolTip,
@@ -1434,10 +1437,10 @@ export function drawerStepTools(step) {
   const tools = [];
   const add = (when, attr, icon, tooltip, extra = {}) => { if (when) tools.push({ attr, icon, tooltip, ...extra }); };
   const live = !step.isExecutionDone;
-  add(live && step.canChooseRecommendedArea, "choose-recommended-area", "fa-bullseye", step.areaPlacementToolTip, { text: step.areaPlacementToolLabel });
+  add(live && step.canChooseRecommendedArea, "choose-recommended-area", "fa-bullseye", step.areaPlacementToolTip, { text: step.areaPlacementToolLabel, choices: step.areaPlacementChoices });
   add(live && step.canCycleMovement, "cycle-movement", "fa-shoe-prints", step.movementToolTip, { text: step.movementToolLabel });
   add(live && step.canCycleRoute, "cycle-route", "fa-route", step.routeModeToolTip, { text: step.routeModeLabel });
-  add(live && step.canCycleDestination, "cycle-destination", "fa-location-crosshairs", step.movementAlternativeToolTip, { text: step.movementAlternativeToolLabel });
+  add(live && step.canCycleDestination, "cycle-destination", "fa-location-crosshairs", step.movementAlternativeToolTip, { text: step.movementAlternativeToolLabel, choices: step.movementAlternativeChoices });
   add(live && step.canCycleWeapon, "cycle-weapon", "fa-khanda", step.weaponToolTip, { text: step.weaponToolLabel });
   add(live && step.showAmp, "cycle-amp", "fa-brain", step.ampToolTip, { text: step.ampToolLabel, disabled: !step.canCycleAmp });
   add(step.hasAreaMarker && !step.readonly, "remove-area", "fa-eraser", t("Panel.RemoveTemplate", "Remove template"));

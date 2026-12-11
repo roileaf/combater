@@ -525,7 +525,7 @@
       "AreaPlacementCustom": "AOE Custom",
       "AreaPlacementCounts": "{enemies} enemies, {allies} allies",
       "AreaPlacementCustomDetail": "Custom canvas placement",
-      "AreaPlacementChoose": "Recommended area placement. Click to cycle. Current: {counts}.",
+      "AreaPlacementChoose": "Recommended area placement. Click for next; right-click for previous. Current: {counts}.",
       "MoreStepTools": "More options",
       "MoreTarget": "Target",
       "MoreDuplicate": "Duplicate",

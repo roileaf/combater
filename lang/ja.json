@@ -241,7 +241,7 @@
       "RangeIncrement": "射程増大値{value}フィート",
       "Range": "射程{value}フィート",
       "Ranged": "遠隔",
-      "AreaPlacementChoose": "推奨エリア配置。クリックで切り替え。現在：{counts}。",
+      "AreaPlacementChoose": "推奨エリア配置。クリックで次へ、右クリックで前へ。現在：{counts}。",
       "AreaPlacementCounts": "敵{enemies}体、味方{allies}体",
       "AreaPlacementCustom": "範囲：カスタム",
       "AreaPlacementCustomDetail": "キャンバス上でカスタム配置",

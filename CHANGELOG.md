@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.7.0]
+
+### Added
+
+- Right-click the recommended area placement (**AOE 1/3**) for the previous spot, as a Stride's landing spot already did.
+- API 1.4.0: tools in `planDetails` that step through recommended spots say which one is chosen (`choices`), and `stepTool` can go back. PF2e Docker uses it for arrows with a live preview.
+- `api.turn.tactic` gives the creature's tactic (Boss, Brute…), for PF2e Docker's button beside Auto-fill.
+
 ## [3.6.1]
 
 ### Fixed

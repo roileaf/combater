@@ -1186,8 +1186,8 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     return choosePanelArea(this, instanceId);
   }
 
-  async _chooseRecommendedArea(instanceId) {
-    return choosePanelRecommendedArea(this, instanceId);
+  async _chooseRecommendedArea(instanceId, direction = 1) {
+    return choosePanelRecommendedArea(this, instanceId, direction);
   }
 
   async _openBuilderAction(actionKey) {

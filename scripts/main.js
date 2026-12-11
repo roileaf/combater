@@ -857,7 +857,10 @@ Hooks.on("preUpdateToken", (token, changed) => {
 
 Hooks.on("updateToken", (token, changed, options) => {
   const movementSpent = markMovementActionSpent(token, { changed, options });
-  if (tokenUpdateChangesTacticOverride(changed)) scheduleRefresh("tactic-update");
+  if (tokenUpdateChangesTacticOverride(changed)) {
+    scheduleRefresh("tactic-update");
+    Hooks.callAll("pf2e-combater.turnStateChanged");
+  }
   // A Hazarder hazard's progress or status moved: its disable steps change.
   if (tokenUpdateChangesHazarderState(changed)) scheduleRefresh("hazard-update");
   if (!tokenUpdateAffectsCombatGeometry(changed) && !("_movementHistory" in changed)) return;

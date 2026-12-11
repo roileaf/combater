@@ -5886,6 +5886,7 @@ const autoArtilleryTactic = resolveTacticPersonality(autoArtilleryContext);
 assert.equal(autoArtilleryTactic.role, "auto", "Auto role should stay stored as Auto for the dialog");
 assert.equal(autoArtilleryTactic.effectiveRole, "artillery", "Auto role should infer Artillery from ranged strikes and combat spells");
 assert.equal(autoArtilleryTactic.effectiveTemperament, "aggressive", "Auto temperament should infer Aggressive from offensive ranged output");
+assert.equal(tacticPersonalityView(autoArtilleryContext).shortLabel, "Artillery", "one word for a small button, also when it was read from the creature");
 assert.equal(tacticPersonalityView(autoArtilleryContext).label, "Auto: Artillery / Aggressive",
   "the tactic chip should show the inferred Auto role without changing the stored selection");
 assert.ok(
@@ -16157,15 +16158,21 @@ try {
     areaPlacementIndex: 0,
     execution: { status: "pending" },
   };
-  await choosePanelRecommendedArea({
+  const chooseAreaSpot = (step, direction) => choosePanelRecommendedArea({
     _context: areaChoiceContext,
-    _builder: { draft: { steps: [areaChoiceStep], uncounted: [] } },
+    _builder: { draft: { steps: [step], uncounted: [] } },
     _canExecuteDraft: () => true,
-    _findDraftStep: () => areaChoiceStep,
-    _findActiveStep: () => areaChoiceStep,
-    _persistActiveDraftStep: async (step) => { persistedAreaChoice = step; },
+    _findDraftStep: () => step,
+    _findActiveStep: () => step,
+    _persistActiveDraftStep: async (next) => { persistedAreaChoice = next; },
     render: async () => {},
-  }, areaChoiceStep.instanceId);
+  }, step.instanceId, direction);
+  const areaSpotCount = offsetBurstScored.activityProfile.areaPlacementOptions.length;
+  for (const [from, direction, to] of [[0, -1, areaSpotCount - 1], [1, -1, 0], [areaSpotCount - 1, 1, 0], [-1, 1, 0], [-1, -1, areaSpotCount - 1]]) {
+    await chooseAreaSpot({ ...areaChoiceStep, areaPlacementIndex: from }, direction);
+    assert.equal(persistedAreaChoice?.areaPlacementIndex, to, `recommended area ${from}, direction ${direction}`);
+  }
+  await chooseAreaSpot(areaChoiceStep);
   globalThis.foundry = previousAreaChoiceFoundry;
   assert.equal(areaChoiceDialogOpened, false, "recommended-area button should cycle directly without opening a dialog");
   assert.equal(persistedAreaChoice?.areaPlacementIndex, 1);
@@ -16201,6 +16208,9 @@ try {
     "a single recommended area should still expose the AOE control",
   );
   assert.equal(singlePlacementView.draft.steps[0].areaPlacementToolLabel, "AOE 1/1");
+  const { position, total, detail } = singlePlacementView.draft.steps[0].areaPlacementChoices;
+  assert.deepEqual([position, total], [1, 1]);
+  assert.match(detail, /enemies, \d+ allies/);
 
   const splitConeEnemies = [
     { id: "north-east-enemy", name: "North-east Enemy", distance: 20, center: { x: 350, y: -150 } },
