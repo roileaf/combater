@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.7.2]
+
+### Fixed
+
+- A Reaction chat card no longer freezes the sidebar on Chat after a reload. Its portrait loaded only once scrolled into view, while Foundry waits for every chat image before it scrolls the log down.
+
 ## [3.7.1]
 
 ### Changed
