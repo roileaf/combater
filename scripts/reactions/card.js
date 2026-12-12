@@ -87,7 +87,7 @@ export function cardHtml(flag, view = {}) {
     const canUse = view.canUse?.[row.combatantId] !== false;
     const options = row.options ?? [];
     const portrait = row.img
-      ? `<img class="combater-reaction-portrait" src="${escapeHtml(row.img)}" alt="" loading="lazy">`
+      ? `<img class="combater-reaction-portrait" src="${escapeHtml(row.img)}" alt="">`
       : `<span class="combater-reaction-portrait is-empty"><i class="fa-solid fa-user" inert></i></span>`;
     const skip = live && canUse
       ? `<button type="button" class="combater-reaction-skip" data-action="skip-reaction">${escapeHtml(t("Reactions.Skip", "Skip"))}</button>`

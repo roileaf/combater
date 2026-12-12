@@ -827,6 +827,8 @@ const combatant = (id, actorDoc, tokenDoc) => ({ id, actorId: actorDoc.id, token
   };
   const html = cardHtml(flag);
   assert.ok(!html.includes("<script>"), "names are escaped");
+  // Foundry waits for every chat image to load before it scrolls the log down; a lazy one offscreen never loads, and the sidebar freezes on Chat.
+  assert.ok(html.includes('src="r.png"') && !html.includes('loading="lazy"'), "the portrait loads straight away");
   assert.ok(html.includes("Goblin &lt;b&gt;hits&lt;/b&gt; Rogue."));
   assert.equal(html.match(/class="combater-reaction-row"/g).length, 2);
   assert.equal(html.match(/data-confidence="possible"/g).length, 1);
