@@ -40,6 +40,7 @@ const SETTINGS = {
   reactionPrompts: "reactionPrompts",
   reactionPromptsPossible: "reactionPromptsPossible",
   reactionPromptsShown: "reactionPromptsShown",
+  auraPrompts: "auraPrompts",
   combatTrackerActions: "combatTrackerActions",
   autoFillOnTurnStart: "autoFillOnTurnStart",
   runBrowserPicks: "runBrowserPicks",
@@ -97,6 +98,12 @@ export function reactionPromptsPossible() {
 // This user's own switch: off hides the prompt cards on their client.
 export function reactionPromptsShown() {
   return settingOrDefault(SETTINGS.reactionPromptsShown, true) !== false;
+}
+
+// A GM chat card when a creature enters a GM-run creature's aura, or starts or ends its turn in
+// one, and the aura calls for a save, a check or damage.
+export function auraPromptsEnabled() {
+  return settingOrDefault(SETTINGS.auraPrompts, true) !== false;
 }
 
 // The reveal style of a creature whose Intel the GM hasn't set one for: "exact" or "band".
@@ -558,6 +565,14 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: true,
     onChange: () => Hooks.callAll("pf2e-combater.reactionPromptsChanged"),
+  });
+  registerSetting(SETTINGS.auraPrompts, {
+    name: "PF2E_COMBATER.Settings.AuraPrompts.Name",
+    hint: "PF2E_COMBATER.Settings.AuraPrompts.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
   });
   registerSetting(SETTINGS.combatTrackerActions, {
     name: "PF2E_COMBATER.Settings.CombatTrackerActions.Name",

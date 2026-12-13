@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Aura prompts in chat (PF2e, SF2e).** When a creature enters a GM-run creature's aura, or starts or ends its turn in one, and the aura calls for a save, a check or damage, the GMs get a whispered Aura card, like the Reaction card. It says what happened ("Valeros starts its turn in Hell Hound's Stench."), shows the aura's owner, the aura's name, radius and a short description, the creatures it touches, and its saves and damage as PF2e's own clickable links, so the GM can roll them or post a roll request to the players. An aura moving onto creatures counts as them entering it. Each creature is told about an aura once per trigger per turn. Auras that only grant bonuses, and auras of player-owned creatures, post nothing. The new world setting "Aura prompts in chat" (on by default) turns it off.
+
 ## [3.7.4]
 
 ### Added

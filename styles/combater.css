@@ -6781,6 +6781,14 @@
 .pf2e-combater-reaction-card .combater-reaction-row[data-state="used"] .combater-reaction-status { color: #3f8a5f; font-weight: 700; }
 .pf2e-combater-reaction-card .combater-reaction-row[data-state="skipped"],
 .pf2e-combater-reaction-card .combater-reaction-row[data-state="expired"] { opacity: 0.55; }
+.pf2e-combater-aura-card { --combater-rc-accent: #8a5cc2; }
+.pf2e-combater-aura-card .combater-aura-radius { font-size: 12px; opacity: 0.7; }
+.pf2e-combater-aura-card .combater-aura-rolls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; }
+.pf2e-combater-aura-card .combater-aura-targets { display: flex; flex-wrap: wrap; gap: 4px; }
+.pf2e-combater-aura-card .combater-aura-target { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border: 1px solid color-mix(in srgb, var(--combater-rc-accent) 45%, transparent); border-radius: 999px; font-size: 12px; line-height: 1.2; }
+.pf2e-combater-aura-card .combater-aura-target img { width: 20px; height: 20px; border: 0; border-radius: 50%; object-fit: cover; object-position: top; }
+.pf2e-combater-aura-card .combater-aura-target.is-empty { padding-left: 8px; }
+.pf2e-combater-aura-card .combater-aura-target.is-empty i { font-size: 10px; opacity: 0.7; }
 
 /* Who learns the ticked facts: the whole party, or any characters (cards toggle). */
 .pf2e-combater-intel-window .combater-intel-audience { display: grid; gap: 6px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid #343a43; border-radius: 8px; background: #1f2227; }

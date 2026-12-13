@@ -66,6 +66,17 @@ export function pathLeavesReach(moverToken, path, reactorToken, reachFeet) {
 }
 
 /**
+ * Whether the mover came into range of the other token: it started beyond `feet` and stood within
+ * it at some later stop. Walking through counts; moving about inside, or starting inside, does not.
+ */
+export function pathEntersWithin(moverToken, path, otherToken, feet) {
+  if (!moverToken || !otherToken || !Array.isArray(path) || path.length < 2) return false;
+  const { pixelSize } = sceneMetrics(moverToken.parent ?? otherToken.parent);
+  const distances = pathStops(path, pixelSize).map((stop) => feetBetween(moverToken, otherToken, { positionA: stop }));
+  return distances[0] > feet && distances.slice(1).some((distance) => distance <= feet);
+}
+
+/**
  * Whether the mover left a square inside the reactor's reach: it stood within reach at some stop
  * other than its last. Walking up to a creature provokes nothing; walking away or past it does.
  */

@@ -292,6 +292,10 @@
         "Name": "Show reaction prompts to me",
         "Hint": "Off: reaction prompt cards are hidden in your chat log."
       },
+      "AuraPrompts": {
+        "Name": "Aura prompts in chat",
+        "Hint": "PF2e and SF2e. When a creature enters a GM-run creature's aura, or starts or ends its turn in one, and the aura calls for a save, a check or damage, the GMs get a chat card naming the aura, who it touches and its rolls (click a save to roll it or post it to the players)."
+      },
       "RaisePcShieldsWhenDefending": {
         "Name": "Raise PC shields when Defending",
         "Hint": "At combat start, raise a held, usable shield for each PC using the Defend exploration activity. Works without opening the Combater panel."
@@ -2268,6 +2272,16 @@
       "DisadvantageAdjacent": "Disadvantage: {name} is within 5 feet.",
       "DisadvantageLongRange": "Disadvantage: {name} is past normal range.",
       "OffHandName": "Off-hand: {name}"
+    },
+    "Auras": {
+      "CardSpeaker": "Aura",
+      "SentenceEnter": "{targets} enters {source}'s {aura}.",
+      "SentenceReaches": "{source}'s {aura} reaches {targets}.",
+      "SentenceTurnStart": "{targets} starts its turn in {source}'s {aura}.",
+      "SentenceTurnEnd": "{targets} ends its turn in {source}'s {aura}.",
+      "NameList": "{names} and {last}",
+      "Radius": "{radius} ft",
+      "Affected": "Affected"
     },
     "Reactions": {
       "StrikeWith": "Strike with",
