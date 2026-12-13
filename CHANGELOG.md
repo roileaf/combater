@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.7.4]
 
 ### Added
 
