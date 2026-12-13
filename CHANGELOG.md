@@ -5,6 +5,9 @@
 ### Fixed
 
 - A Reaction chat card no longer freezes the sidebar on Chat after a reload. Its portrait loaded only once scrolled into view, while Foundry waits for every chat image before it scrolls the log down.
+- A step undone and run again spends its action again, and undoing it again refunds it ([#21](https://github.com/roileaf/combater/issues/21)). Before, the redone step stayed marked as refunded: the tracker kept the action, from the panel or the scripting API.
+- Undoing a Strike deletes its attack card, as `undoLastStep` already did for a `rollDamage` damage card, instead of warning that its chat output could not be tracked. A Strike that missed no longer warns that it may have applied effects to its target.
+- API.md: every scripting API method returns a Promise, `getDraft` included; the examples now `await` it.
 
 ## [3.7.1]
 

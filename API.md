@@ -13,6 +13,7 @@ api.apiVersion; // "1.4.0"
 
 - The API drives the Combater panel. A call opens the panel on the creature you name (selecting its token if another one is selected) and does what the matching button does, without the pickers and roll dialogs. The GM sees every step in the panel as it runs.
 - **GM only** in this version. Every call throws for a player.
+- Every method returns a Promise, `getDraft` and `suggestPlans` included: `await` it (`(await api.getDraft()).steps`, not `api.getDraft().steps`).
 - Every value returned is plain JSON: ids, numbers and strings. Look documents up yourself (`canvas.tokens.get(id)`, `game.messages.get(id)`).
 - `combatantId` is optional everywhere. Without it, the creature whose turn it is.
 - Calls that change something (`setDraft`, `runNextStep`, `undoLastStep`, `endTurn`) run one at a time, in the order called.
@@ -45,6 +46,8 @@ Replaces the creature's plan with that plan, as the Auto-fill button would. With
 ### `getDraft({ combatantId })`
 
 ```js
+const draft = await api.getDraft();
+// draft:
 {
   combatantId: "NaZCuiE6RerBRgbH",
   planId: "stride-strike-strike-ogre-hook+strike-ogre-hook", // null for a hand-made plan
@@ -94,7 +97,7 @@ Runs the first step that is not done. A failed step is tried again.
 
 ### `undoLastStep({ combatantId })`
 
-Reverts the last step that is done, as the panel's undo does: the token moves back, spent resources and tracked chat cards are restored where Combater can.
+Reverts the last step that is done, as the panel's undo does: the token moves back, the action is refunded, spent resources are restored where Combater can, and the chat cards the step posted (the ones in its `chatMessageIds`, a Strike's attack card included) are deleted. Run the step again and it spends its action again.
 
 ```js
 { status: "reverted", instanceId: "ktch3lX32QNCvukq", warnings: ["Ogre Hook may have applied effects to Hobgoblin Soldier — undo them manually."], remainingActions: 2 }

@@ -60,11 +60,37 @@ export function chatActionRevert(nativeResult, action, { target = null, slotOp =
   }
 
   const targetName = String(target?.label ?? "").replace(/^Target:\s*/i, "").trim();
-  if (targetName) {
-    manualWarnings.push(t("Exec.ManualEffects", "{action} may have applied effects to {target} - undo them manually.", { action: action?.name ?? t("Exec.ThisActionCap", "This action"), target: targetName }));
+  const effectsWarning = targetName
+    ? t("Exec.ManualEffects", "{action} may have applied effects to {target} - undo them manually.", { action: action?.name ?? t("Exec.ThisActionCap", "This action"), target: targetName })
+    : null;
+  const untrackedWarning = messageId
+    ? null
+    : t("Exec.ManualUndo", "Undo {action} manually; its chat output could not be tracked.", { action: action?.name ?? t("Exec.ThisAction", "this action") });
+  const envelope = revertEnvelope(ops, [effectsWarning, untrackedWarning].filter(Boolean));
+  // Which warnings the executor may settle once it knows what the step posted (adoptStepChat).
+  if (envelope && untrackedWarning) envelope.untrackedChatWarning = untrackedWarning;
+  if (envelope && effectsWarning) envelope.targetEffectsWarning = effectsWarning;
+  return envelope;
+}
+
+// The step's native result named no chat card (PF2e's Strike roll returns none), but the executor
+// saw the cards this user posted while the step ran. Undo deletes those, and a Strike whose attack
+// missed has applied nothing to its target. Drops the markers so the stored revert stays minimal.
+export function adoptStepChat(result, messageIds = [], rolls = []) {
+  const revert = result?.patch?.execution?.revert;
+  if (result?.status !== "done" || !revert || (!revert.untrackedChatWarning && !revert.targetEffectsWarning)) return result;
+  const { untrackedChatWarning, targetEffectsWarning, ...rest } = revert;
+  const ops = [...(rest.ops ?? [])];
+  let warnings = [...(rest.manualWarnings ?? [])];
+  const ids = (Array.isArray(messageIds) ? messageIds : []).filter(Boolean);
+  if (untrackedChatWarning && ids.length) {
+    const tracked = new Set(ops.filter((op) => op?.kind === "chat").map((op) => op.messageId));
+    for (const messageId of ids) if (!tracked.has(messageId)) ops.push({ kind: "chat", messageId });
+    warnings = warnings.filter((warning) => warning !== untrackedChatWarning);
   }
-  if (!messageId) {
-    manualWarnings.push(t("Exec.ManualUndo", "Undo {action} manually; its chat output could not be tracked.", { action: action?.name ?? t("Exec.ThisAction", "this action") }));
+  const attacks = (Array.isArray(rolls) ? rolls : []).filter((roll) => roll?.type === "attack-roll");
+  if (targetEffectsWarning && attacks.length && attacks.every((roll) => roll.outcome === "failure" || roll.outcome === "criticalFailure")) {
+    warnings = warnings.filter((warning) => warning !== targetEffectsWarning);
   }
-  return revertEnvelope(ops, manualWarnings);
+  return { ...result, patch: { ...result.patch, execution: { ...result.patch.execution, revert: { ...rest, ops, manualWarnings: warnings } } } };
 }

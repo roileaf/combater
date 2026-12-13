@@ -297,6 +297,9 @@ async function persistTrackedExecution(context, step, result) {
     messageIds: (result.patch?.execution?.revert?.ops ?? []).filter((op) => op.kind === "chat").map((op) => op.messageId),
     // A Stride run by Combater is this receipt; its canvas movement must not count as another.
     movementIds: [...new Set([...recordedMovementIdsForStep, ...revertMovementIds, ...movedDuringStep])],
+    // Foundry merges this object into a stored receipt. A step run again after its undo must clear
+    // the old receipt's `reverted`, or the new run spends nothing (issue #21).
+    reverted: false,
   };
   if (previous && JSON.stringify(previous) === JSON.stringify(entry)) return;
   if (actor?.flags?.[MODULE_ID]?.actionReceipts?.turnKey === snapshot.key) {

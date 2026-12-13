@@ -39,6 +39,7 @@ import {
 import { canAttackTarget, contextEnemies } from "../target-pool.js";
 import { inActionReach } from "../scoring/tactic-helpers.js";
 import { attachRevertOp, executionPatch } from "../execution/results.js";
+import { adoptStepChat } from "../execution/chat-revert.js";
 import { executionAction, executionReadinessForStep } from "../execution/state.js";
 import { t } from "../../i18n.js";
 import { preparePlannedSummon, validateSummonPlan } from "../../integrations/summons-assistant.js";
@@ -113,6 +114,7 @@ export async function executeDraftStep(options = {}) {
   const chat = collectChatMessages();
   try {
     let result = await executeDraftStepImpl(options);
+    result = adoptStepChat(result, [...chat.ids], readRolls(chat.ids));
     if (options.rollDamage === true) result = await rollStrikeDamage(options, result, chat);
     const chatMessageIds = chat.stop();
     if (result && typeof result === "object" && chatMessageIds.length) {
