@@ -1,6 +1,5 @@
 import { contextEnemies } from "../../engine/target-pool.js";
-import { hpPercent } from "../../engine/scoring/facts.js";
-import { resolveTacticPersonality } from "../../rules/tactic-personality.js";
+import { backsOffWhenHurt } from "../../engine/scoring/retreat.js";
 import { t } from "../../i18n.js";
 import { canvasTokenById } from "../../rules/canvas-geometry.js";
 import {
@@ -13,8 +12,6 @@ import {
 import { contextProfile, movementBlockingCondition, movementRange } from "../action/reader-helpers.js";
 
 // A wounded cautious or cowardly creature backs off: Stride to the nearest square no enemy can reach.
-const RETREAT_TEMPERAMENTS = new Set(["cautious", "coward"]);
-const RETREAT_HP = 0.4;
 
 function threatening(enemy) {
   if (enemy?.hpPercent === 0) return false;
@@ -24,9 +21,7 @@ function threatening(enemy) {
 
 export function readRetreatMoveActivities(context) {
   const profile = contextProfile(context);
-  if (!(hpPercent(profile) < RETREAT_HP)) return [];
-  const tactic = resolveTacticPersonality(context);
-  if (!RETREAT_TEMPERAMENTS.has(tactic.effectiveTemperament ?? tactic.temperament)) return [];
+  if (!backsOffWhenHurt(context, profile)) return [];
   if (movementBlockingCondition(profile, { slug: "stride" })) return [];
 
   const origin = centerPoint(context?.token);
@@ -60,6 +55,10 @@ export function readRetreatMoveActivities(context) {
     activityProfile: { includes: ["stride"], retreat: true, threatsEscaped: threatsNow },
     targetingProfile: { self: true },
     setupFor: [],
-    reasons: [t("Reason.Retreat", "Badly hurt: Stride out of every enemy's reach.")],
+    reasons: [
+      t("Reason.Retreat", "Badly hurt: Stride out of every enemy's reach."),
+      // Said, so a caller does not plan again from the new square and walk back in.
+      t("Reason.RetreatEndsTurn", "Ends the turn out of reach: the actions after it stay unused on purpose."),
+    ],
   }];
 }

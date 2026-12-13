@@ -379,7 +379,11 @@ function defenseTactic(acc, { action, profile, pressure }) {
     }
   } else {
     acc.score += hpPercent(profile) < 0.5 ? 34 : 18;
-    acc.reasons.unshift(t("ScoreReason.DefensiveReactionIsAvailableFor", "Defensive reaction is available for the trigger."));
+    // Only a reaction waits for a trigger; Stride Away and Raise a Shield are plain actions.
+    if (action.activityProfile?.retreat === true) return;
+    acc.reasons.unshift(action.actionType === "reaction" || action.actionCost === "reaction"
+      ? t("ScoreReason.DefensiveReactionIsAvailableFor", "Defensive reaction is available for the trigger.")
+      : t("ScoreReason.DefensiveActionProtects", "{p0} shores up its defenses.", { p0: action.name }));
   }
 }
 

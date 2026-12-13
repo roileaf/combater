@@ -6,6 +6,14 @@
 
 - API 1.5.0: a script can read and set what the planner plans by ([#22](https://github.com/roileaf/combater/issues/22)). `tacticOptions` lists every role, temperament, slider, resource horizon and turn-intent field with what it changes; `getTactic`, `setTactic` and `resetTactic` set a token's or an actor's tactic with the tactic window's own checks; `getResourceHorizon` and `setResourceHorizon` give one creature its own horizon for the encounter; `getTurnIntent` and `setTurnIntent` set the turn-intent rules. Each setter plans again at once. The new `pf2e-combater.tacticChanged` hook fires when a tactic changes.
 
+### Fixed
+
+Reported with [#22](https://github.com/roileaf/combater/issues/22):
+
+- Stride Away no longer says "Defensive reaction is available for the trigger." That reason was given to every defensive action, a creature with no reaction included; it now goes to reactions only, and Stride Away says the actions after it stay unused on purpose.
+- A badly hurt cautious or cowardly creature that backed off out of reach no longer Steps or Strides back toward the enemy when its turn is planned again from the new square.
+- After a script's `endTurn`, the Combater window that showed the creature moves on to the creature whose turn it is now, instead of staying on the one that just ended.
+
 ### Changed
 
 - The resource horizon can differ per creature. A creature given its own by a script keeps it for the encounter, and the panel's horizon button then changes that creature's; every other creature still follows the panel's single setting.

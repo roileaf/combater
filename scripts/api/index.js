@@ -103,6 +103,7 @@ export function createCombaterApi({
   revert = null,
   turnControl = null,
   identity = null,
+  afterTurnEnd = null,
 } = {}) {
   // One step at a time: two overlapping runs would both pick the same pending step.
   let queue = Promise.resolve();
@@ -227,6 +228,13 @@ export function createCombaterApi({
         await turnControl({ ...identity(combat), action: "end" });
       } catch (error) {
         return shape("failed", { reason: String(error?.message ?? error) });
+      }
+      // The window that showed the creature moves on with the turn (it follows the token the API
+      // selected, so it would stay on the creature whose turn just ended).
+      try {
+        await afterTurnEnd?.(combatant.id, combat);
+      } catch (error) {
+        globalThis.console?.warn?.("pf2e-combater | The panel could not follow the turn", error);
       }
       return shape("ended");
     });

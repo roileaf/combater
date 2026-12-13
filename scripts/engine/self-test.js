@@ -37,6 +37,7 @@ await import("./self-test/tactical-routes.test.js");
 await import("./self-test/resource-horizon.test.js");
 await import("./self-test/turn-intent.test.js");
 await import("./self-test/plan-setup-api.test.js");
+await import("./self-test/retreat-and-turn-follow.test.js");
 await import("./self-test/action-tracker.test.js");
 await import("./self-test/prepared-conditions.test.js");
 await import("./self-test/grouped-draft-refresh.test.js");

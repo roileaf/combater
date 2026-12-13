@@ -46,6 +46,7 @@ import {
   strikeDamageScore,
 } from "./tactic-helpers.js";
 import { t } from "../../i18n.js";
+import { backsOffWhenHurt } from "./retreat.js";
 import { HARD_BLOCK_SCORE } from "./weights.js";
 import { healingRecipientAllowed, isEidolonOnlySpell } from "./gates.js";
 import { recallKnowledgeAttemptState } from "../../rules/recall-knowledge.js";
@@ -641,7 +642,11 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
   if (["step", "stride", "stand-stride"].includes(action.slug) && action.source === "generic" && target) {
     const distance = Number(target.distance ?? Infinity);
     const reach = profileReach(profile);
-    if (distance <= reach) {
+    if (distance > reach && backsOffWhenHurt(context, profile)) {
+      // A creature that backed off out of reach does not walk back in on the next plan.
+      score = -10;
+      reasons.push(t("ScoreReason.StaysOutOfReach", "Badly hurt: stays out of the enemy's reach."));
+    } else if (distance <= reach) {
       // A reposition that closes no distance has no tactical value, so it must score below the
       // unused-action penalty -- otherwise the planner pads a spare action with a pointless
       // "Stride to the same square". A -26 nudge off the +42 generic base still left it at +16

@@ -113,7 +113,7 @@ Since 1.1.0. Ends the turn, as the panel's End turn button does. Only for the cr
 { status: "ended", combatantId: "HWjkFRBVCG7PoH17", round: 1, nextCombatantId: "FmzVLX9FXGP83LZL" }
 ```
 
-`status` is `ended`, `not-current` (it is another creature's turn; nothing happened) or `failed` (`reason` says why). `nextCombatantId` is the creature whose turn it is after the call.
+`status` is `ended`, `not-current` (it is another creature's turn; nothing happened) or `failed` (`reason` says why). `nextCombatantId` is the creature whose turn it is after the call. A Combater window that showed the creature moves on to that one (since 1.5.0).
 
 ## Plan setup
 

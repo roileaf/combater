@@ -340,6 +340,14 @@ async function panelForApi(combatant) {
   return activePanel;
 }
 
+// After a script ends a turn, the window that showed that creature moves to the creature whose turn
+// it is now, as panelForApi would. A window showing someone else, or none, is left alone.
+async function followTurnForApi(endedId, combat) {
+  if (!activePanel || activePanel._context?.combatant?.id !== endedId) return;
+  const next = combat?.started ? combat.combatant : null;
+  if (next && next.id !== endedId && isPlannableCombatant(next)) await panelForApi(next);
+}
+
 async function closeActivePanel() {
   if (!activePanel?.close) return;
   autoOpenSuppressed = true;
@@ -452,6 +460,7 @@ Hooks.once("init", () => {
         revert: revertPanelDraftStep,
         turnControl: sendTurnControlRequest,
         identity: turnIdentity,
+        afterTurnEnd: followTurnForApi,
       }),
       // The running turn's count, for other HUDs; open to players for their own creatures.
       turn: createTurnApi({
