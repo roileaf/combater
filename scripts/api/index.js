@@ -1,6 +1,9 @@
 import { executeDraftStep } from "../engine/action/executor.js";
 import { actionBudget } from "../engine/action/budget.js";
 import { executionReadinessForStep, nextPendingExecutionStep } from "../engine/execution/state.js";
+import { MODULE_ID } from "../constants.js";
+import { RESOURCE_HORIZON_FLAG, RESOURCE_HORIZON_MODES, normalizeResourceHorizon } from "../rules/resource-horizon.js";
+import { TACTIC_CHANGED_HOOK, mergedTactic, mergedTurnIntent, planSetupOptions, tacticScope, tacticShape, tacticTarget, turnIntentShape } from "./plan-setup.js";
 import { API_VERSION, serializeDraft, serializeExecution, serializePlan } from "./shape.js";
 
 // The public scripting API (API.md). It drives the Combater panel rather than a second copy of
@@ -229,5 +232,80 @@ export function createCombaterApi({
     });
   }
 
-  return Object.freeze({ apiVersion: API_VERSION, suggestPlans, getDraft, setDraft, runNextStep, undoLastStep, endTurn });
+  // ---- What the planner plans by (issue #22). The GM decides what a creature wants; the planner
+  // still picks every move. Setters re-plan at once and return the new value.
+
+  // Plans again from scratch: a pinned plan was picked under the old settings.
+  const replan = (panel, source) => (panel._planSetupChanged ? panel._planSetupChanged(source) : panel.refresh(source));
+
+  async function tacticOptions({ combatantId } = {}) {
+    const { panel } = await panelOf(combatantId);
+    return planSetupOptions(panel._context, panel._candidates);
+  }
+
+  async function getTactic({ combatantId } = {}) {
+    const { panel } = await panelOf(combatantId);
+    return tacticShape(panel._context);
+  }
+
+  async function changeTactic(combatantId, write) {
+    const { panel, combatant } = await panelOf(combatantId);
+    await write(panel._context);
+    await replan(panel, "tactic-update");
+    const tactic = tacticShape(panel._context);
+    globalThis.Hooks?.callAll?.(TACTIC_CHANGED_HOOK, combatant.id, tactic);
+    return tactic;
+  }
+
+  function setTactic({ combatantId, tactic, scope = "token" } = {}) {
+    return serial(() => changeTactic(combatantId, async (context) => {
+      const { document, flag } = tacticTarget(context, tacticScope(scope));
+      await document.setFlag(MODULE_ID, flag, mergedTactic(context, scope, tactic));
+    }));
+  }
+
+  function resetTactic({ combatantId, scope = "token" } = {}) {
+    return serial(() => changeTactic(combatantId, async (context) => {
+      const { document, flag } = tacticTarget(context, tacticScope(scope));
+      await document.unsetFlag(MODULE_ID, flag);
+    }));
+  }
+
+  async function getResourceHorizon({ combatantId } = {}) {
+    const { panel } = await panelOf(combatantId);
+    return normalizeResourceHorizon(panel._context.resourceHorizon);
+  }
+
+  // Kept on the combatant for this encounter; null goes back to the panel's own setting.
+  function setResourceHorizon({ combatantId, mode } = {}) {
+    return serial(async () => {
+      requireGM();
+      if (mode !== null && !RESOURCE_HORIZON_MODES.includes(mode)) fail(`mode must be conserve, normal or burst (or null), not "${mode}".`);
+      const combatant = findCombatant(combatantId);
+      const document = combatant.document ?? combatant;
+      if (mode === null) await document.unsetFlag(MODULE_ID, RESOURCE_HORIZON_FLAG);
+      else await document.setFlag(MODULE_ID, RESOURCE_HORIZON_FLAG, mode);
+      const { panel } = await panelOf(combatant.id);
+      await replan(panel, "resource-horizon");
+      return normalizeResourceHorizon(panel._context.resourceHorizon);
+    });
+  }
+
+  async function getTurnIntent({ combatantId } = {}) {
+    const { panel } = await panelOf(combatantId);
+    return turnIntentShape(panel._turnIntent);
+  }
+
+  function setTurnIntent({ combatantId, intent } = {}) {
+    return serial(async () => {
+      const { panel } = await panelOf(combatantId);
+      await panel._setTurnIntent(mergedTurnIntent(panel._context, panel._candidates, panel._turnIntent, intent));
+      return turnIntentShape(panel._turnIntent);
+    });
+  }
+
+  return Object.freeze({
+    apiVersion: API_VERSION, suggestPlans, getDraft, setDraft, runNextStep, undoLastStep, endTurn,
+    tacticOptions, getTactic, setTactic, resetTactic, getResourceHorizon, setResourceHorizon, getTurnIntent, setTurnIntent,
+  });
 }

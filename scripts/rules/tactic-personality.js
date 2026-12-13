@@ -226,6 +226,11 @@ function isGmContext(context) {
   return globalThis.game?.user?.isGM === true;
 }
 
+// NPCs have a temperament and fine-tuned priorities; characters pick a role only.
+export function tacticIsNpc(context) {
+  return actorType(context) === "npc";
+}
+
 function canUseTacticPersonality(context) {
   if (!context?.actor) return false;
   const type = actorType(context);
@@ -234,7 +239,7 @@ function canUseTacticPersonality(context) {
   return type !== "npc";
 }
 
-function tacticRoleOptions(context) {
+export function tacticRoleOptions(context) {
   return actorType(context) === "npc" ? NPC_TACTIC_ROLES : PLAYER_TACTIC_ROLES;
 }
 
@@ -836,7 +841,7 @@ function computeInferTacticPersonality(context) {
   return { role, temperament };
 }
 
-function normalizeTactic(value) {
+export function normalizeTactic(value) {
   if (typeof value === "string") {
     const id = normalizeId(value);
     return {

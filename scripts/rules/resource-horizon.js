@@ -1,3 +1,4 @@
+import { MODULE_ID } from '../constants.js';
 import { t } from '../i18n.js';
 import { normalizedActionFacts } from '../engine/action/facts.js';
 
@@ -109,6 +110,31 @@ export function normalizeResourceHorizon(value) {
     .trim()
     .toLowerCase();
   return MODE_SET.has(mode) ? mode : 'normal';
+}
+
+// A creature's own horizon, kept on its combatant for the encounter (issue #22: a boss bursts while
+// its minions conserve). Without one, the creature follows the panel's setting.
+export const RESOURCE_HORIZON_FLAG = 'resourceHorizon';
+
+export function combatantResourceHorizon(combatant) {
+  const document = combatant?.document ?? combatant;
+  const value = typeof document?.getFlag === 'function'
+    ? document.getFlag(MODULE_ID, RESOURCE_HORIZON_FLAG)
+    : document?.flags?.[MODULE_ID]?.[RESOURCE_HORIZON_FLAG];
+  const mode = String(value ?? '').trim().toLowerCase();
+  return MODE_SET.has(mode) ? mode : null;
+}
+
+export function effectiveResourceHorizon(combatant, fallback) {
+  return combatantResourceHorizon(combatant) ?? normalizeResourceHorizon(fallback);
+}
+
+export function resourceHorizonDescription(mode) {
+  return {
+    conserve: t('ResourceHorizon.ConserveDescription', 'Favors renewable actions and protects scarce resources (spell slots, focus points, consumables) for later rounds.'),
+    normal: t('ResourceHorizon.NormalDescription', 'Standard resource scoring.'),
+    burst: t('ResourceHorizon.BurstDescription', 'Favors spending spell slots, consumables and limited uses now.'),
+  }[normalizeResourceHorizon(mode)];
 }
 
 export function nextResourceHorizon(value, direction = 1) {

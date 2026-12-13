@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- API 1.5.0: a script can read and set what the planner plans by ([#22](https://github.com/roileaf/combater/issues/22)). `tacticOptions` lists every role, temperament, slider, resource horizon and turn-intent field with what it changes; `getTactic`, `setTactic` and `resetTactic` set a token's or an actor's tactic with the tactic window's own checks; `getResourceHorizon` and `setResourceHorizon` give one creature its own horizon for the encounter; `getTurnIntent` and `setTurnIntent` set the turn-intent rules. Each setter plans again at once. The new `pf2e-combater.tacticChanged` hook fires when a tactic changes.
+
+### Changed
+
+- The resource horizon can differ per creature. A creature given its own by a script keeps it for the encounter, and the panel's horizon button then changes that creature's; every other creature still follows the panel's single setting.
+
 ## [3.7.3]
 
 ### Fixed

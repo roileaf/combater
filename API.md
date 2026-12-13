@@ -4,7 +4,7 @@ For macros and other modules. It lets a script ask Combater for plans, put one i
 
 ```js
 const api = game.modules.get("pf2e-combater").api;
-api.apiVersion; // "1.4.0"
+api.apiVersion; // "1.5.0"
 ```
 
 **Experimental.** This is the first version. Check `apiVersion` before relying on it: a breaking change raises the first number and is noted in the changelog.
@@ -16,7 +16,7 @@ api.apiVersion; // "1.4.0"
 - Every method returns a Promise, `getDraft` and `suggestPlans` included: `await` it (`(await api.getDraft()).steps`, not `api.getDraft().steps`).
 - Every value returned is plain JSON: ids, numbers and strings. Look documents up yourself (`canvas.tokens.get(id)`, `game.messages.get(id)`).
 - `combatantId` is optional everywhere. Without it, the creature whose turn it is.
-- Calls that change something (`setDraft`, `runNextStep`, `undoLastStep`, `endTurn`) run one at a time, in the order called.
+- Calls that change something (`setDraft`, `runNextStep`, `undoLastStep`, `endTurn` and the `set`/`reset` calls of the plan setup) run one at a time, in the order called.
 - Wrong use throws an `Error` (not a GM, unknown combatant, unknown plan). Anything that can happen in normal play comes back as a `status`.
 
 ## Methods
@@ -115,7 +115,79 @@ Since 1.1.0. Ends the turn, as the panel's End turn button does. Only for the cr
 
 `status` is `ended`, `not-current` (it is another creature's turn; nothing happened) or `failed` (`reason` says why). `nextCombatantId` is the creature whose turn it is after the call.
 
-## Hook
+## Plan setup
+
+Since 1.5.0. What the planner plans by: the creature's tactic, its resource horizon and its turn intent, the three things the panel's plan setup menu sets. You decide what a creature wants; the planner still picks every move. Each setter plans again at once, so the next `suggestPlans` reflects it, and returns the new value. Values are checked as Combater's own windows check them: anything unknown throws.
+
+### `tacticOptions({ combatantId })`
+
+Every choice the other plan setup calls accept for this creature, each with what it changes:
+
+```js
+{
+  tactic: {
+    roles: [{ id: "boss", label: "Boss", description: "Big threat, uses its best tricks" }, ...],
+    temperaments: [{ id: "berserker", label: "Berserker", description: "Ignores its own safety" }, ...],
+    actionSliders: [{ id: "damage", label: "Damage pressure", min: -3, max: 3 }, ...],
+    targetSliders: [{ id: "finishWounded", label: "Finish wounded", min: -3, max: 3 }, ...],
+    scopes: ["token", "actor"],
+  },
+  resourceHorizon: { modes: [{ id: "burst", label: "Burst", description: "..." }, ...] },
+  turnIntent: {
+    fields: [{ id: "stayRanged", description: "Attack only from range." }, ...],
+    actions: [{ key: "strike-jaws", label: "Jaws", cost: 1 }, ...], // for requiredActionKey
+    targets: [{ tokenId: "dp72VBB5uYfPHCvo", name: "Fighter" }],     // for lockedTargetIds
+  },
+}
+```
+
+An NPC is offered the NPC roles (Auto, Boss to Support), the temperaments and the sliders. A character is offered the character roles only, and its temperament is always `auto`.
+
+### `getTactic({ combatantId })`
+
+```js
+{
+  label: "Berserker Boss", shortLabel: "Boss",
+  role: "boss", temperament: "berserker",                 // what is set; "auto" reads the creature
+  effectiveRole: "boss", effectiveTemperament: "berserker", // what Auto-fill plans by
+  inferredRole: "brute", inferredTemperament: "aggressive", // what "auto" would read
+  customEnabled: false, custom: null,                     // or { action: { damage: 2, ... }, target: { ... } }
+  source: "token",                                        // "token", "actor" or "default"
+}
+```
+
+### `setTactic({ combatantId, tactic, scope = "token" })` and `resetTactic({ combatantId, scope = "token" })`
+
+`tactic` is `{ role, temperament, customEnabled, custom }`, any of them: the fields you leave out keep their value. `custom` is `{ action: { damage: 2 }, target: { finishWounded: 3 } }`; sliders left out keep theirs, and each is a whole number from -3 to 3. `customEnabled` turns the sliders on.
+
+- `scope: "token"` sets this token only and lasts until changed or reset; use it for a story change during a fight. `"actor"` sets the default for every token of the actor. A token's own tactic wins over the actor's, as in the tactic window.
+- `resetTactic` removes the tactic at that scope, so the actor default (or the creature's own reading) shows through.
+- Both return the tactic in effect afterwards (see `getTactic`) and fire `pf2e-combater.tacticChanged`.
+
+```js
+await api.setTactic({ combatantId, tactic: { temperament: "coward" } }); // the leader fell
+```
+
+### `getResourceHorizon({ combatantId })` and `setResourceHorizon({ combatantId, mode })`
+
+`"conserve"`, `"normal"` or `"burst"`: how freely the planner spends spell slots, focus points, consumables and limited uses. A creature set from a script keeps its own horizon for the rest of the encounter (it is stored on its combatant), so a boss can burst while its minions conserve. A creature without one follows the panel's horizon button, which is one setting for the panel. `mode: null` goes back to the panel's. While a creature has its own, the panel's button changes that one.
+
+### `getTurnIntent({ combatantId })` and `setTurnIntent({ combatantId, intent })`
+
+Rules the planner must follow on this turn, the fields of the turn-intent window:
+
+```js
+{
+  lockedTargetIds: ["dp72VBB5uYfPHCvo"], // token ids from tacticOptions().turnIntent.targets
+  requiredActionKey: "strike-jaws",      // a key from tacticOptions().turnIntent.actions, or ""
+  noSpellSlots: false, stayRanged: false, endInCover: false, preserveFinalAction: false,
+  decisionLocks: { lockedTargetIds: true, noSpellSlots: false, stayRanged: false, endInCover: false, preserveFinalAction: false },
+}
+```
+
+`setTurnIntent` merges the fields you give onto the current intent and returns the result. Set it on the creature's own turn: an intent lasts for the turn it was set in; a field whose `decisionLocks` entry is `true` carries into the creature's later turns until the encounter ends, as "Keep" does in the window.
+
+## Hooks
 
 ### `pf2e-combater.stepExecuted` `(combatantId, step, result)`
 
@@ -126,6 +198,10 @@ Hooks.on("pf2e-combater.stepExecuted", (combatantId, step, result) => {
   console.log(step.label, result.status, result.rolls.map((roll) => `${roll.type} ${roll.total} ${roll.outcome ?? ""}`));
 });
 ```
+
+### `pf2e-combater.tacticChanged` `(combatantId, tactic)`
+
+Since 1.5.0. Fires on the client that made the change, when `setTactic` or `resetTactic` runs or the tactic window saves for the creature it shows. `tactic` has the shape of `getTactic`.
 
 ## Example: run an NPC's turn
 
@@ -179,6 +255,7 @@ A context snapshot, a player-safe view, writing hand-built steps, and hooks for 
 
 ## Versions
 
+- **1.5.0** — Plan setup: `tacticOptions`, `getTactic`, `setTactic`, `resetTactic`, `getResourceHorizon`, `setResourceHorizon`, `getTurnIntent`, `setTurnIntent`; the `tacticChanged` hook.
 - **1.1.0** — `endTurn`; `rolls` on `runNextStep` results and the `stepExecuted` hook; `rollDamage` option.
 - **1.0.0** — `suggestPlans`, `setDraft`, `getDraft`, `runNextStep`, `undoLastStep`, `stepExecuted`.
 

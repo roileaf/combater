@@ -125,8 +125,11 @@ import {
   saveIntelDecision,
 } from "../rules/intel-ledger.js";
 import { readCombatContext } from "../state/combat-context.js";
+import { TACTIC_CHANGED_HOOK, tacticShape } from "../api/plan-setup.js";
 import { forgetLearnedPreference, learnedPreferenceView, setPlanPreferenceFeedback } from "../state/preference-profile.js";
 import {
+  RESOURCE_HORIZON_FLAG,
+  combatantResourceHorizon,
   nextResourceHorizon,
   normalizeResourceHorizon,
 } from "../rules/resource-horizon.js";
@@ -162,11 +165,16 @@ const RESET_PIN_REFRESH_SOURCES = new Set([
 ]);
 
 const lockedTurnIntents = new Map();
+// Each creature's intent for the running turn, so showing another creature (the scripting API
+// switches between them) does not drop it.
+const turnIntents = new Map();
 
 export function clearLockedTurnIntentsForCombat(combat = null) {
   const combatId = String(combat?.id ?? "");
-  for (const key of lockedTurnIntents.keys()) {
-    if (!combatId || key.startsWith(`${combatId}:`)) lockedTurnIntents.delete(key);
+  for (const store of [lockedTurnIntents, turnIntents]) {
+    for (const key of store.keys()) {
+      if (!combatId || key.startsWith(`${combatId}:`)) store.delete(key);
+    }
   }
 }
 
@@ -452,7 +460,7 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     const cacheKey = [
       this._turnIntentContextKey,
       this._autoFillTargetKey,
-      this.resourceHorizon,
+      this._context?.resourceHorizon ?? this.resourceHorizon,
       JSON.stringify(this._turnIntent),
       usedNormal,
       usedQuickened,
@@ -686,6 +694,8 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
         ? t("Tactic.SavedMany", "Tactic updated for {count} selected NPCs.", { count: updatedCount })
         : t("Tactic.Saved", "Tactic set to {label}.", { label: tacticPersonalityView(this._context).label }));
       await this.refresh("tactic-update");
+      const combatantId = this._context?.combatant?.id;
+      if (combatantId && updatedCount === 1) globalThis.Hooks?.callAll?.(TACTIC_CHANGED_HOOK, combatantId, tacticShape(this._context));
     } catch (error) {
       console.warn(`${MODULE_ID} | Failed to update tactic`, error);
       globalThis.ui?.notifications?.warn?.(t("Tactic.SaveFailed", "Could not update tactic."));
@@ -971,7 +981,7 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     const lockKey = context ? turnIntentLockKey(context) : null;
     this._turnIntentContextKey = key;
     this._turnIntentLockKey = lockKey;
-    this._turnIntent = normalizeTurnIntent(lockedTurnIntents.get(lockKey));
+    this._turnIntent = normalizeTurnIntent(turnIntents.get(key) ?? lockedTurnIntents.get(lockKey));
     this._pinnedPlanId = null;
     this._pinnedFillPlanId = null;
   }
@@ -992,18 +1002,27 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this._context || this._builder?.readonly === true) return;
     const view = turnIntentWindowView(this._context, this._turnIntent, this._candidates);
     await openTurnIntentWindow(view, {
-      onSave: async (intent) => {
-        this._turnIntent = normalizeTurnIntent(intent);
-        if (hasLockedTurnIntentDecisions(this._turnIntent)) {
-          lockedTurnIntents.set(this._turnIntentLockKey, lockedTurnIntentForNextTurn(this._turnIntent));
-        } else {
-          lockedTurnIntents.delete(this._turnIntentLockKey);
-        }
-        this._pinnedPlanId = null;
-        this._pinnedFillPlanId = null;
-        await this.refresh("turn-intent-update");
-      },
+      onSave: (intent) => this._setTurnIntent(intent),
     });
+  }
+
+  // The turn-intent window's Apply, and the scripting API's setTurnIntent.
+  async _setTurnIntent(intent) {
+    this._turnIntent = normalizeTurnIntent(intent);
+    if (this._turnIntentContextKey) turnIntents.set(this._turnIntentContextKey, this._turnIntent);
+    if (hasLockedTurnIntentDecisions(this._turnIntent)) {
+      lockedTurnIntents.set(this._turnIntentLockKey, lockedTurnIntentForNextTurn(this._turnIntent));
+    } else {
+      lockedTurnIntents.delete(this._turnIntentLockKey);
+    }
+    await this._planSetupChanged("turn-intent-update");
+  }
+
+  // A plan pinned under the old tactic, horizon or intent is planned again.
+  async _planSetupChanged(source) {
+    this._pinnedPlanId = null;
+    this._pinnedFillPlanId = null;
+    await this.refresh(source);
   }
 
   async _openLoadoutAdvisor() {
@@ -1031,8 +1050,15 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async _cycleResourceHorizon(direction = 1) {
-    this.resourceHorizon = nextResourceHorizon(this.resourceHorizon, direction);
-    writePanelState({ resourceHorizon: this.resourceHorizon });
+    // A creature given its own horizon (by a script) cycles that one, for this encounter.
+    const combatant = this._context?.combatant;
+    const own = combatantResourceHorizon(combatant);
+    if (own && combatant?.isOwner !== false && typeof combatant?.setFlag === "function") {
+      await combatant.setFlag(MODULE_ID, RESOURCE_HORIZON_FLAG, nextResourceHorizon(own, direction));
+    } else {
+      this.resourceHorizon = nextResourceHorizon(this.resourceHorizon, direction);
+      writePanelState({ resourceHorizon: this.resourceHorizon });
+    }
     await this.refresh("resource-horizon");
   }
 

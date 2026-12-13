@@ -28,6 +28,7 @@ import { readSustainedSpellEntries } from "../../engine/sustained-spells.js";
 import { intelLedgerView, isNpcIntelTarget } from "../../rules/intel-ledger.js";
 import { tacticPersonalityView } from "../../rules/tactic-personality.js";
 import {
+  effectiveResourceHorizon,
   resourceHorizonView,
   withResourceHorizon,
 } from "../../rules/resource-horizon.js";
@@ -192,7 +193,7 @@ export function viewPanelContext(panel, context) {
   const planWhy = planWhyView(selectedAutoFill, autoFillCycle, autoFillCyclePosition);
   const draftSteps = panel._builder?.draft?.steps ?? [];
   const planPreference = deterministicPlanPreferenceAdjustment(context, panel._builder?.draft);
-  const resourceHorizon = resourceHorizonView(panel.resourceHorizon);
+  const resourceHorizon = resourceHorizonView(context?.resourceHorizon ?? panel.resourceHorizon);
   const turnIntent = normalizeTurnIntent(panel._turnIntent);
   const turnIntentCount = activeTurnIntentCount(turnIntent);
   const loadoutCount = panel._loadoutAdvice?.length ?? 0;
@@ -377,10 +378,9 @@ export function reachSpellDraftStepActions(context, draft, actions, approachable
 }
 
 export function preparePanelContext(panel) {
-  const context = trackedActionContext(withResourceHorizon(
-    readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant, exact: panel.fixedCombatant === true }),
-    panel.resourceHorizon,
-  ));
+  const read = readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant, exact: panel.fixedCombatant === true });
+  // A creature's own horizon (set by a script) wins over the panel's.
+  const context = trackedActionContext(withResourceHorizon(read, effectiveResourceHorizon(read?.combatant, panel.resourceHorizon)));
   panel._context = context;
   panel._syncTurnIntentContext?.(context);
 
