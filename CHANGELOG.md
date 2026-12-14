@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.8.1]
+
+### Fixed
+
+- **Actions other modules run are no longer counted twice.** When a HUD ran Battle Medicine (or another action) through a macro such as PF2e Workbench's "Treat Wounds and Battle Medicine", Combater counted the macro's chat cards as actions of their own. API 1.6.0 adds `api.turn.untracked(combatantId, use)`: cards the creature posts while `use` runs spend no action and no reaction, and stay uncounted afterwards.
+- **Free actions get their own receipt.** A step that costs no action now records its chat card and movement as that step, so they are not taken for a Stride or another action.
+
 ## [3.8.0]
 
 ### Added
