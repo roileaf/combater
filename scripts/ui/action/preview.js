@@ -250,7 +250,11 @@ function drawAreaPreview(graphics, context, step) {
 
 function mountGraphics(graphics) {
   const layer = previewLayer();
-  if (!layer?.addChild) return false;
+  if (!layer?.addChild) {
+    // Never mounted, so nothing else will ever destroy it.
+    graphics.destroy?.({ children: true });
+    return false;
+  }
   graphics.zIndex = 10_001;
   layer.sortableChildren = true;
   layer.addChild(graphics);

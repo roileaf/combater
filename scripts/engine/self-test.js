@@ -110,3 +110,4 @@ await import("./self-test/plan-reuse.test.js");
 await import("./self-test/marks-mods.test.js");
 await import("./self-test/runtime.test.js");
 await import("./self-test/browser-summons.test.js");
+await import("./self-test/perf-hot-paths.test.js");

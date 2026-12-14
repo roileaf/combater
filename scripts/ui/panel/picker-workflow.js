@@ -87,7 +87,7 @@ export function showPanelHoverGhost(panel, instanceId, destination, metadata = {
     ...(step.action ?? step),
     requiresDestination: true,
     ...(metadata.movementPlan ? { movementPlan: metadata.movementPlan } : {}),
-  }, destination);
+  }, destination, { hoverSession: panel._context });
   return true;
 }
 

@@ -67,6 +67,49 @@ function targetIdentity(value) {
     ?? null;
 }
 
+// The destination picker re-runs the hover preview on every grid square the cursor crosses, but the
+// reachable-area flood (BFS with per-cell collision/visibility) and the tactical recommendation sort
+// depend only on where movement starts, never on the hovered square. Memoize them for a short
+// window so a hover sweep pays for them once instead of once per square. Entries are scoped to the
+// hover session (passed by showHoverGhost as `hoverSession`), so nothing leaks between pickers or
+// callers; the TTL bounds staleness (token/wall changes mid-hover).
+const HOVER_MEMO_TTL_MS = 1500;
+const HOVER_MEMO_LIMIT = 32;
+const hoverMemos = new WeakMap();
+
+function hoverMemoized(session, key, compute) {
+  if (!session || typeof session !== "object" || !key) return compute();
+  let memo = hoverMemos.get(session);
+  if (!memo) {
+    memo = new Map();
+    hoverMemos.set(session, memo);
+  }
+  const now = Date.now();
+  const hit = memo.get(key);
+  if (hit && now - hit.at < HOVER_MEMO_TTL_MS) return hit.value;
+  if (memo.size >= HOVER_MEMO_LIMIT) memo.clear();
+  const value = compute();
+  memo.set(key, { at: now, value });
+  return value;
+}
+
+function hoverMemoBase(context, step, movementOptions, gridSize) {
+  const token = context?.token;
+  return [
+    token?.id ?? token?.uuid ?? "",
+    gridSize,
+    String(movementOptions.movementAction ?? ""),
+    movementOptions.pixelScale ?? "",
+    step?.slug ?? "",
+    step?.routeMode ?? step?.action?.routeMode ?? "",
+    targetIdentity(previewTarget(context, step)) ?? "",
+  ].join("|");
+}
+
+function hoverPointKey(point) {
+  return `${point?.x},${point?.y},${point?.elevation ?? ""}`;
+}
+
 function targetName(value) {
   return value?.name ?? value?.token?.name ?? null;
 }
@@ -726,9 +769,20 @@ export function movementPreviewForStep(context, step, options = {}) {
   const originElevation = numeric(collisionToken?.document?.elevation, 0) || 0;
   const footprint = tokenFootprint(context?.token);
   const color = AVAILABLE_COLOR;
-  const centers = reachableMovementCenters(origin, distanceFeet, gridSize, movementOptions);
+  const hoverSession = step?.hoverOnly === true ? options.hoverSession : null;
+  const hoverMemoKey = hoverSession ? hoverMemoBase(context, step, movementOptions, gridSize) : null;
+  const originMemoKey = hoverMemoKey ? `${hoverMemoKey}|${hoverPointKey(origin)}|${distanceFeet}` : null;
+  const centers = hoverMemoized(
+    hoverSession,
+    originMemoKey && `centers|${originMemoKey}`,
+    () => reachableMovementCenters(origin, distanceFeet, gridSize, movementOptions),
+  );
   const placements = centers.map((center) => placementForCenter(center, footprint, gridSize));
-  const recommendations = recommendedPlacements(context, step, origin, centers, footprint, gridSize, movementOptions);
+  const recommendations = hoverMemoized(
+    hoverSession,
+    originMemoKey && `recommend|${originMemoKey}|${footprint?.width ?? ""}x${footprint?.height ?? ""}`,
+    () => recommendedPlacements(context, step, origin, centers, footprint, gridSize, movementOptions),
+  );
   const recommendation = recommendations[0] ?? null;
   const markers = reachableMarkers(origin, centers, gridSize);
   const recommendedMarker = xMarkerForPlacement(recommendation);
@@ -797,7 +851,11 @@ export function movementPreviewForStep(context, step, options = {}) {
       const remainingDistanceFeet = priorRoute.reachable ? Math.max(0, priorRoute.maxCost - priorRoute.cost) : 0;
       const waypointOrigin = priorWaypointCenters.at(-1);
       const remainingCenters = priorRoute.reachable && remainingDistanceFeet > 0
-        ? reachableMovementCenters(waypointOrigin, remainingDistanceFeet, gridSize, movementOptions)
+        ? hoverMemoized(
+          hoverSession,
+          hoverMemoKey && `centers|${hoverMemoKey}|${hoverPointKey(waypointOrigin)}|${remainingDistanceFeet}`,
+          () => reachableMovementCenters(waypointOrigin, remainingDistanceFeet, gridSize, movementOptions),
+        )
         : [];
       const remainingPlacements = remainingCenters.map((center) => placementForCenter(center, footprint, gridSize));
       const remainingMarkers = reachableMarkers(waypointOrigin, remainingCenters, gridSize);
@@ -1272,7 +1330,7 @@ export function clearMovementPreview() {
   graphics.destroy?.({ children: true });
 }
 
-function computeMovementPreview(context, step) {
+function computeMovementPreview(context, step, { hoverSession = null } = {}) {
   const { sceneDistance, pixelSize } = previewGridSize();
   const scale = pixelSize / sceneDistance;
   const rawContext = canvasContext(context, step);
@@ -1346,6 +1404,7 @@ function computeMovementPreview(context, step) {
   // pixelContext / pixelScale: canvas-space data for checks made on the real grid (flanking).
   const preview = movementPreviewForStep(sceneContext, sceneStep, {
     gridSize: sceneDistance, collisionScale: scale, pixelContext: rawContext, pixelScale: scale,
+    ...(hoverSession ? { hoverSession } : {}),
   });
   return { preview, scale };
 }
@@ -1501,7 +1560,9 @@ export function clearHoverGhost() {
 // cursor instead of staying a stable, full view. Hovering only ever touches this small, separate
 // graphics object; the grid stays exactly as it was until a real click commits a destination/
 // waypoint (which calls showMovementPreview again, replacing this ghost with its own).
-export function showHoverGhost(context, step, destinationPoint) {
+// `hoverSession` scopes the hover memo (see hoverMemoized); callers that rebuild `context` on every
+// pointer move should pass a longer-lived object (e.g. the panel's current context) instead.
+export function showHoverGhost(context, step, destinationPoint, { hoverSession = context } = {}) {
   clearHoverGhost();
 
   const PIXI = globalThis.PIXI;
@@ -1509,7 +1570,7 @@ export function showHoverGhost(context, step, destinationPoint) {
   if (!PIXI?.Graphics || !layer?.addChild || !destinationPoint) return null;
 
   const queryStep = { ...(step ?? {}), destination: destinationPoint, hoverOnly: true };
-  const { preview, scale } = computeMovementPreview(context, queryStep);
+  const { preview, scale } = computeMovementPreview(context, queryStep, { hoverSession });
   if (!preview?.enabled || !preview.destinationPlacement) return null;
 
   const liveToken = canvasTokenById(context?.token?.id ?? context?.token?.uuid);

@@ -640,6 +640,18 @@ export function resolveIntelWindowView(view, viewProvider = null) {
 }
 
 const LIVE_REFRESH_HOOKS = ["renderCombatTracker", "updateCombatant", "updateToken", "updateActor", "updateCombat"];
+// One turn change fires several of these hooks (updateCombat, updateCombatant, then the tracker's
+// re-render); collect them into a single re-render.
+const LIVE_REFRESH_DELAY_MS = 150;
+// Moving a token never changes what its creature's intel shows, and updateToken fires for every
+// committed move of every token in the scene. Only refresh for token edits beyond movement.
+const TOKEN_MOVEMENT_KEYS = new Set(["_id", "x", "y", "elevation", "rotation", "sort", "_movementHistory", "_regions"]);
+
+export function intelLiveRefreshRelevant(hook, changes) {
+  if (hook !== "updateToken") return true;
+  if (!changes || typeof changes !== "object") return true;
+  return Object.keys(changes).some((key) => !TOKEN_MOVEMENT_KEYS.has(key));
+}
 
 export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -694,9 +706,13 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _registerLiveRefreshHooks() {
     if (!this._viewProvider || typeof globalThis.Hooks?.on !== "function") return;
-    const refresh = () => this._scheduleLiveRefresh();
-    this._liveRefreshHooks = LIVE_REFRESH_HOOKS.map((hook) => ({ hook, refresh }));
-    for (const { hook } of this._liveRefreshHooks) globalThis.Hooks.on(hook, refresh);
+    this._liveRefreshHooks = LIVE_REFRESH_HOOKS.map((hook) => ({
+      hook,
+      refresh: (_document, changes) => {
+        if (intelLiveRefreshRelevant(hook, changes)) this._scheduleLiveRefresh();
+      },
+    }));
+    for (const { hook, refresh } of this._liveRefreshHooks) globalThis.Hooks.on(hook, refresh);
   }
 
   _unregisterLiveRefreshHooks() {
@@ -719,7 +735,7 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this._liveRefreshTimer = setTimer(() => {
       this._liveRefreshTimer = null;
       this.render({ force: true }).catch((error) => console.warn(`${MODULE_ID} | Intel refresh failed`, error));
-    }, 0);
+    }, LIVE_REFRESH_DELAY_MS);
   }
 
   async close(options) {

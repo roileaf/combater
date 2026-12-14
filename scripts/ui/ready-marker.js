@@ -133,9 +133,21 @@ function changesTurnFlags(changed) {
     || keys.some((key) => key.startsWith(`flags.${scope}`)));
 }
 
+// refreshToken fires on every animation frame of a moving token (refreshPosition only). The markers
+// only need re-checking when the token is redrawn, resized, or its visibility/state changes; the
+// readied/reaction state itself is covered by the combat and item hooks below.
+const MARKER_REFRESH_FLAGS = ["redraw", "refreshSize", "refreshVisibility", "refreshState"];
+
+export function refreshTokenNeedsMarkerSync(flags) {
+  if (!flags || typeof flags !== "object") return true;
+  return MARKER_REFRESH_FLAGS.some((flag) => flags[flag]);
+}
+
 export function registerReadyMarkerHooks() {
   const hooks = globalThis.Hooks;
-  hooks.on("refreshToken", (token) => syncReadyMarker(token));
+  hooks.on("refreshToken", (token, flags) => {
+    if (refreshTokenNeedsMarkerSync(flags)) syncReadyMarker(token);
+  });
   hooks.on("canvasReady", syncAll);
   hooks.on("pf2e-combater.reactionMarkerChanged", syncAll);
   for (const event of ["createCombat", "deleteCombat", "updateCombat", "deleteCombatant"]) hooks.on(event, syncAll);

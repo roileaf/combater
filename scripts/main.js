@@ -31,6 +31,7 @@ import { changeOnlyTouchesForeignFlags, panelRefreshDeferred, queuedRefreshAlrea
 import {
   captureMovementOrigin,
   clearMovementActionSpends,
+  clearTokenRefreshSnapshots,
   consumeTokenRefreshChange,
   markMovementActionSpent,
   MOVEMENT_MAX_WAIT_MS,
@@ -46,7 +47,8 @@ import {
   isSharedDraftPlanEcho,
   writeSharedDraftPlanPayload,
 } from "./state/draft-plans.js";
-import { clearMovementPreview } from "./ui/movement-preview.js";
+import { clearHoverGhost, clearMovementPreview } from "./ui/movement-preview.js";
+import { clearActionPreview } from "./ui/action/preview.js";
 import {
   clearLockedTurnIntentsForCombat,
   HeadlessCombaterPanel,
@@ -721,25 +723,51 @@ function confirmedRemoved(collection, id) {
   return Boolean(collection?.get) && id != null && !collection.get(id);
 }
 
-async function deleteAreaRegions(entries) {
-  for (const entry of entries ?? []) {
-    if (entry?.effectUuid && typeof fromUuid === "function") {
-      try {
-        const effect = await fromUuid(entry.effectUuid);
-        if (typeof effect?.delete === "function" && !confirmedRemoved(effect.parent?.items, effect.id)) {
-          await effect.delete();
-        }
-      } catch (error) {
-        console.warn(`${MODULE_ID} | Area effect removal failed`, error);
-      }
+async function deleteAreaEffect(entry) {
+  if (!entry?.effectUuid || typeof fromUuid !== "function") return;
+  try {
+    const effect = await fromUuid(entry.effectUuid);
+    if (typeof effect?.delete === "function" && !confirmedRemoved(effect.parent?.items, effect.id)) {
+      await effect.delete();
     }
+  } catch (error) {
+    console.warn(`${MODULE_ID} | Area effect removal failed`, error);
+  }
+}
+
+// Linked timer effects go first (in parallel), then each scene's regions in one batched delete,
+// so several templates expiring on the same turn cost one round-trip per scene, not one each.
+async function deleteAreaRegions(entries) {
+  const list = (entries ?? []).filter(Boolean);
+  await Promise.all(list.map((entry) => deleteAreaEffect(entry)));
+
+  const byScene = new Map();
+  for (const entry of list) {
+    const scene = (entry.sceneId && game.scenes?.get?.(entry.sceneId)) ?? canvas?.scene ?? null;
+    if (typeof scene?.deleteEmbeddedDocuments !== "function") continue;
+    if (!byScene.has(scene)) byScene.set(scene, new Set());
+    byScene.get(scene).add(entry.regionId);
+  }
+  for (const [scene, idSet] of byScene) {
+    // Re-check after the effect deletions: their deleteItem hook may already have removed a region.
+    const ids = [...idSet].filter((id) => !confirmedRemoved(scene.regions, id));
+    if (!ids.length) continue;
     try {
-      const scene = (entry?.sceneId && game.scenes?.get?.(entry.sceneId)) ?? canvas?.scene ?? null;
-      if (typeof scene?.deleteEmbeddedDocuments === "function" && !confirmedRemoved(scene.regions, entry?.regionId)) {
-        await scene.deleteEmbeddedDocuments("Region", [entry.regionId]);
-      }
+      await scene.deleteEmbeddedDocuments("Region", ids);
     } catch (error) {
-      console.warn(`${MODULE_ID} | Area region removal failed`, error);
+      if (ids.length === 1) {
+        console.warn(`${MODULE_ID} | Area region removal failed`, error);
+        continue;
+      }
+      // One stale id fails the whole batch; fall back to deleting the rest one at a time.
+      for (const id of ids) {
+        if (confirmedRemoved(scene.regions, id)) continue;
+        try {
+          await scene.deleteEmbeddedDocuments("Region", [id]);
+        } catch (innerError) {
+          console.warn(`${MODULE_ID} | Area region removal failed`, innerError);
+        }
+      }
     }
   }
 }
@@ -772,6 +800,15 @@ function removeRegionForDeletedAreaEffect(item) {
 
 Hooks.on("updateWorldTime", () => {
   sweepExpiredAreaTemplates().catch((error) => console.warn(`${MODULE_ID} | Area sweep failed`, error));
+});
+
+// Leaving a scene: drop the canvas overlays (they live on the persistent stage, so nothing else
+// destroys them) and the per-token refresh snapshots, which are keyed by token UUID and would
+// otherwise accumulate across every scene visited.
+Hooks.on("canvasTearDown", () => {
+  clearHoverGhost();
+  clearActionPreview();
+  clearTokenRefreshSnapshots();
 });
 
 Hooks.on("canvasReady", () => {

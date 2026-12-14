@@ -109,6 +109,18 @@ export class CombaterBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
+  // The panel re-renders this window after every panel render, including background refreshes
+  // that change nothing here. Skip the DOM swap (and the re-binding in _onRender) when the
+  // rendered markup is identical, so scroll, focus and hover state survive untouched.
+  _replaceHTML(result, content, options) {
+    const html = result?.main?.outerHTML ?? null;
+    const shown = Boolean(content?.querySelector?.("[data-application-part='main']"));
+    this._renderUnchanged = shown && html !== null && html === this._lastMainHtml;
+    if (this._renderUnchanged) return;
+    this._lastMainHtml = html;
+    super._replaceHTML(result, content, options);
+  }
+
   _onRender(context, options) {
     super._onRender(context, options);
     this._restorePosition();
@@ -116,6 +128,13 @@ export class CombaterBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
     const element = this.element;
     const panel = this._panel;
     if (!panel) return;
+
+    // The root element persists across renders; bind its own listeners once.
+    if (this._boundRoot !== element) {
+      this._boundRoot = element;
+      element.addEventListener("pointerup", () => this._savePosition(), { passive: true });
+    }
+    if (this._renderUnchanged) return;
 
     // Every mutation (including each search keystroke) re-renders this window, which rebuilds the
     // DOM and resets the action list to the top. Restore the last scroll offset and keep tracking
@@ -245,8 +264,6 @@ export class CombaterBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const button of element.querySelectorAll("[data-open-action]")) {
       button.addEventListener("click", () => panel._openBuilderAction(button.dataset.openAction));
     }
-
-    element.addEventListener("pointerup", () => this._savePosition(), { passive: true });
   }
 
   async close(options) {

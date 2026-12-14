@@ -46,8 +46,6 @@ export function activatePanelRenderBindings(panel, element) {
       panel._cycleResourceHorizon(-1);
     });
   }
-  activateMinionPlanStepBindings(panel, element);
-
   // Cost tabs, search, and the action add/favorite/open controls live in the detached
   // browser window now (see CombaterBrowser); the panel only wires plan-side controls.
   for (const button of element.querySelectorAll("[data-add-held-reaction]")) {
@@ -324,9 +322,20 @@ export function activatePanelRenderBindings(panel, element) {
     previewElement.addEventListener("pointercancel", (event) => panel._clearActionPreviewUnlessPicking(event));
   }
 
-  if (settingOrDefault(SETTINGS.rememberPanelPosition, true)) {
-    element.addEventListener("pointerup", () => panel._savePosition(), { passive: true });
-  }
+  activateRootBindings(panel, element);
+}
+
+// The panel's root element survives re-renders (only its parts are replaced), so listeners on
+// the root itself must be attached once per element or they pile up with every render.
+const boundRoots = new WeakSet();
+
+function activateRootBindings(panel, element) {
+  if (boundRoots.has(element)) return;
+  boundRoots.add(element);
+  element.addEventListener("pointerup", () => {
+    if (settingOrDefault(SETTINGS.rememberPanelPosition, true)) panel._savePosition();
+  }, { passive: true });
+  activateMinionPlanStepBindings(panel, element);
 }
 
 function activateMinionPlanStepBindings(panel, element) {
