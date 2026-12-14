@@ -4,7 +4,7 @@ For macros and other modules. It lets a script ask Combater for plans, put one i
 
 ```js
 const api = game.modules.get("pf2e-combater").api;
-api.apiVersion; // "1.5.0"
+api.apiVersion; // "1.6.0"
 ```
 
 **Experimental.** This is the first version. Check `apiVersion` before relying on it: a breaking change raises the first number and is noted in the changelog.
@@ -255,6 +255,7 @@ A context snapshot, a player-safe view, writing hand-built steps, and hooks for 
 
 ## Versions
 
+- **1.6.0** — `api.turn.untracked`: run your own use of an action without Combater counting its chat cards.
 - **1.5.0** — Plan setup: `tacticOptions`, `getTactic`, `setTactic`, `resetTactic`, `getResourceHorizon`, `setResourceHorizon`, `getTurnIntent`, `setTurnIntent`; the `tacticChanged` hook.
 - **1.1.0** — `endTurn`; `rolls` on `runNextStep` results and the `stepExecuted` hook; `rollDamage` option.
 - **1.0.0** — `suggestPlans`, `setDraft`, `getDraft`, `runNextStep`, `undoLastStep`, `stepExecuted`.
@@ -276,6 +277,12 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
   }
   ```
 - `spend(combatantId, amount)`: spends actions on the running turn; a negative amount gives them back. Use it for actions that post nothing in chat; Combater counts chat cards and movement itself.
+- `untracked(combatantId, use)` (1.6.0): runs `use`, your module's own use of an action (an async function), without Combater counting it: the chat cards the creature posts while it runs spend no action and no reaction, and stay uncounted afterwards. Returns what `use` returns. Charge the action yourself with `spend` if it should cost one. For a creature this user doesn't own, `use` still runs and its cards count as usual.
+  ```js
+  // Battle Medicine through PF2e Workbench's macro, charged once by your HUD.
+  await api.turn.untracked(combatant.id, () => game.macros.getName("Treat Wounds and Battle Medicine").execute());
+  await api.turn.spend(combatant.id, 1);
+  ```
 - `setReaction(combatantId, used)`: spends or gives back the reaction. Needs a GM connected. A guardian tracked by PF2e Guarder has several: each call spends or gives back one.
 - `shown(combatantId)`: `{ actions, reaction, endTurn, plan, turnMenu, autoFill }`, what Combater's open window shows for that creature.
 - `verdicts(combatantId)` (1.3.0): on its own turn, whether each action works from where the creature stands, or `null`. One entry per button (an item with several activations gets its best one):

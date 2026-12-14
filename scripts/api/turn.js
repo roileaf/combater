@@ -10,6 +10,7 @@ import { canUndoPanelDraftClear } from "../ui/panel/draft-workflow.js";
 import { clearActionPreview } from "../ui/action/preview.js";
 import { combatantNameIsHidden, tokenIntelView } from "../ui/combat-tracker-intel.js";
 import { awaitRecallKnowledgeRuling, recallKnowledgeBlockedText, startRecallKnowledge } from "../ui/recall-knowledge-flow.js";
+import { beginUntracked } from "../state/untracked-uses.js";
 import { adjustGuarderReaction, guarderReactionPool } from "../integrations/guarder.js";
 import { isNpcIntelTarget } from "../rules/intel-ledger.js";
 import { recallKnowledgeAttemptState } from "../rules/recall-knowledge.js";
@@ -453,5 +454,18 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
+  // Runs `use` (another module's own use of an action) without Combater counting it: the chat cards the
+  // creature posts meanwhile spend no action and no reaction. Returns what `use` returns.
+  async function untracked(combatantId, use) {
+    const combatant = ownedCombatant(combatantId);
+    const end = combatant ? beginUntracked({ actorId: combatant.actor?.id ?? combatant.actorId, tokenId: combatant.tokenId ?? combatant.token?.id ?? null }) : () => {};
+    try {
+      return await use();
+    } finally {
+      end();
+      changed();
+    }
+  }
+
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
 }

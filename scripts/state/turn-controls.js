@@ -1,4 +1,5 @@
 import { isDnd5e } from "../system.js";
+import { isUntrackedMessage } from "./untracked-uses.js";
 import { systemId } from "../system.js";
 import { MODULE_ID } from "../constants.js";
 import { combatantChangeIsTurnBookkeeping } from "./panel-refresh-gate.js";
@@ -103,7 +104,7 @@ function externalReactionTracking() {
 // creature's reaction, on or off its turn. Item cards are left to Reaction Checker or Sundry when
 // either tracks reactions; Combater's own reaction notes are invisible to them, so always count.
 export function reactionCardSpend(message, combat = globalThis.game?.combat) {
-  if (!combat?.started || !message) return null;
+  if (!combat?.started || !message || isUntrackedMessage(message)) return null;
   const ownNote = message.flags?.[MODULE_ID]?.reactionUse === true;
   if (!ownNote && isDnd5e()) {
     if (!dnd5eReactionCard(message, combat)) return null;

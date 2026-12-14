@@ -3,6 +3,7 @@ import { actorConditions, collectionValues } from "../foundry-data.js";
 import { actionBudget, quickenedEligible, turnActionPool } from "../engine/action/budget.js";
 import { slugify } from "../engine/action/text.js";
 import { readChatAction, readFreeStand } from "./chat-action-cost.js";
+import { isUntrackedMessage } from "./untracked-uses.js";
 import { t } from "../i18n.js";
 import { movementActionsSpent } from "./token-refresh.js";
 import { canvasMovementEntries, recordedMovementIds } from "./canvas-movement.js";
@@ -86,7 +87,7 @@ function speakerMatches(message, snapshot) {
 
 export function chatActionEntry(message, combat = globalThis.game?.combat) {
   const snapshot = currentActionTurn(combat);
-  if (!snapshot || !speakerMatches(message, snapshot)) return null;
+  if (!snapshot || !speakerMatches(message, snapshot) || isUntrackedMessage(message)) return null;
   const entry = readChatAction(message) ?? readFreeStand(message);
   if (!entry) return null;
   const scope = executionScopes.get(snapshot.actorId);
@@ -275,7 +276,8 @@ async function persistTrackedExecution(context, step, result) {
   const rawCost = step.actionCost ?? step.cost ?? action.actionCost ?? action.cost;
   const dnd5eCost = isDnd5e() && ["bonus", "reaction"].includes(rawCost);
   const cost = dnd5eCost ? rawCost : Number(rawCost);
-  if (!dnd5eCost && !(cost > 0 && cost <= 3)) return;
+  // A free action (0) still gets a receipt: its move and chat card are this step, not a Stride or another action.
+  if (!dnd5eCost && !(cost >= 0 && cost <= 3)) return;
   const revertMovementIds = (result.patch?.execution?.revert?.ops ?? []).filter((op) => op.kind === "movement" && op.movementId).map((op) => op.movementId);
   const scope = executionScopes.get(snapshot.actorId);
   const movedDuringStep = scope?.id === step.instanceId && scope.movementBefore
@@ -362,6 +364,8 @@ export function registerActionTrackerHooks(refresh) {
     changed[`flags.${MODULE_ID}.actionTurn`] = snapshot;
   });
   hooks.on("preCreateChatMessage", (message) => {
+    // Marked, so the card stays uncounted once the use that posted it is over.
+    if (isUntrackedMessage(message) && message.flags?.[MODULE_ID]?.untracked !== true) message.updateSource({ [`flags.${MODULE_ID}.untracked`]: true });
     const entry = chatActionEntry(message);
     if (entry) message.updateSource({ [`flags.${MODULE_ID}.actionSpend`]: entry });
     else if (message.flags?.[MODULE_ID]?.actionSpend) message.updateSource({ [`flags.${MODULE_ID}.actionSpend`]: null });
