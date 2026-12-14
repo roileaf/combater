@@ -4,6 +4,7 @@ import { readWeaponActions } from "../../readers/weapon-action-reader.js";
 import { exploitVulnerabilityRaisesShield } from "../../rules/exploit-vulnerability.js";
 import { isPlayerControlledActor } from "../../rules/player-controlled.js";
 import { raisesShield } from "../action/raises-shield.js";
+import { raiseShieldAfterExploit } from "../execution/exploit-shield.js";
 
 // A thaumaturge with a shield implement (Celdar): a held shield with a +1 striking boss attached,
 // a rune-less longsword worn at the hip.
@@ -73,6 +74,46 @@ const context = { isGM: false, targets: [enemy], battlefield: { targets: [enemy]
   assert.equal(exploitVulnerabilityRaisesShield({ system: { details: { level: { value: 7 } } }, items: [] }), false);
   assert.equal(raisesShield({ slug: "exploit-vulnerability", activityProfile: { raisesShield: true } }), true,
     "the planner treats it as Raising the Shield, so a plain Raise a Shield after it is wasted");
+}
+
+// 5. Running Exploit Vulnerability with the benefit Raises the Shield for free, and Undo lowers it.
+{
+  const benefit = { name: "Initiate Benefit (Shield)", system: { slug: "initiate-benefit-shield" } };
+  const done = () => ({ status: "done", patch: { execution: { status: "done" } } });
+  const thaumaturge = ({ level = 5, raised = false, heldShield = { isBroken: false } } = {}) => {
+    const effects = [];
+    return {
+      calls: 0, effects, level, heldShield, items: [benefit],
+      system: { attributes: { shield: { raised } } },
+      itemTypes: { effect: effects },
+    };
+  };
+  const exploit = { slug: "exploit-vulnerability" };
+  const previousGame = globalThis.game;
+  globalThis.game = { pf2e: { actions: { raiseAShield: async ({ actors: [actor] }) => {
+    actor.calls += 1;
+    actor.effects.push({ id: `e${actor.calls}`, slug: "raise-a-shield", uuid: `Actor.a.Item.e${actor.calls}` });
+  } } } };
+  try {
+    const actor = thaumaturge();
+    const out = await raiseShieldAfterExploit({ actor, action: exploit, result: done() });
+    assert.equal(actor.calls, 1, "the shield goes up through PF2e's Raise a Shield");
+    assert.deepEqual(out.patch.execution.revert.ops[0], { kind: "effect", effectUuid: "Actor.a.Item.e1" }, "Undo lowers it");
+
+    for (const [label, who, action, result] of [
+      ["before 5th level", thaumaturge({ level: 4 }), exploit, done()],
+      ["already raised", thaumaturge({ raised: true }), exploit, done()],
+      ["no shield in hand", thaumaturge({ heldShield: null }), exploit, done()],
+      ["a broken shield", thaumaturge({ heldShield: { isBroken: true } }), exploit, done()],
+      ["another action", thaumaturge(), { slug: "intensify-vulnerability" }, done()],
+      ["a failed step", thaumaturge(), exploit, { status: "failed" }],
+    ]) {
+      await raiseShieldAfterExploit({ actor: who, action, result });
+      assert.equal(who.calls, 0, `no free Raise a Shield: ${label}`);
+    }
+  } finally {
+    globalThis.game = previousGame;
+  }
 }
 
 console.log("Thaumaturge shield plan tests passed.");

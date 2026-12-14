@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.8.4]
+
+### Fixed
+
+- **Exploit Vulnerability raises the shield.** A thaumaturge with the shield implement's initiate benefit (5th level and up) now Raises a Shield as a free action when the planned Exploit Vulnerability runs, if a shield is in hand and not raised already. Undo lowers it again. Before, the plan only skipped the separate Raise a Shield and left the shield down.
+
 ## [3.8.3]
 
 ### Performance

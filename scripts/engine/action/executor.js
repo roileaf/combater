@@ -23,6 +23,7 @@ import { executeSystemAction } from "../execution/system-action.js";
 import { executeStrike, strikeVariantIndex } from "../execution/strike.js";
 import { executeAreaFire } from "../execution/area-fire.js";
 import { applyTargetMarkSelfEffect } from "../execution/mark-effect.js";
+import { raiseShieldAfterExploit } from "../execution/exploit-shield.js";
 import { executeGetEm } from "../execution/get-em.js";
 import { toggleEnvironmentalProtection } from "../../systems/sf2e/automation/environmental-protection.js";
 import { iomedaesShield } from "../../systems/sf2e/automation/iomedaes-shield.js";
@@ -302,6 +303,7 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
       result = await applyTargetMarkSelfEffect({ actor, action: resolvedAction, target, result });
     }
   }
+  result = await raiseShieldAfterExploit({ actor, action: resolvedAction, result });
 
   if (step.summonPlan && result?.status === "done") {
     // Casting already spent its resource. A cancelled/failed summon must never
