@@ -657,7 +657,7 @@ assert.ok(
 assert.ok(
   panelContextWorkflowSource.includes("export function preparePanelContext")
     && panelContextWorkflowSource.includes("export function viewPanelContext")
-    && panelContextWorkflowSource.includes("function isPlayerControlledActor")
+    && panelContextWorkflowSource.includes("isPlayerControlledActor(")
     && panelContextWorkflowSource.includes("readSharedDraftPlan(context)")
     && panelContextWorkflowSource.includes("decorateBuilder"),
   "panel context workflow should own combat context read, shared-player draft mode, builder model prep, and render context shaping",

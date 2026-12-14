@@ -48,26 +48,7 @@ import { trackedActionContext } from "../../state/action-tracker.js";
 import { actionTrackerView } from "./action-tracker.js";
 import { turnControlsView } from "./turn-controls.js";
 import { upcomingTurnLimit, upcomingTurnsView } from "./upcoming-turns.js";
-
-function ownershipLevelValue(level) {
-  if (Number.isFinite(Number(level))) return Number(level);
-  const levels = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS ?? {};
-  return Number(levels[String(level ?? "").toUpperCase()] ?? 0) || 0;
-}
-
-function nonGmActorOwners(actor) {
-  const document = actor?.document ?? actor;
-  if (!document) return [];
-  const ownerLevel = ownershipLevelValue(globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3);
-  const users = collectionValues(globalThis.game?.users).filter((user) => user && user.isGM !== true);
-
-  if (typeof document.testUserPermission === "function") {
-    return users.filter((user) => document.testUserPermission(user, ownerLevel));
-  }
-
-  const ownership = document.ownership ?? {};
-  return users.filter((user) => ownershipLevelValue(ownership[user.id]) >= ownerLevel);
-}
+import { isPlayerControlledActor, nonGmActorOwners } from "../../rules/player-controlled.js";
 
 export function gmPlayerPlanAccess(actor) {
   const document = actor?.document ?? actor;
@@ -89,13 +70,6 @@ export function gmPlayerPlanAccess(actor) {
     ownerId: planOwner?.id ?? "",
     ownerName: planOwner?.name ?? "",
   };
-}
-
-function isPlayerControlledActor(actor) {
-  const document = actor?.document ?? actor;
-  if (!document) return false;
-  if (String(document.type ?? "").toLowerCase() === "character") return true;
-  return nonGmActorOwners(document).length > 0;
 }
 
 function activeNpcIntelTarget(context) {

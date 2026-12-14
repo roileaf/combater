@@ -96,6 +96,7 @@ await import("./self-test/character-intel.test.js");
 await import("./self-test/auto-fill-access.test.js");
 await import("./self-test/reaction-engine.test.js");
 await import("./self-test/aura-prompts.test.js");
+await import("./self-test/thaumaturge-shield-plans.test.js");
 await import("./self-test/psi-cantrips.test.js");
 await import("./self-test/false-intel-planning.test.js");
 await import("./self-test/components.test.js");

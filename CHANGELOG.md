@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.8.2]
+
+### Fixed
+
+- A shield with a boss or spikes attached no longer offers its plain 1d4 bash as a second, weaker Strike. With one attached, the boss or spikes Strike is the shield's attack.
+- Plans no longer draw a stowed weapon that a ready one beats: one that hits less often and no harder, like a rune-less longsword beside a +1 striking shield boss. Drawing it is still in Browse. When the enemy is known to resist, be weak to or be immune to either weapon's damage, the planner still weighs both.
+- The GM planning a player's character plans with what that character knows about its enemies, the same plan the player sees. Before, the GM's full view leaked in: a plan could throw Holy Water at a weakness nobody had found yet.
+- A thaumaturge with the shield implement no longer plans a Raise a Shield after Exploit Vulnerability from 5th level, since the initiate benefit already Raises the Shield as a free action then.
+
 ## [3.8.1]
 
 ### Fixed

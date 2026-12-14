@@ -61,6 +61,7 @@ import {
 import { eventKeysForText, triggerMatchesContext } from "../../rules/event-context.js";
 import { rechargeAvailability } from "../../engine/npc-recharge-state.js";
 import { pf2eActionName, t } from "../../i18n.js";
+import { exploitVulnerabilityRaisesShield, isExploitVulnerabilityAction } from "../../rules/exploit-vulnerability.js";
 
 export { readActionCost } from "../item-action-reader.js";
 export { hasEnemyWithinRange } from "../../engine/target-pool.js";
@@ -134,6 +135,9 @@ export function readActionSources(context, spells = []) {
   const directiveAllies = contextAllies(context).filter((ally) => ally?.id !== context?.token?.id).length;
   const withDirectiveAllies = (action) => (action?.activityProfile?.getEm === true || action?.tacticSlug === "get-em" || action?.slug === "get-em"
     ? { ...action, directiveAllies } : action);
+  const exploitRaises = contextProfile(context)?.hasShield === true && exploitVulnerabilityRaisesShield(actor);
+  const withExploitRaise = (action) => (exploitRaises && isExploitVulnerabilityAction(action)
+    ? { ...action, activityProfile: { ...action.activityProfile, raisesShield: true } } : action);
   return [
     ...genericActions,
     ...readStandStrideActivities(context),
@@ -152,7 +156,7 @@ export function readActionSources(context, spells = []) {
     ...readLeadByExampleActions(actor, generatedStrikes),
     ...readSolarianActions(actor, generatedStrikes),
     ...readSf2eAutomationActions(actor),
-  ].map(withDirectiveAllies);
+  ].map(withDirectiveAllies).map(withExploitRaise);
 }
 
 function readStandStrideActivities(context) {
@@ -288,8 +292,20 @@ function withAltUsages(strikes) {
   ]);
 }
 
+function itemKey(item) {
+  return item?.id ?? item?._id ?? null;
+}
+
+// PF2e lists a held shield's plain bash (1d4) next to the Strike of a boss or spikes attached to it.
+// With one attached, that Strike is the shield's attack: the bare bash is never the better choice.
+function withoutBashBehindAttachment(strikes) {
+  const armedShields = new Set(strikes.map((strike) => itemKey(strike?.item?.parentItem)).filter(Boolean));
+  if (!armedShields.size) return strikes;
+  return strikes.filter((strike) => !armedShields.has(itemKey(strike?.item?.shield)));
+}
+
 export function actorStrikeOptions(actor, context = null, { includeUnready = false } = {}) {
-  const strikes = withAltUsages(pf2eRuntime.readActor(actor).actions);
+  const strikes = withoutBashBehindAttachment(withAltUsages(pf2eRuntime.readActor(actor).actions));
   return strikes
     .filter((strike, index) => {
       const slug = slugify(strike?.slug ?? strike?.item?.slug ?? strike?.label ?? strike?.name ?? `strike-${index}`);

@@ -20034,6 +20034,11 @@ try {
   const setCombatants = (tokens) => {
     globalThis.game.combat.combatants = combatantsFor(tokens);
   };
+  // The GM planning a player's character plans with that character's knowledge; the GM's own
+  // view of an enemy is for the creatures the GM runs.
+  assert.equal(readCombatContext("gm-plans-pc").battlefield.targets[0].ac, null, "GM planning a PC: enemy AC unknown");
+  const valerosType = valerosActor.type;
+  valerosActor.type = "npc";
   const contextWithFriendlyTarget = readCombatContext("test");
   assert.equal(contextWithFriendlyTarget.battlefield.targets.length, 1);
   assert.equal(contextWithFriendlyTarget.battlefield.targets[0].name, "Giant Centipede");
@@ -20071,6 +20076,7 @@ try {
   assert.equal(undetectedTargetContext.battlefield.targets[0].attackTargetable, false);
   assert.equal(undetectedTargetContext.battlefield.targets[0].conditions.slugs.includes("undetected"), true);
   centipedeActor.itemTypes.condition = [];
+  valerosActor.type = valerosType;
 
   globalThis.game.user.isGM = false;
   centipedeActor.itemTypes.effect = [{

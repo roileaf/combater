@@ -200,7 +200,11 @@ try {
   globalThis.game.modules.clear();
   assert.equal(readBestiaryKnowledge(npcToken), null);
   globalThis.game.user.isGM = true;
+  // The GM planning a player's character plans with what that character knows.
+  assert.equal(readTarget().ac, null, "GM planning a PC doesn't use the GM's view of the enemy");
+  pc.type = 'npc';
   const gmTarget = readTarget();
+  pc.type = 'character';
   assert.equal(gmTarget.ac, 41);
   assert.equal(gmTarget.saves.fortitude, 39);
   assert.ok(gmTarget.actor.document);

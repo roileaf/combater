@@ -5,6 +5,7 @@ import { collectionValues } from "../foundry-data.js";
 import { movementActionsSpent } from "./token-refresh.js";
 import { movementFootprintCentersForToken } from "../rules/token-geometry.js";
 import { isPlannableActor } from "../rules/actor-eligibility.js";
+import { isPlayerControlledActor } from "../rules/player-controlled.js";
 import { summonIdentity } from "../rules/summoned-creatures.js";
 import { awaitingFirstTurn, reactionBlock } from "../rules/reaction-block.js";
 import { componentEnabled, falseIntelSteersPlans, reactionsBeforeFirstTurn } from "../settings.js";
@@ -806,7 +807,8 @@ export function readCombatContext(refreshSource = "manual", options = {}) {
   const activeToken = tokenForCombatant(combatant, actor);
   const activeDisposition = numericDisposition(activeToken);
   const activeTokenName = tokenDisplayName(activeToken, actor, combatant);
-  const canSeeDefenses = game?.user?.isGM === true;
+  // A GM planning a player's character plans with what that character knows about its enemies.
+  const canSeeDefenses = game?.user?.isGM === true && !isPlayerControlledActor(actor);
   const placeables = canvas?.tokens?.placeables ?? [];
   // The encounter's roster only applies to a creature on it. One outside it (still exploring, or on
   // another scene while an encounter runs elsewhere) plans out of combat against everyone on its scene.

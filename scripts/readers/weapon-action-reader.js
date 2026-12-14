@@ -6,6 +6,7 @@ import { readyStrikeCanReach } from "./action/reach.js";
 import { isRangedStrike } from "./positional/tactic-helpers.js";
 import { t } from "../i18n.js";
 import { npcWeaponNeedsReload } from "../engine/npc-reload-state.js";
+import { targetHasMatchingDefense } from "../engine/scoring/facts.js";
 
 const WORD_NUMBERS = {
   one: 1,
@@ -101,6 +102,36 @@ function drawStrikeTarget(context, weapon, range, readyStrikes) {
     : open.toSorted((left, right) => (left?.distance ?? Infinity) - (right?.distance ?? Infinity))[0] ?? null;
 }
 
+function strikeModifier(option) {
+  const strike = option?.strike ?? option;
+  const value = Number(strike?.totalModifier ?? strike?.variants?.[0]?.modifier);
+  return Number.isFinite(value) ? value : null;
+}
+
+function strikeDamageTypes(option) {
+  const profile = option?.damageProfile;
+  return [...new Set([profile?.type, ...(profile?.types ?? [])].filter(Boolean))];
+}
+
+// A stowed weapon not worth drawing: a ready Strike of the same kind hits at least as often and as
+// hard. A known resistance, weakness or immunity to either one's damage leaves it to the scoring.
+function drawnStrikeOutclassed(context, drawn, readyStrikes) {
+  const drawnModifier = strikeModifier(drawn);
+  const drawnDamage = Number(drawn?.averageDamage);
+  if (drawnModifier === null || !Number.isFinite(drawnDamage)) return false;
+  const drawnRanged = isRangedStrike(drawn);
+  const enemies = [...contextTargets(context), ...contextEnemies(context)];
+  return (readyStrikes ?? [])
+    .filter((ready) => ready?.item?.slug !== "basic-unarmed" && isRangedStrike(ready) === drawnRanged)
+    .some((ready) => {
+      const modifier = strikeModifier(ready);
+      const damage = Number(ready?.averageDamage);
+      if (modifier === null || !Number.isFinite(damage) || modifier < drawnModifier || damage < drawnDamage) return false;
+      const types = [...strikeDamageTypes(drawn), ...strikeDamageTypes(ready)];
+      return !enemies.some((enemy) => targetHasMatchingDefense(context, enemy, types));
+    });
+}
+
 // The weapon's own Strike (its melee usage, not a thrown alternate), ready or not.
 function weaponStrike(weapon, allStrikes) {
   const id = weapon?.id ?? weapon?._id;
@@ -168,11 +199,14 @@ function isHeldWeapon(weapon) {
   return weapon.isHeld === true || weaponCarryType(weapon) === "held" || weaponHandsHeld(weapon) > 0;
 }
 
-function readDrawWeaponActions(actor, allStrikes = []) {
+function readDrawWeaponActions(actor, context, readyStrikes, allStrikes = []) {
   const freeHands = actorFreeHands(actor);
   return readWeaponItems(actor).filter((weapon) => isDrawableWeapon(weapon, freeHands)).map((weapon) => {
     const slug = slugify(weapon.slug ?? weapon.system?.slug ?? weapon.name);
+    const drawn = weaponStrike(weapon, allStrikes);
     return {
+      // Still offered in Browse; the planner leaves a weapon no better than a ready one sheathed.
+      ...(drawn && drawnStrikeOutclassed(context, drawn, readyStrikes) ? { combatUse: "browse-only" } : {}),
       id: `draw-weapon-${weapon.id ?? slug}`,
       name: t("Action.Draw", "Draw {weapon}", { weapon: weapon.name }),
       slug: `draw-${slug}`,
@@ -321,13 +355,14 @@ function readReloadWeaponActions(actor) {
 // The stowed weapon's own Strike, for the attacks after "Draw X -> Strike" in the same turn. Only
 // valid once the plan has drawn that weapon (the planner checks requiresDrawnWeaponId). Reload
 // weapons are left out: their second shot needs a Reload the composite already accounts for.
-function readAfterDrawStrikes(actor, readyStrikes, allStrikes) {
+function readAfterDrawStrikes(actor, context, readyStrikes, allStrikes) {
   const freeHands = actorFreeHands(actor);
   const drawable = new Set(readWeaponItems(actor).filter((weapon) => isDrawableWeapon(weapon, freeHands)).map((weapon) => weapon.id));
   const readyIds = new Set((readyStrikes ?? []).map((strike) => strike?.item?.id).filter(Boolean));
   return (allStrikes ?? [])
     .filter((strike) => !readyIds.has(strike?.item?.id) && strike?.altUsage !== "thrown" && drawable.has(strike?.item?.id)
-      && !(Number(strike?.reload ?? strike?.item?.system?.reload?.value) > 0))
+      && !(Number(strike?.reload ?? strike?.item?.system?.reload?.value) > 0)
+      && !drawnStrikeOutclassed(context, strike, readyStrikes))
     .map((strike) => ({
       ...strike,
       id: `${strike.id ?? strike.slug}-after-draw`,
@@ -344,8 +379,8 @@ export function readWeaponActions(actor, context, readyStrikes, allStrikes = [])
   if (actor?.type === "npc" || actor?.isOfType?.("npc") === true) return readReloadWeaponActions(actor);
   return [
     ...readDrawStrikeActivities(actor, context, readyStrikes, allStrikes),
-    ...readDrawWeaponActions(actor, allStrikes),
-    ...readAfterDrawStrikes(actor, readyStrikes, allStrikes),
+    ...readDrawWeaponActions(actor, context, readyStrikes, allStrikes),
+    ...readAfterDrawStrikes(actor, context, readyStrikes, allStrikes),
     ...readSheatheWeaponActions(actor),
     ...readReleaseWeaponActions(actor),
     ...readReloadWeaponActions(actor),
