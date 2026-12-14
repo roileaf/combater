@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.8.3]
+
+### Performance
+
+- **Long sessions stay quick.** The combat panel and the Combater browser no longer add a new set of click and drag listeners every time they redraw. After a few hundred redraws, letting go of the mouse used to save the panel's position hundreds of times.
+- **The browser skips redraws that change nothing.** The Intel window ignores token moves and gathers the updates of a turn change into one redraw.
+- **Picking where to move is lighter.** The squares a creature can reach are worked out once per starting point and movement left, not again for every square the pointer crosses.
+- **Ready markers** are no longer re-checked on every frame of a moving token, only when it is redrawn, resized or its visibility changes.
+- **Cleaner scene changes.** Leaving a scene drops Combater's hover and action previews and its per-token notes, so they don't pile up across scenes. Area effects expiring on the same turn are removed in one batch per scene.
+
 ## [3.8.2]
 
 ### Fixed
