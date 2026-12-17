@@ -344,6 +344,14 @@
         "LastTwo": "Last two actions only",
         "Last": "Last action only"
       },
+      "PlanningEngine": {
+        "Name": "Planning engine",
+        "Hint": "How Auto-fill values a whole turn. Outcome: by what the turn does to the board (expected damage, foes dropped, damage you take, healing, resources), and it also tries more targets, area placements and end squares. Legacy: the previous engine, which adds up a score per action.",
+        "Choices": {
+          "Outcome": "Outcome (new)",
+          "Legacy": "Legacy"
+        }
+      },
       "FalseIntelSteersPlans": {
         "Name": "False information steers player Auto-fill",
         "Hint": "On: a false fact a character believes (a critical Recall Knowledge failure, or one you revealed) is treated as true by that player's Auto-fill, best target and scoring, so a false fire weakness makes fire attractive. Off: players still see the false fact, but their plans only use real facts."

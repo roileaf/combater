@@ -32,6 +32,7 @@ const SETTINGS = {
   recallKnowledgeForgetHours: "recallKnowledgeForgetHours",
   recallKnowledgeQuestions: "recallKnowledgeQuestions",
   falseIntelSteersPlans: "falseIntelSteersPlans",
+  planningEngine: "planningEngine",
   defaultIntelRevealMode: "defaultIntelRevealMode",
   componentTracker: "componentTracker",
   componentPlanner: "componentPlanner",
@@ -115,6 +116,12 @@ export function defaultIntelRevealMode() {
 // is only shown to them, and plans use real facts alone.
 export function falseIntelSteersPlans() {
   return settingOrDefault(SETTINGS.falseIntelSteersPlans, true) !== false;
+}
+
+// How whole turns are scored (PF2e): "outcome" values a turn by what it does to the board, "legacy"
+// sums per-action scores. Registered default "outcome"; outside Foundry (no settings) "legacy".
+export function planningEngine() {
+  return settingOrDefault(SETTINGS.planningEngine, "legacy") === "outcome" ? "outcome" : "legacy";
 }
 
 // Parts of the minimal bar a user can switch off (Customize minimal bar).
@@ -461,6 +468,21 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     type: Boolean,
     default: true,
   });
+
+  if (!isDnd5e()) {
+    registerSetting(SETTINGS.planningEngine, {
+      name: "PF2E_COMBATER.Settings.PlanningEngine.Name",
+      hint: "PF2E_COMBATER.Settings.PlanningEngine.Hint",
+      scope: "world",
+      config: true,
+      type: String,
+      choices: {
+        outcome: "PF2E_COMBATER.Settings.PlanningEngine.Choices.Outcome",
+        legacy: "PF2E_COMBATER.Settings.PlanningEngine.Choices.Legacy",
+      },
+      default: "outcome",
+    });
+  }
 
   registerSetting(SETTINGS.learnObservedIntel, {
     name: "PF2E_COMBATER.Settings.LearnObservedIntel.Name",

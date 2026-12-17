@@ -3,6 +3,7 @@
 // Behind a dev flag until it proves out on the replayed pilot fixtures: "legacy" | "outcome".
 import { t } from "../../i18n.js";
 import { systemId } from "../../system.js";
+import { planningEngine } from "../../settings.js";
 import { normalizedActionFacts } from "../action/facts.js";
 import { projectContextFromPlanState } from "../plan-state.js";
 import { planEndState, provokingEnemies, threatsWithShare } from "./danger.js";
@@ -12,7 +13,7 @@ import { damageAdjustment, damageAverage, degreeDistribution, hasSpellcastingCap
 export const SCORE_POINTS_PER_HP = 2;
 
 export function planScoringMode(context) {
-  const mode = context?.planScoring ?? globalThis.__combaterPlanScoring ?? "legacy";
+  const mode = context?.planScoring ?? globalThis.__combaterPlanScoring ?? planningEngine();
   const system = context?.system ?? systemId();
   return mode === "outcome" && system === "pf2e" ? "outcome" : "legacy";
 }

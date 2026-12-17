@@ -1,3 +1,4 @@
+import "./self-test/pin-legacy-scoring.js";
 import "./self-test/source-architecture.test.js";
 import "./self-test/combat-automation.test.js";
 import "./self-test/browser-view.test.js";
@@ -35,6 +36,7 @@ await import("./self-test/area-planner-hit.test.js");
 await import("./self-test/area-npc-commit.test.js");
 await import("./self-test/area-ally-cost.test.js");
 await import("./self-test/foe-hp-hidden.test.js");
+await import("./self-test/planning-engine-setting.test.js");
 await import("./self-test/grip-release.test.js");
 await import("./self-test/heal-value.test.js");
 await import("./self-test/replay-parking.test.js");
