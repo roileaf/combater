@@ -1,0 +1,252 @@
+{
+ "class": "champion",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/champion/ (legacy: Paladin=Justice, Redeemer=Redemption, Liberator=Liberation, Desecrator=Desecration, Tyrant=Obedience, Antipaladin=Iniquity)",
+  "https://theroleplayersguild.com/articles/pf2e/feat-guides/champion"
+ ],
+ "default": {
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Clever Improviser",
+   "Adaptive Adept",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Multitalented"
+  ],
+  "weapons": [
+   [
+    "Longsword",
+    1
+   ],
+   [
+    "Steel Shield",
+    1
+   ]
+  ],
+  "armor": "Full Plate",
+  "keyAttribute": "str",
+  "classFeats": {
+   "1": [
+    "Deity's Domain",
+    "Desperate Prayer"
+   ],
+   "2": [
+    "Divine Grace",
+    "Oath of the Defender",
+    "Vengeful Oath"
+   ],
+   "4": [
+    "Aura of Courage",
+    "Mercy",
+    "Cruelty"
+   ],
+   "6": [
+    "Shield Warden",
+    "Smite",
+    "Expand Aura"
+   ],
+   "8": [
+    "Quick Shield Block",
+    "Advanced Deity's Domain",
+    "Greater Mercy",
+    "Greater Cruelty"
+   ],
+   "10": [
+    "Shield of Reckoning",
+    "Devoted Focus",
+    "Radiant Armament",
+    "Resilient Touch"
+   ],
+   "12": [
+    "Champion's Sacrifice",
+    "Lasting Doubt",
+    "Divine Wall",
+    "Enforce Oath"
+   ],
+   "14": [
+    "Divine Reflexes",
+    "Aura of Vengeance",
+    "Aura of Determination"
+   ],
+   "16": [
+    "Instrument of Zeal",
+    "Shield of Grace",
+    "Auspicious Mount"
+   ],
+   "18": [
+    "Rejuvenating Touch",
+    "Celestial Form",
+    "Ultimate Mercy"
+   ],
+   "20": [
+    "Sacred Defender",
+    "Shield Paragon",
+    "Armament Paragon"
+   ]
+  },
+  "skillFeats": [
+   "Intimidating Glare",
+   "Battle Cry",
+   "Quick Repair",
+   "Lie to Me",
+   "Assurance",
+   "Battle Medicine",
+   "Terrified Retreat",
+   "Quick Jump"
+  ],
+  "generalFeats": [
+   "Incredible Initiative",
+   "Canny Acumen",
+   "Toughness",
+   "Shield Block",
+   "Diehard",
+   "Fleet",
+   "Ride"
+  ],
+  "notes": "Sword and board; RPGBOT: Quick Shield Block essential with a shield, Shield Warden, Shield of Reckoning, Full Plate if Dex under 16. Role Players Guild: shield plus Swiftness best pure defender."
+ },
+ "subclasses": {
+  "Desecration": {
+   "classFeats": {
+    "1": [
+     "Ongoing Selfishness",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT (Desecrator): durable even without a shield; few support abilities."
+  },
+  "Grandeur": {
+   "classFeats": {
+    "1": [
+     "Brilliant Flash",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "Role Players Guild: Brilliant Flash sets up off-guard pressure."
+  },
+  "Iniquity": {
+   "classFeats": {
+    "1": [
+     "Vicious Vengeance",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT (Antipaladin): offense-focused; Vicious Vengeance rated weak. Take Cruelty line."
+  },
+  "Justice": {
+   "classFeats": {
+    "1": [
+     "Nimble Reprisal",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT (Paladin) is its top cause: two-handed or reach weapon makes Retributive Strike hit further; Vengeful Oath at 2.",
+   "weapons": [
+    [
+     "Ranseur",
+     2
+    ]
+   ]
+  },
+  "Liberation": {
+   "classFeats": {
+    "1": [
+     "Unimpeded Step",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT (Liberator): great against restraining foes, weaker overall."
+  },
+  "Obedience": {
+   "classFeats": {
+    "1": [
+     "Iron Repercussions",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT (Tyrant): Iron Repercussions; guide rates the cause poorly."
+  },
+  "Redemption": {
+   "classFeats": {
+    "1": [
+     "Weight of Guilt",
+     "Deity's Domain"
+    ],
+    "2": [],
+    "4": [],
+    "6": [],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT (Redeemer): strong defensive cause; Weight of Guilt."
+  }
+ }
+}

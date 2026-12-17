@@ -1,0 +1,413 @@
+{
+ "class": "summoner",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/summoner/",
+  "https://rpgbot.net/p2/characters/classes/summoner/eidolons/",
+  "https://2e.aonprd.com/Eidolons.aspx?Remaster=1"
+ ],
+ "default": {
+  "keyAttribute": "cha",
+  "classFeats": {
+   "1": [
+    "Energy Heart",
+    "Expanded Senses",
+    "Dual Studies",
+    "Extend Boost"
+   ],
+   "2": [
+    "Magical Understudy",
+    "Alacritous Action",
+    "Ranged Combatant",
+    "Reinforce Eidolon"
+   ],
+   "4": [
+    "Skilled Partner",
+    "Tandem Movement",
+    "Bloodletting Claws",
+    "Dual Energy Heart"
+   ],
+   "6": [
+    "Master Summoner",
+    "Eidolon's Retort",
+    "Phase Out",
+    "Tandem Strike",
+    "Eidolon's Wrath"
+   ],
+   "8": [
+    "Boost Summons",
+    "Hulking Size",
+    "Energy Resistance",
+    "Constricting Hold"
+   ],
+   "10": [
+    "Pushing Attack",
+    "Weighty Impact",
+    "Transpose",
+    "Burrowing Form"
+   ],
+   "12": [
+    "Link Focus",
+    "Towering Size",
+    "Summoner's Call"
+   ],
+   "14": [
+    "Airborne Form",
+    "Spell-Repelling Form",
+    "Piercing Jab"
+   ],
+   "16": [
+    "Ever-Vigilant Senses",
+    "Eidolon's Trample"
+   ],
+   "18": [
+    "Magical Master",
+    "Hobbling Criticals"
+   ],
+   "20": [
+    "Eternal Boost",
+    "Legendary Summoner",
+    "Twin Eidolon"
+   ]
+  },
+  "skillFeats": [
+   "Intimidating Glare",
+   "Battle Cry",
+   "Lie to Me",
+   "Terrified Retreat",
+   "Assurance",
+   "Quick Identification",
+   "Recognize Spell",
+   "Trick Magic Item",
+   "Battle Medicine",
+   "Bon Mot"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Shield Block",
+   "Armor Proficiency",
+   "Incredible Initiative",
+   "Fleet",
+   "Fast Recovery",
+   "Diehard",
+   "Canny Acumen",
+   "Robust Health",
+   "Steel Your Resolve"
+  ],
+  "ancestryFeats": [
+   "Adapted Cantrip",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Cooperative Soul",
+   "Group Aid",
+   "Incredible Improvisation",
+   "Unconventional Expertise",
+   "Heroic Presence"
+  ],
+  "spells": [
+   "Gouging Claw",
+   "Electric Arc",
+   "Telekinetic Projectile",
+   "Shield",
+   "Force Barrage",
+   "Mystic Armor",
+   "Mirror Image",
+   "Haste",
+   "Slow",
+   "Fireball",
+   "Fly",
+   "Chromatic Ray",
+   "Summoner's Visage"
+  ],
+  "notes": "RPGBOT: never use a weapon; invest in the eidolon's unarmed strikes. Two-action eidolon turns with Act Together, Boost Eidolon cantrip, Eidolon's Wrath/Lifelink Surge from the list."
+ },
+ "subclasses": {
+  "Aberrant Eidolon": {
+   "spells": [
+    "Telekinetic Projectile",
+    "Shield",
+    "Force Barrage",
+    "Phantom Pain",
+    "Fear",
+    "Mirror Image",
+    "Haste",
+    "Slow",
+    "Hypnotize",
+    "Phantasmal Killer",
+    "Paralyze",
+    "Synaptic Pulse"
+   ],
+   "notes": "Not covered by RPGBOT breakdown; melee striker. Tradition: occult."
+  },
+  "Angel Eidolon": {
+   "spells": [
+    "Divine Lance",
+    "Shield",
+    "Heal",
+    "Harm",
+    "Bless",
+    "Spiritual Weapon",
+    "Spirit Blast",
+    "Holy Light",
+    "Heroism",
+    "Divine Wrath",
+    "Fly",
+    "Banishment"
+   ],
+   "notes": "Situational per RPGBOT; best vs evil foes. Tradition: divine."
+  },
+  "Anger Phantom Eidolon": {
+   "spells": [
+    "Telekinetic Projectile",
+    "Shield",
+    "Force Barrage",
+    "Phantom Pain",
+    "Fear",
+    "Mirror Image",
+    "Haste",
+    "Slow",
+    "Hypnotize",
+    "Phantasmal Killer",
+    "Paralyze",
+    "Synaptic Pulse"
+   ],
+   "notes": "Simple melee striker with Furious Strike. Tradition: occult."
+  },
+  "Beast Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Shield",
+    "Heal",
+    "Thunderstrike",
+    "Shocking Grasp",
+    "Heat Metal",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Elemental Form"
+   ],
+   "notes": "Simple melee striker; Whirlwind Maul, size feats help. Tradition: primal.",
+   "classFeats": {
+    "8": [
+     "Hulking Size",
+     "Boost Summons",
+     "Energy Resistance"
+    ]
+   }
+  },
+  "Construct Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Telekinetic Projectile",
+    "Shield",
+    "Force Barrage",
+    "Mystic Armor",
+    "Mirror Image",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Chromatic Ray",
+    "Summoner's Visage"
+   ],
+   "notes": "Durable and flexible; extra evolution feats. Tradition: arcane."
+  },
+  "Demon Eidolon": {
+   "spells": [
+    "Divine Lance",
+    "Shield",
+    "Heal",
+    "Harm",
+    "Bless",
+    "Spiritual Weapon",
+    "Spirit Blast",
+    "Holy Light",
+    "Heroism",
+    "Divine Wrath",
+    "Fly",
+    "Banishment"
+   ],
+   "notes": "Appealing mainly vs good enemies. Tradition: divine."
+  },
+  "Devotion Phantom Eidolon": {
+   "spells": [
+    "Telekinetic Projectile",
+    "Shield",
+    "Force Barrage",
+    "Phantom Pain",
+    "Fear",
+    "Mirror Image",
+    "Haste",
+    "Slow",
+    "Hypnotize",
+    "Phantasmal Killer",
+    "Paralyze",
+    "Synaptic Pulse"
+   ],
+   "notes": "Takes damage; Dutiful Retaliation. Toughness/Con/Shield Block help. Tradition: occult.",
+   "classFeats": {
+    "4": [
+     "Defend Summoner",
+     "Reactive Dismissal",
+     "Skilled Partner",
+     "Tandem Movement"
+    ]
+   }
+  },
+  "Dragon Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Telekinetic Projectile",
+    "Shield",
+    "Force Barrage",
+    "Mystic Armor",
+    "Mirror Image",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Chromatic Ray",
+    "Summoner's Visage"
+   ],
+   "notes": "Best vs groups thanks to Breath Weapon (piercing recommended). Tradition: arcane."
+  },
+  "Elemental Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Shield",
+    "Heal",
+    "Thunderstrike",
+    "Shocking Grasp",
+    "Heat Metal",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Elemental Form"
+   ],
+   "notes": "Not covered by RPGBOT breakdown. Tradition: primal."
+  },
+  "Fey Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Shield",
+    "Heal",
+    "Thunderstrike",
+    "Shocking Grasp",
+    "Heat Metal",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Elemental Form"
+   ],
+   "notes": "Spellcasting-focused; extra class feats; Gouging Claw. Tradition: primal."
+  },
+  "Ooze Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Telekinetic Projectile",
+    "Shield",
+    "Force Barrage",
+    "Mystic Armor",
+    "Mirror Image",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Chromatic Ray",
+    "Summoner's Visage"
+   ],
+   "notes": "Not covered by RPGBOT breakdown (AoN lists arcane). Tradition: arcane."
+  },
+  "Plant Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Shield",
+    "Heal",
+    "Thunderstrike",
+    "Shocking Grasp",
+    "Heat Metal",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Elemental Form"
+   ],
+   "notes": "Reach via Tendril Strike; 1d8 attack with Shove/Trip; Hulking Size. Tradition: primal.",
+   "classFeats": {
+    "6": [
+     "Eidolon's Retort",
+     "Master Summoner",
+     "Phase Out"
+    ],
+    "8": [
+     "Hulking Size",
+     "Boost Summons",
+     "Energy Resistance"
+    ]
+   }
+  },
+  "Psychopomp Eidolon": {
+   "spells": [
+    "Divine Lance",
+    "Shield",
+    "Heal",
+    "Harm",
+    "Bless",
+    "Spiritual Weapon",
+    "Spirit Blast",
+    "Holy Light",
+    "Heroism",
+    "Divine Wrath",
+    "Fly",
+    "Banishment"
+   ],
+   "notes": "Strong vs undead, otherwise limited. Tradition: divine."
+  },
+  "Swarm Eidolon": {
+   "spells": [
+    "Gouging Claw",
+    "Electric Arc",
+    "Shield",
+    "Heal",
+    "Thunderstrike",
+    "Shocking Grasp",
+    "Heat Metal",
+    "Haste",
+    "Slow",
+    "Fireball",
+    "Fly",
+    "Elemental Form"
+   ],
+   "notes": "Not covered by RPGBOT breakdown. Tradition: primal."
+  },
+  "Undead Eidolon": {
+   "spells": [
+    "Divine Lance",
+    "Shield",
+    "Heal",
+    "Harm",
+    "Bless",
+    "Spiritual Weapon",
+    "Spirit Blast",
+    "Holy Light",
+    "Heroism",
+    "Divine Wrath",
+    "Fly",
+    "Banishment"
+   ],
+   "notes": "Pick for parties with negative healing. Tradition: divine."
+  }
+ }
+}

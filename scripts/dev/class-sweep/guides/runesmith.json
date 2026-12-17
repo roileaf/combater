@@ -1,0 +1,117 @@
+{
+ "class": "runesmith",
+ "sources": [
+  "https://2e.aonprd.com/ClassSamples.aspx?Class=76",
+  "https://2e.aonprd.com/ClassSamples.aspx?ID=122"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Warhammer",
+    1
+   ],
+   [
+    "Steel Shield",
+    1
+   ]
+  ],
+  "armor": "Chain Mail",
+  "keyAttribute": "int",
+  "classFeats": {
+   "1": [
+    "Smithing Weapons",
+    "Engraving Strike",
+    "Remote Detonation",
+    "Rune Ward"
+   ],
+   "2": [
+    "Pattern Flight",
+    "Fortifying Knock",
+    "Runic Tattoo"
+   ],
+   "4": [
+    "Terrifying Invocation",
+    "Artist's Attendance",
+    "Transpose Etching"
+   ],
+   "6": [
+    "Engraving Maneuver",
+    "Tracing Trance",
+    "Runic Reprisal",
+    "Vital Compound Invocation"
+   ],
+   "8": [
+    "Swiping Trace",
+    "Drawn In Vital Ink",
+    "Elemental Revision"
+   ],
+   "10": [
+    "Clashing Compound Invocation",
+    "Chain of Words",
+    "Overloaded Ammunition"
+   ],
+   "12": [
+    "Astral Compound Invocation",
+    "Distant Invocation",
+    "Expanded Glossary"
+   ],
+   "14": [
+    "Dance of Bloody Ink",
+    "Unerring Runic Attraction",
+    "Define the Canvas"
+   ],
+   "16": [
+    "Return Unto Runes",
+    "By Your Name",
+    "Runesight"
+   ],
+   "18": [
+    "Unbounded Invocations",
+    "Annihilating Compound Invocation",
+    "Living Lexicon"
+   ],
+   "20": [
+    "Forge New Word",
+    "Shades of Meaning"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Recognize Spell",
+   "Quick Identification",
+   "Battle Medicine",
+   "Trick Magic Item",
+   "Dubious Knowledge",
+   "Intimidating Glare",
+   "Quick Repair"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Canny Acumen",
+   "Incredible Initiative",
+   "Fleet",
+   "Shield Block",
+   "Armor Proficiency",
+   "Diehard",
+   "Fast Recovery",
+   "Weapon Proficiency"
+  ],
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Multitalented",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Natural Skill",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Group Aid",
+   "Incredible Improvisation"
+  ],
+  "spells": [],
+  "notes": "AoN sample builds (fetched): Hammer of Torag (Smithing Weapons, Terrifying Invocation, Swiping Trace, Clashing Compound Invocation, Define the Canvas), Rune Thrower (Remote Detonation, Pattern Flight, Tracing Trance, Unerring Runic Attraction, Unbounded Invocations), Runic Duelist (Engraving Strike, Artist's Attendance, Engraving Maneuver, Drawn in Vital Ink, Dance of Bloody Ink). Samples list no weapons/armor (Smithing Weapons works with hammer/knife/pick groups, so warhammer + shield is judgment) or general feats. RPGBOT runesmith page 404; Paizo 'Guide to Runesmith' thread returned 403, so no ranked community guide was read. Levels 12/16/20 and skill/general feats are judgment. No spells."
+ },
+ "subclasses": {
+  "null": {}
+ }
+}

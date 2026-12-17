@@ -1,0 +1,299 @@
+{
+  "class": "gunslinger",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/gunslinger",
+    "Front Toward Enemy: Guide to the PF2e Gunslinger [Legacy] (Google Doc PDF via docs.google.com/document/d/1_PVk... export, text extracted locally; star ratings)"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Flintlock Pistol",
+        1
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "dex",
+    "classFeats": {
+      "1": [
+        "Hit the Dirt!",
+        "Cover Fire",
+        "Munitions Crafter",
+        "Crossbow Crack Shot"
+      ],
+      "2": [
+        "Fake Out",
+        "Quick Draw",
+        "Defensive Armaments"
+      ],
+      "4": [
+        "Running Reload",
+        "Paired Shots",
+        "Alchemical Shot"
+      ],
+      "6": [
+        "Advanced Shooter",
+        "Sniper's Aim",
+        "Drifter's Juke",
+        "Munitions Machinist"
+      ],
+      "8": [
+        "Grit and Tenacity",
+        "Smoke Curtain",
+        "Stab and Blast",
+        "Leap and Fire"
+      ],
+      "10": [
+        "Deflecting Shot",
+        "Called Shot",
+        "Penetrating Fire",
+        "Twin Shot Knockdown"
+      ],
+      "12": [
+        "Unshakable Grit",
+        "Blood in the Air",
+        "Shattering Shot",
+        "Ricochet Shot"
+      ],
+      "14": [
+        "Dance of Thunder",
+        "Two-Weapon Fusillade",
+        "Disruptive Blur"
+      ],
+      "16": [
+        "Hair Trigger",
+        "Ricochet Master",
+        "Fatal Bullet"
+      ],
+      "18": [
+        "Piercing Critical",
+        "Final Shot",
+        "Unerring Shot"
+      ],
+      "20": [
+        "Perfect Readiness",
+        "Ricochet Legend",
+        "Slinger's Reflexes"
+      ]
+    },
+    "skillFeats": [
+      "Assurance",
+      "Confabulator",
+      "Terrified Retreat",
+      "Intimidating Glare",
+      "Kip Up",
+      "Quick Jump",
+      "Titan Wrestler",
+      "Battle Medicine",
+      "Cat Fall"
+    ],
+    "generalFeats": [
+      "Incredible Initiative",
+      "Toughness",
+      "Fleet",
+      "Improvised Repair",
+      "Fast Recovery",
+      "Diehard",
+      "Canny Acumen"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Courteous Comeback",
+      "Sense Allies",
+      "Hardy Traveler",
+      "Incredible Improvisation",
+      "Group Aid",
+      "Bounce Back"
+    ],
+    "notes": "Both: Running Reload, Hair Trigger, Unshakable Grit, Grit and Tenacity, Perfect Readiness are top picks; Flintlock Pistol = Dueling Pistol (go-to one-hand firearm); Arquebus the sniper weapon."
+  },
+  "subclasses": {
+    "Way of the Pistolero": {
+      "weapons": [
+        [
+          "Flintlock Pistol",
+          1
+        ],
+        [
+          "Flintlock Pistol",
+          1
+        ]
+      ],
+      "notes": "Dual pistols: Dual-Weapon Reload, Paired Shots, Pistolero's Challenge.",
+      "classFeats": {
+        "1": [
+          "Dual-Weapon Reload",
+          "Hit the Dirt!",
+          "Cover Fire"
+        ],
+        "2": [
+          "Fake Out",
+          "Quick Draw",
+          "Defensive Armaments"
+        ],
+        "4": [
+          "Paired Shots",
+          "Running Reload",
+          "Alchemical Shot"
+        ],
+        "6": [
+          "Pistolero's Challenge",
+          "Advanced Shooter",
+          "Munitions Machinist"
+        ],
+        "14": [
+          "Two-Weapon Fusillade",
+          "Dance of Thunder",
+          "Disruptive Blur"
+        ]
+      }
+    },
+    "Way of the Sniper": {
+      "weapons": [
+        [
+          "Arquebus",
+          2
+        ]
+      ],
+      "notes": "Long-range hits from hiding: Sniper's Aim, Called Shot, Deadeye, Headshot.",
+      "classFeats": {
+        "4": [
+          "Running Reload",
+          "Paired Shots"
+        ],
+        "6": [
+          "Sniper's Aim",
+          "Advanced Shooter"
+        ],
+        "12": [
+          "Shooter's Camouflage",
+          "Unshakable Grit",
+          "Blood in the Air"
+        ],
+        "14": [
+          "Headshot",
+          "Dance of Thunder"
+        ]
+      }
+    },
+    "Way of the Drifter": {
+      "weapons": [
+        [
+          "Rapier",
+          1
+        ],
+        [
+          "Flintlock Pistol",
+          1
+        ]
+      ],
+      "notes": "Melee plus pistol: Sword and Pistol, Stab and Blast, Drifter's Juke.",
+      "classFeats": {
+        "1": [
+          "Sword and Pistol",
+          "Hit the Dirt!",
+          "Cover Fire"
+        ],
+        "2": [
+          "Fake Out",
+          "Quick Draw",
+          "Bullet and a Broadside"
+        ],
+        "6": [
+          "Drifter's Juke",
+          "Advanced Shooter"
+        ],
+        "8": [
+          "Grit and Tenacity",
+          "Stab and Blast",
+          "Smoke Curtain"
+        ],
+        "10": [
+          "Rebounding Assault",
+          "Deflecting Shot",
+          "Called Shot"
+        ],
+        "14": [
+          "Disruptive Blur",
+          "Dance of Thunder"
+        ]
+      }
+    },
+    "Way of the Spellshot": {
+      "weapons": [
+        [
+          "Flintlock Pistol",
+          1
+        ]
+      ],
+      "notes": "RPGBOT calls Spellshot an archetype-like way not worth the limits; its feats are not in the index.",
+      "classFeats": {
+        "6": [
+          "Advanced Shooter",
+          "Seize an Advantage",
+          "Fight or Flight"
+        ]
+      }
+    },
+    "Way of the Triggerbrand": {
+      "weapons": [
+        [
+          "Rapier Pistol",
+          1
+        ]
+      ],
+      "notes": "Triggerbrand not covered by RPGBOT; Triggerbrand Salvo rated 4 stars in Front Toward Enemy.",
+      "classFeats": {
+        "1": [
+          "Sword and Pistol",
+          "Hit the Dirt!",
+          "Cover Fire"
+        ],
+        "2": [
+          "Fake Out",
+          "Quick Draw",
+          "Bullet and a Broadside"
+        ],
+        "6": [
+          "Triggerbrand Salvo",
+          "Advanced Shooter"
+        ],
+        "14": [
+          "Triggerbrand Blitz",
+          "Dance of Thunder"
+        ]
+      }
+    },
+    "Way of the Vanguard": {
+      "weapons": [
+        [
+          "Arquebus",
+          2
+        ]
+      ],
+      "notes": "RPGBOT: two-handed Vanguard weapons (Arquebus, Jezail); Phalanx Breaker rated 4 stars in Front Toward Enemy.",
+      "classFeats": {
+        "1": [
+          "Hit the Dirt!",
+          "Cover Fire",
+          "Munitions Crafter"
+        ],
+        "2": [
+          "Defensive Armaments",
+          "Fake Out",
+          "Quick Draw"
+        ],
+        "6": [
+          "Phalanx Breaker",
+          "Advanced Shooter"
+        ],
+        "14": [
+          "Blast Tackle",
+          "Dance of Thunder"
+        ]
+      }
+    }
+  }
+}

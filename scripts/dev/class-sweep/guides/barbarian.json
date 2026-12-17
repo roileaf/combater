@@ -1,0 +1,390 @@
+{
+ "class": "barbarian",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/barbarian/ (legacy, pre-remaster names mapped: Attack of Opportunity=Reactive Strike)",
+  "https://2e.aonprd.com/ClassSamples.aspx?Class=57",
+  "https://theroleplayersguild.com/articles/pf2e/feat-guides/barbarian"
+ ],
+ "default": {
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Clever Improviser",
+   "Adaptive Adept",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Multitalented"
+  ],
+  "weapons": [
+   [
+    "Greatsword",
+    2
+   ]
+  ],
+  "armor": "Breastplate",
+  "keyAttribute": "str",
+  "classFeats": {
+   "1": [
+    "Raging Intimidation",
+    "Sudden Charge",
+    "Raging Thrower",
+    "Adrenaline Rush"
+   ],
+   "2": [
+    "No Escape",
+    "Second Wind",
+    "Shake it Off",
+    "Furious Finish"
+   ],
+   "4": [
+    "Swipe",
+    "Raging Athlete",
+    "Wounded Rage",
+    "Barreling Charge"
+   ],
+   "6": [
+    "Reactive Strike",
+    "Brutal Bully",
+    "Cleave",
+    "Mage Hunter"
+   ],
+   "8": [
+    "Furious Bully",
+    "Thrash",
+    "Friendly Toss",
+    "Follow-Up Assault"
+   ],
+   "10": [
+    "Silencing Strike",
+    "Terrifying Howl",
+    "Come and Get Me",
+    "Great Cleave"
+   ],
+   "12": [
+    "Embrace the Pain",
+    "Unbalancing Sweep",
+    "Furious Grab",
+    "Sunder Spell"
+   ],
+   "14": [
+    "Whirlwind Strike",
+    "Vengeful Strike",
+    "Awesome Blow"
+   ],
+   "16": [
+    "Furious Vengeance",
+    "Collateral Thrash",
+    "Shattering Blows"
+   ],
+   "18": [
+    "Perfect Clarity",
+    "Brutal Critical",
+    "Vicious Evisceration"
+   ],
+   "20": [
+    "Unstoppable Juggernaut",
+    "Quaking Stomp",
+    "Contagious Rage"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Titan Wrestler",
+   "Battle Medicine",
+   "Intimidating Glare",
+   "Quick Jump",
+   "Battle Cry",
+   "Scare to Death",
+   "Powerful Leap"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Armor Proficiency",
+   "Canny Acumen",
+   "Shield Block",
+   "Fleet",
+   "Diehard",
+   "Incredible Initiative"
+  ],
+  "notes": "RPGBOT instinct ranking: Dragon > Animal > Giant > Spirit > Fury > Superstition (avoid). Greatsword; Toughness and Armor Proficiency for durability."
+ },
+ "subclasses": {
+  "Animal Instinct": {
+   "weapons": null,
+   "classFeats": {
+    "1": [
+     "Raging Intimidation",
+     "Sudden Charge"
+    ],
+    "2": [
+     "No Escape",
+     "Furious Finish"
+    ],
+    "4": [
+     "Swipe",
+     "Raging Athlete"
+    ],
+    "6": [
+     "Animal Skin",
+     "Reactive Strike",
+     "Cleave"
+    ],
+    "8": [
+     "Animalistic Brutality",
+     "Animal Rage",
+     "Thrash"
+    ],
+    "10": [
+     "Terrifying Howl",
+     "Great Cleave",
+     "Knockback"
+    ],
+    "12": [
+     "Predator's Pounce",
+     "Embrace the Pain"
+    ],
+    "14": [
+     "Whirlwind Strike",
+     "Vengeful Strike"
+    ],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT: excellent with unarmed attacks; official Animal Rager sample uses No Escape, Animal Skin, Animalistic Brutality, Terrifying Howl, Predator's Pounce."
+  },
+  "Bloodrager": {
+   "notes": "No instinct-specific common feats in data and no guide fetched covering it; uses default barbarian feat order."
+  },
+  "Decay Instinct": {
+   "notes": "No guide fetched covers it; default barbarian feat order."
+  },
+  "Dragon Instinct": {
+   "weapons": null,
+   "classFeats": {
+    "1": [
+     "Draconic Arrogance",
+     "Raging Intimidation",
+     "Sudden Charge"
+    ],
+    "2": [
+     "No Escape",
+     "Furious Finish"
+    ],
+    "4": [
+     "Swipe",
+     "Barreling Charge"
+    ],
+    "6": [
+     "Dragon's Rage Breath",
+     "Reactive Strike",
+     "Cleave"
+    ],
+    "8": [
+     "Thrash",
+     "Follow-Up Assault"
+    ],
+    "10": [
+     "Silencing Strike",
+     "Great Cleave",
+     "Come and Get Me"
+    ],
+    "12": [
+     "Dragon's Rage Wings",
+     "Embrace the Pain"
+    ],
+    "14": [
+     "Whirlwind Strike",
+     "Vengeful Strike"
+    ],
+    "16": [
+     "Dragon Transformation",
+     "Furious Vengeance"
+    ],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT: strongest instinct (three good instinct feats); Dragon's Rage Breath, Wings, Transformation."
+  },
+  "Elemental Instinct": {
+   "weapons": null,
+   "classFeats": {
+    "1": [
+     "Raging Intimidation",
+     "Sudden Charge"
+    ],
+    "2": [
+     "Elemental Evolution",
+     "No Escape"
+    ],
+    "4": [
+     "Swipe",
+     "Barreling Charge"
+    ],
+    "6": [
+     "Elemental Explosion",
+     "Reactive Strike",
+     "Cleave"
+    ],
+    "8": [
+     "Thrash",
+     "Furious Bully"
+    ],
+    "10": [
+     "Great Cleave",
+     "Come and Get Me"
+    ],
+    "12": [
+     "Embrace the Pain",
+     "Unbalancing Sweep"
+    ],
+    "14": [
+     "Whirlwind Strike",
+     "Vengeful Strike"
+    ],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "No fetched guide covers it; instinct feats added by name only."
+  },
+  "Fury Instinct": {
+   "weapons": null,
+   "classFeats": {
+    "1": [
+     "Sudden Charge",
+     "Raging Intimidation"
+    ],
+    "2": [
+     "Furious Finish",
+     "No Escape"
+    ],
+    "4": [
+     "Scars of Steel",
+     "Swipe"
+    ],
+    "6": [
+     "Reactive Strike",
+     "Cleave"
+    ],
+    "8": [
+     "Furious Bully",
+     "Thrash"
+    ],
+    "10": [
+     "Great Cleave",
+     "Come and Get Me"
+    ],
+    "12": [
+     "Embrace the Pain",
+     "Unbalancing Sweep"
+    ],
+    "14": [
+     "Whirlwind Strike",
+     "Vengeful Strike"
+    ],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "Official Fury sample (AoN): Sudden Charge, Furious Finish, Scars of Steel, Reactive Strike, Whirlwind Strike."
+  },
+  "Giant Instinct": {
+   "weapons": [
+    [
+     "Greatsword",
+     2
+    ]
+   ],
+   "classFeats": {
+    "1": [
+     "Raging Intimidation",
+     "Sudden Charge"
+    ],
+    "2": [
+     "No Escape",
+     "Furious Finish"
+    ],
+    "4": [
+     "Swipe",
+     "Barreling Charge"
+    ],
+    "6": [
+     "Giant's Stature",
+     "Reactive Strike",
+     "Cleave"
+    ],
+    "8": [
+     "Furious Bully",
+     "Thrash"
+    ],
+    "10": [
+     "Great Cleave",
+     "Come and Get Me"
+    ],
+    "12": [
+     "Titan's Stature",
+     "Embrace the Pain"
+    ],
+    "14": [
+     "Giant's Lunge",
+     "Whirlwind Strike"
+    ],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT: good for reach/size; Giant's Stature, Titan's Stature, Giant's Lunge."
+  },
+  "Ligneous Instinct": {
+   "notes": "No guide fetched covers it; default barbarian feat order."
+  },
+  "Spirit Instinct": {
+   "weapons": null,
+   "classFeats": {
+    "1": [
+     "Raging Intimidation",
+     "Sudden Charge"
+    ],
+    "2": [
+     "No Escape",
+     "Furious Finish"
+    ],
+    "4": [
+     "Spiritual Guides",
+     "Swipe"
+    ],
+    "6": [
+     "Spirits' Interference",
+     "Reactive Strike",
+     "Cleave"
+    ],
+    "8": [
+     "Furious Bully",
+     "Thrash"
+    ],
+    "10": [
+     "Great Cleave",
+     "Come and Get Me"
+    ],
+    "12": [
+     "Spirit's Wrath",
+     "Embrace the Pain"
+    ],
+    "14": [
+     "Whirlwind Strike",
+     "Vengeful Strike"
+    ],
+    "16": [],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT: strong against undead; Spirits' Interference, Spirit's Wrath."
+  },
+  "Superstition Instinct": {
+   "notes": "RPGBOT calls it bad; keep default barbarian order (Mage Hunter fits)."
+  }
+ }
+}

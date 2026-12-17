@@ -1,0 +1,287 @@
+[
+ {
+  "id": "run5:L1-boss-Cleric_Cloistered_Cleric_1-r2",
+  "run": "run5",
+  "side": "player",
+  "level": 1,
+  "group": "boss",
+  "seed": 1010,
+  "actor": "Cleric Cloistered Cleric 1",
+  "round": 2,
+  "state": {
+   "round": 2,
+   "grid": "5-ft squares, [column, row]; walls block movement and line of sight",
+   "walls": [
+    [
+     9,
+     6,
+     9,
+     7
+    ],
+    [
+     9,
+     13,
+     9,
+     14
+    ]
+   ],
+   "me": {
+    "name": "Cleric Cloistered Cleric 1",
+    "class": "Cleric",
+    "subclass": "Cloistered Cleric",
+    "level": 1,
+    "hp": "18/18",
+    "ac": 16,
+    "speed": 25,
+    "perception": 7,
+    "saves": {
+     "fortitude": 5,
+     "reflex": 5,
+     "will": 9
+    },
+    "skills": {
+     "acrobatics": 5,
+     "arcana": 4,
+     "athletics": 4,
+     "intimidation": 3,
+     "medicine": 7,
+     "nature": 7,
+     "occultism": 4,
+     "religion": 7
+    },
+    "position": [
+     4,
+     10
+    ],
+    "heroPoints": 1,
+    "focusPoints": "0/0",
+    "conditions": [],
+    "effects": [
+     "Spell Effect: Bless",
+     "Spell Effect: Shield"
+    ],
+    "shield": null,
+    "strikes": [
+     {
+      "name": "Staff",
+      "attack": "+5 / +0 (MAP -5) / -5 (MAP -10)",
+      "damage": "1d8 bludgeoning",
+      "traits": [
+       "attack"
+      ],
+      "range": null,
+      "reload": null,
+      "held": "held",
+      "hands": 2
+     },
+     {
+      "name": "Unarmed Attack",
+      "attack": "+6 / +2 (MAP -4) / -2 (MAP -8)",
+      "damage": "1d4 bludgeoning",
+      "traits": [
+       "attack"
+      ],
+      "range": null,
+      "reload": null,
+      "held": "worn",
+      "hands": 0
+     }
+    ],
+    "activities": [],
+    "spellcasting": [
+     {
+      "name": "Cleric Spellcasting",
+      "tradition": "divine",
+      "type": "prepared",
+      "dc": 17,
+      "attack": 8,
+      "slots": {
+       "rank 0": "5/5",
+       "rank 1": "2/2"
+      },
+      "prepared": [
+       "r0: Divine Lance",
+       "r0: Guidance",
+       "r0: Shield",
+       "r0: Stabilize",
+       "r0: Void Warp",
+       "r1: Bless (cast)",
+       "r1: Heal"
+      ],
+      "spells": [
+       {
+        "name": "Divine Lance",
+        "rank": "cantrip",
+        "cost": "2",
+        "range": "60 feet",
+        "attack": true,
+        "text": "You unleash a beam of divine energy. Make a ranged spell attack against the target's AC. On a hit, the target takes 2d4 spirit damage (double damage on a critical hit). Heightened (+1) The damage incr"
+       },
+       {
+        "name": "Guidance",
+        "rank": "cantrip",
+        "cost": "1",
+        "range": "30 feet",
+        "text": "You ask for the guidance of supernatural entities, granting the target a +1 status bonus to one attack roll, Perception check, saving throw, or skill check the target attempts before the duration ends"
+       },
+       {
+        "name": "Shield",
+        "rank": "cantrip",
+        "cost": "1",
+        "text": "You raise a magical shield of force. This counts as using the Raise a Shield action, giving you a +1 circumstance bonus to AC until the start of your next turn, but it doesn't require a hand to use. W"
+       },
+       {
+        "name": "Stabilize",
+        "rank": "cantrip",
+        "cost": "2",
+        "range": "30 feet",
+        "text": "Life energy shuts death's door. The target loses the Dying condition, though it remains Unconscious at 0 Hit Points."
+       },
+       {
+        "name": "Void Warp",
+        "rank": "cantrip",
+        "cost": "2",
+        "range": "30 feet",
+        "save": "basic fortitude",
+        "text": "You call upon the Void to harm life force. The target takes 2d4 void damage with a basic Fortitude save. On a critical failure, the target is also Enfeebled 1 until the start of your next turn. Height"
+       },
+       {
+        "name": "Bless",
+        "rank": 1,
+        "cost": "2",
+        "area": "15-ft emanation",
+        "text": "Blessings from beyond help your companions strike true. You and your allies gain a +1 status bonus to attack rolls while within the emanation. Once per round on subsequent turns, you can Sustain the s"
+       },
+       {
+        "name": "Heal",
+        "rank": 1,
+        "cost": "1 to 3",
+        "range": "varies",
+        "save": "basic fortitude",
+        "text": "You channel vital energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of vitality dama"
+       }
+      ]
+     }
+    ],
+    "consumables": [
+     {
+      "name": "Elixir of Life (Minor)",
+      "quantity": 1,
+      "carried": "worn",
+      "uses": "1/1",
+      "text": "Activate A (manipulate) Elixirs of life accelerate a living creature's natural healing processes and immune system. Upon drinking this elixir, you regain 1d6[he"
+     },
+     {
+      "name": "Healing Potion (Lesser)",
+      "quantity": 2,
+      "carried": "worn",
+      "uses": "1/1",
+      "text": "Activate A (manipulate) A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly. When you drink a"
+     },
+     {
+      "name": "Scroll of Heal (Rank 1)",
+      "quantity": 2,
+      "carried": "worn",
+      "uses": "1/1",
+      "spell": "Heal rank 1",
+      "text": "Casting a Spell from a scroll requires holding the scroll in one hand and activating it with a Cast a Spell activity using the normal number of actions for that"
+     },
+     {
+      "name": "Wand of Heal (Rank 1)",
+      "quantity": 1,
+      "carried": "worn",
+      "uses": "1/1",
+      "spell": "Heal rank 1",
+      "text": "This baton is about a foot long and contains a single spell. The appearance typically relates to the spell within. Activate Cast a Spell Frequency once per day,"
+     }
+    ]
+   },
+   "allies": [
+    {
+     "name": "Cleric Warpriest 1",
+     "level": 1,
+     "hp": "18/18",
+     "ac": 18,
+     "distance": 15,
+     "position": [
+      7,
+      10
+     ],
+     "size": "med",
+     "conditions": [],
+     "effects": [
+      "Spell Effect: Bless",
+      "Effect: Raise a Shield"
+     ],
+     "class": "Cleric"
+    },
+    {
+     "name": "Fighter 1",
+     "level": 1,
+     "hp": "20/20",
+     "ac": 19,
+     "distance": 60,
+     "position": [
+      15,
+      8
+     ],
+     "size": "med",
+     "conditions": [],
+     "effects": [
+      "Spell Effect: Bless"
+     ],
+     "class": "Fighter"
+    },
+    {
+     "name": "Cleric Battle Creed 1",
+     "level": 1,
+     "hp": "18/18",
+     "ac": 18,
+     "distance": 20,
+     "position": [
+      6,
+      7
+     ],
+     "size": "med",
+     "conditions": [],
+     "effects": [
+      "Spell Effect: Bless",
+      "Effect: Raise a Shield"
+     ],
+     "class": "Cleric"
+    }
+   ],
+   "enemies": [
+    {
+     "name": "Hryngar Bombardier 1",
+     "health": "100% (unhurt or HP unknown)",
+     "distance": 70,
+     "position": [
+      17,
+      7
+     ],
+     "size": "med",
+     "reachSeen": 5,
+     "conditions": [],
+     "knownStrikes": [
+      "alchemical-grenade"
+     ],
+     "note": "Only what your character can see or has learned; anything not listed is unknown."
+    }
+   ]
+  },
+  "kind": "worse",
+  "category": "action-economy",
+  "bucket": "other",
+  "expectations": [
+   {
+    "kind": "includes",
+    "action": "Divine Lance"
+   },
+   {
+    "kind": "excludes",
+    "action": "Guidance"
+   }
+  ]
+ }
+]

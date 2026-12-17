@@ -64,7 +64,7 @@ export const BATTLES = {
   },
 };
 
-async function placeWalls(scene, walls = []) {
+export async function placeWalls(scene, walls = []) {
   if (scene.walls.size) await scene.deleteEmbeddedDocuments("Wall", scene.walls.map((wall) => wall.id));
   if (!walls.length) return;
   const normal = 20;
@@ -160,8 +160,44 @@ const RIDERS = [
   [/\bknockdown\b|\bimproved knockdown\b/i, ["prone"]],
 ];
 
+// A kineticist's Elemental Blast is not one of system.actions: roll it through PF2e's ElementalBlast.
+async function blastOnce(actor, step, targetDoc, attackIndex) {
+  const config = step.elementalBlastConfig;
+  const ElementalBlast = game.pf2e?.ElementalBlast;
+  if (!ElementalBlast || !config) return "no Elemental Blast";
+  const blast = new ElementalBlast(actor);
+  const element = config.element;
+  const damageType = step.damageProfile?.type ?? config.damageTypes?.[0]?.value ?? config.damageTypes?.[0];
+  const melee = /\(melee/i.test(step.name ?? "");
+  setTarget(targetDoc);
+  const roll = await timeout(blast.attack({ element, damageType, melee, mapIncreases: Math.min(2, attackIndex), event: shift() }));
+  if (roll === "TIMEOUT" || !roll) return `${step.name}: roll timed out`;
+  const degree = roll.degreeOfSuccess;
+  let text = `${step.name} (MAP ${attackIndex}) vs ${targetDoc.name}: ${roll.total} ${degreeName(degree)}`;
+  if (degree >= 2) {
+    lastHit.set(actor.id, targetDoc.id);
+    const damage = await timeout(blast.damage({ element, damageType, melee, outcome: degree === 3 ? "criticalSuccess" : "success", actionCost: step.elementalBlastActionCost ?? 1, event: shift() }));
+    if (damage && damage !== "TIMEOUT") text += `; ${await applyDamage(targetDoc, damage, "damage")}`;
+  } else lastHit.delete(actor.id); // Grab and other riders need the last action to have hit.
+  return text;
+}
+
+// Quick Bomber and other bomb throws: draw a bomb (Interact), then Strike with it.
+async function bombStrike(actor, step) {
+  // The plan names the bomb it priced (Quick Bomber's backing Strike); the name match is only a fallback.
+  const planned = actor.items.get(step?.activityProfile?.backingStrike?.item?.id ?? "");
+  const bomb = (planned && Number(planned.quantity) > 0 ? planned : null)
+    ?? actor.itemTypes.weapon.find((item) => item.system.traits.value.includes("bomb") && Number(item.quantity) > 0 && /fire|frost|acid|shock|vial/i.test(item.name))
+    ?? actor.itemTypes.weapon.find((item) => item.system.traits.value.includes("bomb") && Number(item.quantity) > 0);
+  if (!bomb) return null;
+  if (bomb.system.equipped.carryType !== "held") await bomb.update({ "system.equipped.carryType": "held", "system.equipped.handsHeld": 1 });
+  return bomb;
+}
+
 async function strikeOnce(actor, step, targetDoc, attackIndex) {
-  const itemId = step?.item?.id ?? step?.strike?.item?.id;
+  if (step?.elementalBlastConfig) return blastOnce(actor, step, targetDoc, attackIndex);
+  const bomb = step?.activityProfile?.bomb === true ? await bombStrike(actor, step) : null;
+  const itemId = bomb?.id ?? step?.item?.id ?? step?.strike?.item?.id;
   // An eidolon's Strike is rolled by the eidolon (on the summoner's shared MAP).
   const eidolonActor = step?.activityProfile?.eidolonStrike ? canvas.scene.tokens.get(step.activityProfile.eidolonTokenId)?.actor : null;
   const strikes = (eidolonActor ?? actor).system.actions ?? [];
@@ -179,16 +215,19 @@ async function strikeOnce(actor, step, targetDoc, attackIndex) {
     lastHit.set(actor.id, targetDoc.id);
     const damage = await timeout(degree === 3 ? strike.critical({ event: shift() }) : strike.damage({ event: shift() }));
     if (damage && damage !== "TIMEOUT") text += `; ${await applyDamage(targetDoc, damage, "damage")}`;
-  }
+  } else lastHit.delete(actor.id); // Grab and other riders need the last action to have hit.
   return text;
 }
 
 // Enemies (relative to the caster) under an area: within its size of the placement centre.
-function areaTargets(casterDoc, step) {
-  const center = step.activityProfile?.areaPlacementCenter ?? step.activityProfile?.areaPlacementAimPoint;
-  const size = Number(step.targetingProfile?.distance) || 15;
-  if (!center) return [];
+function areaTargets(casterDoc, step, spell = null) {
   const grid = canvas.grid.size;
+  // An emanation centres on the caster (Divine Wrath's is placed, Eclipse Burst's is not).
+  const emanation = String(spell?.system?.area?.type ?? step.item?.system?.area?.type ?? "") === "emanation";
+  const casterCenter = { x: casterDoc.x + (casterDoc.width * grid) / 2, y: casterDoc.y + (casterDoc.height * grid) / 2 };
+  const center = emanation ? casterCenter : (step.activityProfile?.areaPlacementCenter ?? step.activityProfile?.areaPlacementAimPoint);
+  const size = Number(step.targetingProfile?.distance ?? spell?.system?.area?.value) || 15;
+  if (!center) return [];
   return canvas.scene.tokens.contents.filter((doc) => doc.id !== casterDoc.id && doc.disposition !== casterDoc.disposition && hp(doc.actor) > 0)
     .filter((doc) => Math.hypot(doc.x + (doc.width * grid) / 2 - center.x, doc.y + (doc.height * grid) / 2 - center.y) / grid * 5 <= size);
 }
@@ -236,19 +275,24 @@ async function applySpellEffects(spell, casterDoc, step, targets) {
 }
 
 async function castSpell(actor, casterDoc, step) {
-  const spell = actor.items.get(step.item?.id) ?? null;
+  const source = actor.items.get(step.item?.id) ?? null;
+  // A scroll or wand: cast its stored spell with the caster's matching tradition (its DC).
+  const consumable = source?.type === "consumable" ? source : null;
+  const spell = consumable ? consumable.embeddedSpell : source;
   if (!spell) return "spell item not found";
-  const entry = spell.spellcasting;
+  const traditions = spell.system?.traits?.traditions ?? [];
+  const entry = consumable
+    ? (actor.spellcasting?.find((candidate) => candidate.statistic && traditions.includes(candidate.tradition)) ?? actor.spellcasting?.find((candidate) => candidate.statistic))
+    : spell.spellcasting;
   const rank = Number(step.castRank ?? step.rank ?? spell.rank) || spell.rank;
   try {
     // Posts the real spell card, so the chat shows what was cast (resolution below is still ours).
-    if (typeof entry?.cast === "function") await timeout(entry.cast(spell, { rank }), 6000);
+    // A consumable spends its own use: the scroll is used up, the wand's charge spent.
+    if (consumable) await timeout(consumable.consume(), 6000);
+    else if (typeof entry?.cast === "function") await timeout(entry.cast(spell, { rank }), 6000);
   } catch (error) {
     return `cast failed: ${error.message}`;
   }
-  // Cast from a scroll: it's used up (a wand would spend its charge the same way).
-  const scroll = actor.itemTypes.consumable.find((item) => item.system?.spell?._id === spell.id || (step.name && item.name === step.item?.name));
-  if (scroll?.system?.category === "scroll") await scroll.update({ "system.quantity": Math.max(0, (Number(scroll.system.quantity) || 1) - 1) });
   const role = String(step.role ?? "");
   const average = Number(step.damageProfile?.average ?? step.averageDamage ?? step.activityProfile?.averageDamage) || 0;
   const conditions = [
@@ -264,19 +308,28 @@ async function castSpell(actor, casterDoc, step) {
     return `${spell.name} (rank ${rank}) heals ${targetDoc.name} ${before}→${hp(targetDoc.actor)} HP`;
   }
   const buffRecipients = buffTargets(casterDoc, step, average, conditions);
-  const targets = buffRecipients ?? (step.targetingProfile?.area === true ? areaTargets(casterDoc, step) : [stepTargetToken(step)].filter(Boolean));
+  // Electric Arc's second creature, Chain Lightning's links, Blazing Bolt's other rays: the planned extras.
+  const extraDocs = (Array.isArray(step.extraTargets) ? step.extraTargets : []).map((extra) => tokenDoc(extra?.token?.id ?? extra?.id));
+  const targets = buffRecipients ?? (step.targetingProfile?.area === true ? areaTargets(casterDoc, step, spell) : [stepTargetToken(step), ...extraDocs].filter(Boolean));
   if (!targets.length) return `${spell.name} (rank ${rank}) cast; no target resolved`;
-  if (!average && !conditions.length) {
+  // Aimed at yourself or an ally (Shields of the Spirit): its effect, never an attack on them.
+  const friendly = targets.every((doc) => doc.disposition === casterDoc.disposition);
+  if ((!average && !conditions.length) || friendly) {
     const applied = await applySpellEffects(spell, casterDoc, step, targets);
     return `${spell.name} (rank ${rank}) cast on ${targets.map((doc) => doc.name).join(", ")}${applied ? `; ${applied}` : " (effect not simulated)"}`;
   }
   const save = spell.system?.defense?.save?.statistic;
   const basic = spell.system?.defense?.save?.basic === true;
   const dc = Number(entry?.statistic?.dc?.value ?? entry?.system?.spelldc?.dc) || 20;
+  // Only a spell with the attack trait rolls against AC; one with neither save nor attack (Force
+  // Barrage) simply hits.
+  const attackSpell = (spell.system?.traits?.value ?? []).includes("attack");
   const parts = [];
   for (const targetDoc of targets) {
     let degree;
-    if (save && targetDoc.actor.saves?.[save]) {
+    if (!save && !attackSpell) {
+      degree = 2;
+    } else if (save && targetDoc.actor.saves?.[save]) {
       const roll = await timeout(targetDoc.actor.saves[save].roll({ dc: { value: dc }, event: shift() }));
       degree = roll === "TIMEOUT" ? 1 : roll.degreeOfSuccess;
       // From the target's side: its success is the spell's failure.
@@ -291,7 +344,7 @@ async function castSpell(actor, casterDoc, step) {
       if (d20 === 1) degree = Math.max(0, degree - 1);
     }
     const multiplier = save ? (basic ? [0, 0.5, 1, 2][degree] : (degree >= 2 ? 1 : 0)) : [0, 0, 1, 2][degree];
-    let text = `${targetDoc.name}: ${save ? `${save} ${degreeName(3 - degree)}` : `attack ${degreeName(degree)}`}`;
+    let text = `${targetDoc.name}: ${save ? `${save} ${degreeName(3 - degree)}` : attackSpell ? `attack ${degreeName(degree)}` : "hits"}`;
     if (average && multiplier > 0) text += `; ${await applyDamage(targetDoc, Math.round(average * multiplier), "damage")}`;
     if (conditions.length && degree >= 2) for (const condition of conditions) text += `; ${await addCondition(targetDoc, condition)}`;
     parts.push(text);
@@ -370,13 +423,22 @@ async function resolveStep(api, context, plannedStep, turn) {
   const planned = stepTargetToken(plannedStep);
   const retarget = [];
   if (planned && planned.disposition !== casterDoc?.disposition && hp(planned.actor) <= 0) {
+    // Like the panel's executor (livingTargetInReach): only a foe this step still reaches from here.
+    // A step that moves first measures from where it lands, so it keeps the nearest foe.
+    const movesFirst = Boolean(plannedStep.destination ?? plannedStep.activityProfile?.attackCenter) && plannedStep.activityProfile?.strideCount > 0;
+    const reach = Number(plannedStep.targetingProfile?.maxRange) || Number(plannedStep.range?.max)
+      || Number(plannedStep.activityProfile?.strikeReach) || Number(actor?.getReach?.({ action: "attack" })) || 5;
     const living = canvas.scene.tokens.contents
       .filter((doc) => doc.disposition !== casterDoc.disposition && hp(doc.actor) > 0)
+      .filter((doc) => movesFirst || footprintGapFeet(casterDoc, doc) <= reach)
       .toSorted((left, right) => Math.hypot(left.x - casterDoc.x, left.y - casterDoc.y) - Math.hypot(right.x - casterDoc.x, right.y - casterDoc.y))[0];
     if (living) {
       const reference = { id: living.id, name: living.name, type: "enemy" };
       step = { ...plannedStep, suggestedTarget: reference, preferredTarget: reference };
       retarget.push(`retargets ${living.name} (planned target is down)`);
+    } else {
+      // The panel stops here and asks for another target: with none in reach the step doesn't run.
+      return `skipped: planned target is down and no living foe is in reach (${reach} ft)`;
     }
   }
   const slug = String(step.slug ?? "").toLowerCase();
@@ -388,7 +450,7 @@ async function resolveStep(api, context, plannedStep, turn) {
     if (!isStep) moves.push(...await provokeReactions(casterDoc, "moved", turn.round));
     if (hp(actor) <= 0) return moves.join("; ");
     await moveTo(casterDoc, center);
-    moves.push(`moves to ${Math.round(center.x / 100)},${Math.round(center.y / 100)}`);
+    moves.push(`moves to ${Math.floor(center.x / canvas.grid.size)},${Math.floor(center.y / canvas.grid.size)}`);
   }
   const targetDoc = stepTargetToken(step);
   if (step.activityProfile?.drawsWeapon && step.item?.id) {
@@ -419,7 +481,8 @@ async function resolveStep(api, context, plannedStep, turn) {
       const count = MULTI_STRIKE.test(step.name) ? 2 : 1;
       const results = [];
       for (let i = 0; i < count; i += 1) {
-        results.push(await strikeOnce(actor, step, targetDoc, turn.attacks));
+        // Each Strike of a Flurry/Double Slice takes the next MAP tier (Double Slice's shared tier aside).
+        results.push(await strikeOnce(actor, step, targetDoc, turn.attacks + (MULTI_STRIKE.test(step.name) && !/double slice/i.test(step.name) ? i : 0)));
         if (!MULTI_STRIKE.test(step.name)) turn.attacks += 1;
       }
       if (MULTI_STRIKE.test(step.name)) turn.attacks += 2;
@@ -440,6 +503,7 @@ async function resolveStep(api, context, plannedStep, turn) {
     outcome = await recallKnowledge(actor, targetDoc);
   } else if (spellItem) {
     outcome = await castSpell(actor, casterDoc, step);
+    if (step.item?.type === "consumable") outcome = `from ${step.item.name}: ${outcome}`;
   } else if (step.item?.type === "consumable" && step.role === "healing") {
     // PF2e posts the potion's healing roll for the GM to apply: apply it to whoever was fed it.
     const patient = (targetDoc && targetDoc.disposition === casterDoc?.disposition) ? targetDoc : casterDoc;
@@ -467,12 +531,41 @@ async function resolveStep(api, context, plannedStep, turn) {
     const grabbed = canvas.scene.tokens.contents.find((doc) => doc.disposition !== casterDoc.disposition
       && doc.actor?.conditions?.bySlug?.("grabbed")?.length && Math.hypot(doc.x - casterDoc.x, doc.y - casterDoc.y) <= 2 * canvas.grid.size * Math.max(casterDoc.width, 1));
     outcome = grabbed ? await applyDamage(grabbed, Number(step.averageDamage ?? step.damageProfile?.average) || 10, "Constrict") : "nobody grabbed";
+  } else if (/(^|-)battle-medicine$/.test(slug)) {
+    // PF2e posts the Medicine check for the GM: roll it against the best DC the healer's rank
+    // allows, heal the patient, and mark them immune to this healer's Battle Medicine for a day.
+    const patient = targetDoc && targetDoc.disposition === casterDoc?.disposition ? targetDoc : casterDoc;
+    const rank = Number(actor.skills?.medicine?.rank) || 0;
+    const [dc, bonus] = rank >= 4 ? [40, 50] : rank >= 3 ? [30, 30] : rank >= 2 ? [20, 10] : [15, 0];
+    const check = (await new Roll(`1d20 + ${Number(actor.skills?.medicine?.mod) || 0}`).evaluate()).total;
+    const degree = check >= dc + 10 ? 3 : check >= dc ? 2 : check <= dc - 10 ? 0 : 1;
+    const amount = degree === 3 ? (await new Roll(`4d8 + ${bonus}`).evaluate()).total
+      : degree === 2 ? (await new Roll(`2d8 + ${bonus}`).evaluate()).total : 0;
+    const before = hp(patient.actor);
+    if (amount > 0) {
+      await patient.actor.update({ "system.attributes.hp.value": Math.min(patient.actor.system.attributes.hp.max, before + amount) });
+      await reviveIfDying(patient.actor);
+    }
+    await patient.actor.createEmbeddedDocuments("Item", [{ name: "Effect: Battle Medicine Immunity", type: "effect", img: "icons/svg/aura.svg" }]).catch(() => null);
+    outcome = `Medicine ${check} vs DC ${dc} ${degreeName(degree)}; ${patient.name} ${before}→${hp(patient.actor)} HP; now immune to Battle Medicine`;
   } else if (/(^|-)(stride|step)$/.test(slug) || step.requiresDestination) {
     outcome = "";
   } else {
     // Everything else runs through the module's own executor (Raise a Shield, Stand, Exploit...).
     const result = await timeout(api.executor.executeDraftStep({ context, step, event: shift(), choices: targetDoc ? { targetTokenIds: [targetDoc.id] } : {} }), 6000);
-    outcome = result === "TIMEOUT" ? "executor timed out" : `${result?.status ?? "?"}${result?.error ? `: ${result.error}` : ""}`;
+    const openWindows = () => [...(foundry.applications?.instances?.values?.() ?? [])].map((app) => `${app.constructor?.name}: ${app.title ?? ""}`).join(" / ");
+    outcome = result === "TIMEOUT" ? `executor timed out [open: ${openWindows() || "none"}]` : `${result?.status ?? "?"}${result?.choices?.length ? ` (${result.choices.join(", ")})` : ""}${result?.error ? `: ${result.error}` : ""}`;
+    // An action with a self-effect (Channel Elements, Rage, a stance) posts a card whose button the
+    // player clicks to apply it: do that click here.
+    const selfEffect = actor.items.get(step.item?.id)?.system?.selfEffect;
+    if (selfEffect?.uuid && result !== "TIMEOUT" && result?.status !== "error") {
+      const effect = await fromUuid(selfEffect.uuid).catch(() => null);
+      const slugOf = (item) => item?.slug ?? item?.system?.slug;
+      if (effect && !actor.itemTypes.effect.some((entry) => slugOf(entry) === slugOf(effect) || entry.name === effect.name)) {
+        await actor.createEmbeddedDocuments("Item", [effect.toObject()]).catch(() => null);
+        outcome += `; applies ${effect.name}`;
+      }
+    }
   }
   // Spellstrike resolves as a plain Strike here (no Spellstrike card), so mark it spent the way
   // Combater does in play; a conflux spell recharges it.
@@ -524,16 +617,17 @@ function snapshot(combat) {
   return combat.combatants.contents.map((combatant) => `${combatant.token?.name}:${hp(combatant.actor)}`).join(" ");
 }
 
-export async function runAutofillBattle({ battle = "warband", maxRounds = 5, playerView = true, party: partyKey = "core" } = {}) {
+export async function runAutofillBattle({ battle = "warband", maxRounds = 5, playerView = true, party: partyKey = "core", spec: customSpec = null } = {}) {
   if (game.dice3d && !globalThis.__combaterDsnStub) {
     // Dice So Nice waits on its 3D animation before posting; not needed for a scripted fight.
     game.dice3d.showForRoll = async () => true;
     globalThis.__combaterDsnStub = true;
   }
-  const base = BATTLES[battle];
+  const base = customSpec ?? BATTLES[battle];
   if (!base) throw new Error(`Unknown battle "${battle}"`);
-  if (!PARTIES[partyKey]) throw new Error(`Unknown party "${partyKey}"`);
-  const spec = { ...base, t: [...PARTIES[partyKey], ...base.t.filter((entry) => entry[3] !== "party")] };
+  if (!customSpec && !PARTIES[partyKey]) throw new Error(`Unknown party "${partyKey}"`);
+  // A custom spec (the class sweep) brings its own party.
+  const spec = customSpec ?? { ...base, t: [...PARTIES[partyKey], ...base.t.filter((entry) => entry[3] !== "party")] };
   const api = await engine();
   api.executor = await import(`${globalThis.location.origin}/modules/pf2e-combater/scripts/engine/action/executor.js`);
   const folder = game.folders.find((entry) => entry.name === FOLDER_NAME && entry.type === "Actor");
@@ -543,6 +637,12 @@ export async function runAutofillBattle({ battle = "warband", maxRounds = 5, pla
   const tokens = await placeCase(scene, spec, folder);
   const combat = await startCombat(scene, tokens, spec);
   for (let i = 0; i < 60 && !tokens.every((token) => canvas.tokens.get(token.id)); i++) await wait(100);
+  // Debug: globalThis.__startHp = { "<token name>": 0.05 } starts that combatant at that share of its HP.
+  for (const [tokenName, share] of Object.entries(globalThis.__startHp ?? {})) {
+    const doc = tokens.find((token) => token.name === tokenName);
+    const target = doc?.actor;
+    if (target) await target.update({ "system.attributes.hp.value": Math.max(1, Math.round(target.system.attributes.hp.max * share)) });
+  }
   // Random initiative (no roll prompts): the order changes from fight to fight.
   await combat.updateEmbeddedDocuments("Combatant", combat.combatants.contents.map((combatant) => ({ _id: combatant.id, initiative: Math.floor(Math.random() * 20) + 10 })));
   await combat.update({ turn: 0, round: 1 });
@@ -579,7 +679,24 @@ export async function runAutofillBattle({ battle = "warband", maxRounds = 5, pla
       const plans = api.planner.buildTurnPlans(context, built.candidates, { includeCoverage: false, approachCandidates: built.approachable });
       const planMs = Math.round(performance.now() - started);
       const plan = plans[0];
-      const entry = { round, name, hp: `${hp(actor)}/${actor.system.attributes.hp.max}`, planMs, plan: planText(plan), score: Math.round(plan?.score ?? 0), cost: Number(plan?.totalCost ?? 0), budget: Number(plan?.actionBudget?.totalActions ?? plan?.actionBudget?.total ?? 3), alternatives: plans.slice(1, 3).map((alt) => `${Math.round(alt.score)}: ${planText(alt)}`), steps: [] };
+      const entry = { round, name, side: Number(combatant.token?.disposition) > 0 ? "party" : "enemies", candidateCount: built.candidates.length, hp: `${hp(actor)}/${actor.system.attributes.hp.max}`, planMs, statesExpanded: plan?.searchDiagnostics?.statesExpanded ?? null, plan: planText(plan), score: Math.round(plan?.score ?? 0), cost: Number(plan?.totalCost ?? 0), budget: Number(plan?.actionBudget?.totalActions ?? plan?.actionBudget?.total ?? 3), alternatives: plans.slice(1, 3).map((alt) => `${Math.round(alt.score)}: ${planText(alt)}`), steps: [] };
+      // Blind player test: globalThis.__playerSnapshotFor = Set of token names. The state is read
+      // before the plan runs, from PF2e and the canvas only (no Combater candidates or scores).
+      // NPC test: globalThis.__npcSnapshot = true snapshots every NPC turn the same way.
+      if (globalThis.__playerSnapshotFor?.has?.(name) || (globalThis.__npcSnapshot === true && !isPc)) {
+        try {
+          const { readTurnState } = await import(`${globalThis.location.origin}/modules/pf2e-combater/scripts/dev/live-autofill/turn-state.js`);
+          entry.state = readTurnState(actor, combatant, combat, globalThis.__battleWalls ?? [], context);
+        } catch (error) {
+          entry.state = { error: String(error?.message ?? error) };
+        }
+      }
+      // Debug: globalThis.__dumpCandidatesFor = "<token name>" records what the planner chose from.
+      if (globalThis.__dumpCandidatesFor === name) {
+        globalThis.__lastPlanInput = { context, built, api };
+        entry.candidates = built.candidates.map((candidate) => `${candidate.name}: ${Math.round(candidate.score ?? 0)}`);
+        entry.rejected = (built.rejected ?? []).map((candidate) => `${candidate.name}: ${candidate.reason ?? candidate.rejectionReason ?? candidate.reasons?.at?.(-1) ?? "?"}`);
+      }
       // An outsized score points at a pricing bug: keep the per-step internals for inspection.
       if (Number(plan?.score) > 900) {
         entry.debug = plan.steps.map((step) => ({ name: step.name, score: step.score, delta: step.projectedScoreDelta, boosted: Boolean(step.rangeBoostedFrom), approach: Boolean(step.needsApproach), mapBase: step.mapBase?.score }));

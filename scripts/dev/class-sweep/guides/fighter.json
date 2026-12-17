@@ -1,0 +1,122 @@
+{
+ "class": "fighter",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/remastered-fighter/",
+  "https://rpgbot.net/p2/characters/classes/remastered-fighter/fighter-feats/",
+  "https://theroleplayersguild.com/articles/pf2e/feat-guides/fighter"
+ ],
+ "default": {
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Clever Improviser",
+   "Adaptive Adept",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Multitalented"
+  ],
+  "weapons": [
+   [
+    "Greatsword",
+    2
+   ]
+  ],
+  "armor": "Full Plate",
+  "keyAttribute": "str",
+  "classFeats": {
+   "1": [
+    "Vicious Swing",
+    "Snagging Strike",
+    "Reactive Shield",
+    "Double Slice"
+   ],
+   "2": [
+    "Dueling Parry",
+    "Rebounding Toss",
+    "Aggressive Block"
+   ],
+   "4": [
+    "Slam Down",
+    "Powerful Shove",
+    "Dual-Handed Assault",
+    "Twin Parry"
+   ],
+   "6": [
+    "Dazing Blow",
+    "Reflexive Shield",
+    "Shatter Defenses",
+    "Advanced Weapon Training"
+   ],
+   "8": [
+    "Dueling Riposte",
+    "Blind-Fight",
+    "Felling Strike",
+    "Mobile Shot Stance"
+   ],
+   "10": [
+    "Tactical Reflexes",
+    "Agile Grace",
+    "Certain Strike",
+    "Twin Riposte"
+   ],
+   "12": [
+    "Lunging Stance",
+    "Brutal Finish",
+    "Paragon's Guard",
+    "Dueling Dance (Fighter)"
+   ],
+   "14": [
+    "Desperate Finisher",
+    "Guiding Riposte",
+    "Guiding Finish",
+    "Two-Weapon Flurry"
+   ],
+   "16": [
+    "Improved Reflexive Shield",
+    "Twinned Defense (Fighter)",
+    "Multishot Stance",
+    "Overwhelming Blow"
+   ],
+   "18": [
+    "Savage Critical",
+    "Impossible Volley",
+    "Smash from the Air"
+   ],
+   "20": [
+    "Boundless Reprisals",
+    "Ultimate Flexibility",
+    "Weapon Supremacy"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Titan Wrestler",
+   "Intimidating Glare",
+   "Battle Cry",
+   "Quick Jump",
+   "Battle Medicine",
+   "Quick Repair",
+   "Scare to Death",
+   "Terrified Retreat",
+   "Powerful Leap"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Diehard",
+   "Fleet",
+   "Incredible Initiative",
+   "Shield Block",
+   "Ride",
+   "Canny Acumen",
+   "Fast Recovery"
+  ],
+  "notes": "RPGBOT/Role Players Guild: Toughness first, Full Plate for Str builds, Reactive Strike core. Greatsword default (Vicious Swing); shield build swaps to Reactive Shield/Quick Shield Block line; sword+shield or two-weapon (Double Slice, Twin Parry, Agile Grace, Two-Weapon Flurry, Twinned Defense) variants not separate subclasses."
+ },
+ "subclasses": {
+  "null": {
+   "notes": "No subclass."
+  }
+ }
+}

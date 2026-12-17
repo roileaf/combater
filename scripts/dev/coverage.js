@@ -14,7 +14,7 @@ function itemSlug(item) {
   return slugify(item?.system?.slug ?? item?.slug ?? item?.name);
 }
 
-const CLASS_TRAITS = new Set([
+export const CLASS_TRAITS = new Set([
   "alchemist", "barbarian", "bard", "champion", "cleric", "druid", "fighter",
   "commander", "gunslinger", "inventor", "investigator", "kineticist", "magus", "monk",
   "oracle", "psychic", "ranger", "rogue", "sorcerer", "summoner", "swashbuckler",

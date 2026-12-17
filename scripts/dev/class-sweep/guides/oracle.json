@@ -1,0 +1,339 @@
+{
+  "class": "oracle",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/oracle/",
+    "https://rpgbot.net/p2/characters/classes/oracle/mysteries/"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Staff",
+        2
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "cha",
+    "classFeats": {
+      "1": [
+        "Oracular Warning",
+        "Foretell Harm",
+        "Whispers of Weakness",
+        "Trance of Celerity"
+      ],
+      "2": [
+        "Meddling Futures",
+        "Divine Aegis",
+        "Domain Acumen"
+      ],
+      "4": [
+        "Thousand Visions",
+        "Knowledge of Shapes",
+        "Bespell Strikes"
+      ],
+      "6": [
+        "Advanced Revelation",
+        "Spiritual Sense",
+        "Gifted Power"
+      ],
+      "8": [
+        "Read Disaster",
+        "Debilitating Dichotomy",
+        "Surging Might"
+      ],
+      "10": [
+        "On Borrowed Time",
+        "Roll the Bones of Fate",
+        "The Dead Walk"
+      ],
+      "12": [
+        "Greater Revelation",
+        "Domain Fluency",
+        "Epiphany at the Crossroads"
+      ],
+      "14": [
+        "Mysterious Repertoire",
+        "Revelation's Focus",
+        "Forestall Curse"
+      ],
+      "16": [
+        "Diverse Mystery",
+        "Conduit of Void and Vitality",
+        "Portentous Spell"
+      ],
+      "18": [
+        "Blaze of Revelation",
+        "Divine Effusion"
+      ],
+      "20": [
+        "Mystery Conduit",
+        "Oracular Providence",
+        "Paradoxical Mystery"
+      ]
+    },
+    "skillFeats": [
+      "Lie to Me",
+      "Intimidating Glare",
+      "Battle Cry",
+      "Recognize Spell",
+      "Group Impression",
+      "Quick Coercion",
+      "Scare to Death",
+      "Arcane Sense",
+      "Cat Fall",
+      "Assurance"
+    ],
+    "generalFeats": [
+      "Toughness",
+      "Armor Proficiency",
+      "Incredible Initiative",
+      "Shield Block",
+      "Canny Acumen",
+      "Fleet",
+      "Diehard",
+      "Fast Recovery"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adapted Cantrip",
+      "Haughty Obstinacy",
+      "Sense Allies",
+      "Group Aid",
+      "Cooperative Soul",
+      "Hardy Traveler",
+      "Bounce Back"
+    ],
+    "spells": [
+      "Divine Lance",
+      "Guidance",
+      "Shield",
+      "Stabilize",
+      "Bless",
+      "Heal",
+      "Harm",
+      "Bane",
+      "Command",
+      "Fear",
+      "Sanctuary",
+      "Spiritual Weapon",
+      "Dispel Magic",
+      "Restoration",
+      "Blazing Armory",
+      "Heroism",
+      "Holy Light",
+      "Blindness",
+      "Crisis of Faith",
+      "Divine Wrath",
+      "Spiritual Guardian",
+      "Flame Strike",
+      "Banishment",
+      "Blade Barrier"
+    ],
+    "notes": "Sources: RPGBOT oracle + mysteries pages (mysteries page omits Ashes/Blight/Time; those entries are inferred). RPGBOT says oracles are poor with weapons. Cha divine spontaneous caster; casts Heal/Harm/Spiritual Weapon and uses revelation spells while keeping the curse manageable."
+  },
+  "subclasses": {
+    "Ancestors": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Command",
+        "Spiritual Weapon",
+        "Spirit Sense",
+        "Heroism",
+        "Anointed Ground",
+        "Spiritual Guardian"
+      ],
+      "notes": "Ancestors: ghostly support and fear effects; Shield/Spiritual Weapon plus Heal."
+    },
+    "Ashes": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Heal",
+        "Harm",
+        "Bane",
+        "Sudden Blight",
+        "Blazing Armory",
+        "Fear",
+        "Flame Strike",
+        "Holy Light",
+        "Spiritual Weapon"
+      ],
+      "notes": "Ashes: cleansing fire/regrowth; mixes fire damage with healing."
+    },
+    "Battle": {
+      "weapons": [
+        [
+          "Longsword",
+          1
+        ],
+        [
+          "Steel Shield",
+          1
+        ]
+      ],
+      "armor": "Half Plate",
+      "classFeats": {
+        "1": [
+          "Foretell Harm",
+          "Oracular Warning",
+          "Whispers of Weakness"
+        ],
+        "4": [
+          "Bespell Strikes",
+          "Thousand Visions"
+        ],
+        "8": [
+          "Surging Might",
+          "Debilitating Dichotomy"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Bane",
+        "Spiritual Weapon",
+        "Blazing Armory",
+        "Heroism",
+        "Anointed Ground",
+        "Divine Wrath",
+        "Spiritual Guardian"
+      ],
+      "notes": "Battle: front-line caster with a martial weapon and shield, armed with Bless and Heroism."
+    },
+    "Blight": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Harm",
+        "Bane",
+        "Command",
+        "Fear",
+        "Sudden Blight",
+        "Blindness",
+        "Enervation",
+        "Impending Doom",
+        "Flame Strike",
+        "Spiritual Weapon"
+      ],
+      "notes": "Blight: harmful debuffs and Harm."
+    },
+    "Bones": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Harm",
+        "Bone Shield",
+        "Bone Spray",
+        "Death Knell",
+        "Rouse Skeletons",
+        "Vampiric Feast",
+        "Enervation",
+        "Skeleton Army",
+        "Heal"
+      ],
+      "notes": "Bones: death-flavoured controller with Harm and Bone Spray."
+    },
+    "Cosmos": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Moonlight Ray",
+        "Everlight",
+        "Guiding Star",
+        "Holy Light",
+        "Cloak of Light",
+        "Vital Beacon",
+        "Heroism"
+      ],
+      "notes": "Cosmos: light and stars, radiant control and support."
+    },
+    "Flames": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Blazing Armory",
+        "Fireproof",
+        "Flame Strike",
+        "Heroism",
+        "Anointed Ground",
+        "Divine Wrath",
+        "Spiritual Weapon"
+      ],
+      "notes": "Flames: blaster style with Flame Strike and burn effects; fire resistance late."
+    },
+    "Life": {
+      "spells": [
+        "Divine Lance",
+        "Stabilize",
+        "Bless",
+        "Heal",
+        "Restoration",
+        "Sound Body",
+        "Breath of Life",
+        "Soothing Spring",
+        "Vital Beacon",
+        "Healing Well",
+        "Field of Life",
+        "Spiritual Weapon"
+      ],
+      "notes": "Life: top healer with Heal and vitality effects; Divine Lance cantrip."
+    },
+    "Lore": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Command",
+        "Bane",
+        "Heal",
+        "Enfeeble",
+        "Blindness",
+        "Heroism",
+        "Spiritual Weapon",
+        "Dispel Magic",
+        "Banishment"
+      ],
+      "notes": "Lore: scholarly debuffs and utility; low damage."
+    },
+    "Tempest": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Gentle Breeze",
+        "Spiritual Weapon",
+        "Flame Strike",
+        "Divine Wrath",
+        "Blessing of Defiance"
+      ],
+      "notes": "Tempest: storm and sea themed; divine list lacks lightning so it leans on Spiritual Weapon and Harm."
+    },
+    "Time": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Rewinding Step",
+        "Heroism",
+        "Defensive Prescience",
+        "Spiritual Weapon",
+        "Spiritual Guardian"
+      ],
+      "notes": "Time: tempo buffs and reaction tricks."
+    }
+  }
+}

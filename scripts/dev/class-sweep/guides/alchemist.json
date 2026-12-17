@@ -1,0 +1,330 @@
+{
+ "class": "alchemist",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/alchemist",
+  "https://rpgbot.net/p2/characters/classes/alchemist/research-fields/"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Crossbow",
+    2
+   ],
+   [
+    "Dagger",
+    1
+   ]
+  ],
+  "armor": "Studded Leather Armor",
+  "keyAttribute": "int",
+  "classFeats": {
+   "1": [
+    "Quick Bomber",
+    "Far Lobber"
+   ],
+   "2": [
+    "Smoke Bomb",
+    "Poison Resistance",
+    "Revivifying Mutagen"
+   ],
+   "4": [
+    "Calculated Splash",
+    "Efficient Alchemy (Alchemist)",
+    "Healing Bomb"
+   ],
+   "6": [
+    "Debilitating Bomb",
+    "Directional Bombs",
+    "Combine Elixirs"
+   ],
+   "8": [
+    "Sticky Bomb",
+    "Glitter Crystals",
+    "Improved Invigorating Elixir"
+   ],
+   "10": [
+    "Expanded Splash",
+    "Greater Debilitating Bomb",
+    "Advanced Efficient Alchemy"
+   ],
+   "12": [
+    "Uncanny Bombs",
+    "Extend Elixir"
+   ],
+   "14": [
+    "True Debilitating Bomb",
+    "Greater Merciful Elixir"
+   ],
+   "16": [
+    "Exploitive Bomb",
+    "Eternal Elixir",
+    "Persistent Mutagen"
+   ],
+   "18": [
+    "Perfect Debilitation",
+    "Improbable Elixirs"
+   ],
+   "20": [
+    "Mega Bomb",
+    "Perfect Mutagen"
+   ]
+  },
+  "skillFeats": [
+   "Specialty Crafting",
+   "Assurance",
+   "Impeccable Crafting",
+   "Battle Medicine",
+   "Recognize Spell",
+   "Quick Identification",
+   "Trick Magic Item",
+   "Dubious Knowledge"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Canny Acumen",
+   "Incredible Initiative",
+   "Fleet",
+   "Shield Block",
+   "Armor Proficiency",
+   "Diehard",
+   "Fast Recovery",
+   "Weapon Proficiency"
+  ],
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Multitalented",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Natural Skill",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Group Aid",
+   "Incredible Improvisation"
+  ],
+  "spells": [],
+  "notes": "From RPGBOT alchemist handbook (fetched): Quick Bomber crucial, Far Lobber, Smoke Bomb, Poison Resistance, Calculated Splash and Debilitating Bomb must-haves, Sticky Bomb, Expanded Splash, Uncanny Bombs essential, True Debilitating, Exploitive Bomb, Eternal Elixir, Mega Bomb; crossbow + dagger; Toughness, Canny Acumen; Specialty/Impeccable Crafting with Assurance. Handbook names no pick at 18, so that is judgment. Research-fields article: Bomber best for combat, Mutagenist is the melee alternative, Chirurgeon not combat-focused; per-field feat lists beyond that are judgment. No spells."
+ },
+ "subclasses": {
+  "Bomber": {
+   "weapons": [
+    [
+     "Crossbow",
+     2
+    ],
+    [
+     "Dagger",
+     1
+    ]
+   ],
+   "classFeats": {
+    "1": [
+     "Quick Bomber",
+     "Far Lobber"
+    ],
+    "2": [
+     "Smoke Bomb",
+     "Demolition Charge"
+    ],
+    "4": [
+     "Calculated Splash",
+     "Healing Bomb"
+    ],
+    "6": [
+     "Debilitating Bomb",
+     "Directional Bombs"
+    ],
+    "8": [
+     "Sticky Bomb",
+     "Glitter Crystals"
+    ],
+    "10": [
+     "Expanded Splash",
+     "Greater Debilitating Bomb",
+     "Sour Bomb"
+    ],
+    "12": [
+     "Uncanny Bombs"
+    ],
+    "14": [
+     "True Debilitating Bomb"
+    ],
+    "16": [
+     "Exploitive Bomb"
+    ],
+    "18": [
+     "Perfect Debilitation"
+    ],
+    "20": [
+     "Mega Bomb"
+    ]
+   },
+   "notes": "RPGBOT: Bomber is the simplest and best combat field; Calculated/Expanded Splash, Sticky Bomb, Uncanny Bombs."
+  },
+  "Chirurgeon": {
+   "weapons": [
+    [
+     "Crossbow",
+     2
+    ],
+    [
+     "Dagger",
+     1
+    ]
+   ],
+   "classFeats": {
+    "1": [
+     "Quick Bomber",
+     "Soothing Vials"
+    ],
+    "2": [
+     "Smoke Bomb",
+     "Clotting Elixirs"
+    ],
+    "4": [
+     "Calculated Splash",
+     "Healing Bomb",
+     "Invigorating Elixir"
+    ],
+    "6": [
+     "Debilitating Bomb",
+     "Fortified Elixirs"
+    ],
+    "8": [
+     "Improved Invigorating Elixir",
+     "Sticky Bomb"
+    ],
+    "10": [
+     "Merciful Elixir",
+     "Greater Debilitating Bomb"
+    ],
+    "12": [
+     "Uncanny Bombs",
+     "Supreme Invigorating Elixir"
+    ],
+    "14": [
+     "Greater Merciful Elixir"
+    ],
+    "16": [
+     "Eternal Elixir"
+    ],
+    "18": [
+     "Improbable Elixirs"
+    ],
+    "20": [
+     "Mega Bomb"
+    ]
+   },
+   "notes": "RPGBOT: healing field (Elixir of Life, Soothing Tonic), not combat focused; judgment picks keep bomb core."
+  },
+  "Mutagenist": {
+   "weapons": [
+    [
+     "Dagger",
+     1
+    ],
+    [
+     "Steel Shield",
+     1
+    ]
+   ],
+   "armor": "Chain Shirt",
+   "classFeats": {
+    "1": [
+     "Quick Bomber"
+    ],
+    "2": [
+     "Revivifying Mutagen",
+     "Smoke Bomb"
+    ],
+    "4": [
+     "Regurgitate Mutagen",
+     "Calculated Splash"
+    ],
+    "6": [
+     "Fortified Elixirs",
+     "Debilitating Bomb"
+    ],
+    "8": [
+     "Mutant Physique",
+     "Sticky Bomb"
+    ],
+    "10": [
+     "Greater Debilitating Bomb",
+     "Unstable Concoction"
+    ],
+    "12": [
+     "Extend Elixir",
+     "Uncanny Bombs"
+    ],
+    "14": [
+     "Mutant Innervation"
+    ],
+    "16": [
+     "Persistent Mutagen"
+    ],
+    "18": [
+     "Improbable Elixirs"
+    ],
+    "20": [
+     "Perfect Mutagen"
+    ]
+   },
+   "notes": "RPGBOT: Bestial/Juggernaut mutagen melee Striker, medium armor, Revivifying Mutagen; weapon choice judgment."
+  },
+  "Toxicologist": {
+   "weapons": [
+    [
+     "Dagger",
+     1
+    ],
+    [
+     "Crossbow",
+     2
+    ]
+   ],
+   "classFeats": {
+    "1": [
+     "Quick Bomber",
+     "Blowgun Poisoner"
+    ],
+    "2": [
+     "Pernicious Poison",
+     "Smoke Bomb"
+    ],
+    "4": [
+     "Tenacious Toxins",
+     "Calculated Splash"
+    ],
+    "6": [
+     "Sticky Poison",
+     "Debilitating Bomb"
+    ],
+    "8": [
+     "Pinpoint Poisoner",
+     "Sticky Bomb"
+    ],
+    "10": [
+     "Potent Poisoner",
+     "Greater Debilitating Bomb"
+    ],
+    "12": [
+     "Uncanny Bombs"
+    ],
+    "14": [
+     "Double Poison"
+    ],
+    "16": [
+     "Exploitive Bomb"
+    ],
+    "18": [
+     "Perfect Debilitation"
+    ],
+    "20": [
+     "Mega Bomb"
+    ]
+   },
+   "notes": "RPGBOT: poisons on any weapon/ammo, many undead/constructs immune so keep bombs; picks partly judgment."
+  }
+ }
+}

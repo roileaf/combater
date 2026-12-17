@@ -1,0 +1,267 @@
+{
+  "class": "animist",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/animist/",
+    "https://rpgbot.net/p2/characters/classes/animist/animist-feats/",
+    "https://rpgbot.net/p2/characters/classes/animist/apparitions/"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Staff",
+        2
+      ]
+    ],
+    "armor": "Leather Armor",
+    "keyAttribute": "wis",
+    "classFeats": {
+      "1": [
+        "Circle of Spirits",
+        "Apparition Sense",
+        "Relinquish Control"
+      ],
+      "2": [
+        "Embodiment of the Balance",
+        "Spiritual Expansion Spell"
+      ],
+      "4": [
+        "Channeled Protection",
+        "Walk the Wilds"
+      ],
+      "6": [
+        "Grudge Strike",
+        "Roaring Heart",
+        "Medium's Awareness"
+      ],
+      "8": [
+        "Spirit Walk",
+        "Instinctive Maneuvers",
+        "Wind Seeker"
+      ],
+      "10": [
+        "Apparition's Quickening",
+        "Fly on Shadowed Wings"
+      ],
+      "12": [
+        "Whispers of Warning",
+        "Shadows Within Shadows"
+      ],
+      "14": [
+        "Cardinal Guardians",
+        "Banish Falsehoods of Flesh"
+      ],
+      "16": [
+        "Forest's Heart",
+        "Jester's Gambol",
+        "Monstrous Inclinations"
+      ],
+      "18": [
+        "Cycle of Souls",
+        "Echoing Channel",
+        "Spirit's Sacrifice"
+      ],
+      "20": [
+        "Eternal Guide",
+        "True Channel Spell"
+      ]
+    },
+    "skillFeats": [
+      "Recognize Spell",
+      "Continual Recovery",
+      "Battle Medicine",
+      "Risky Surgery",
+      "Pilgrim's Token",
+      "Sacred Defense",
+      "Consult the Spirits",
+      "Assurance",
+      "Terrain Expertise"
+    ],
+    "generalFeats": [
+      "Fleet",
+      "Toughness",
+      "Incredible Initiative",
+      "Canny Acumen",
+      "Fast Recovery",
+      "Diehard",
+      "Shield Block",
+      "Armor Proficiency"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adapted Cantrip",
+      "Sense Allies",
+      "Group Aid",
+      "Cooperative Soul",
+      "Hardy Traveler",
+      "Bounce Back",
+      "Stubborn Persistence"
+    ],
+    "spells": [
+      "Divine Lance",
+      "Guidance",
+      "Shield",
+      "Stabilize",
+      "Bless",
+      "Heal",
+      "Harm",
+      "Bane",
+      "Command",
+      "Sanctuary",
+      "Spiritual Weapon",
+      "Dispel Magic",
+      "Restoration",
+      "Heroism",
+      "Holy Light",
+      "Blindness",
+      "Crisis of Faith",
+      "Divine Wrath",
+      "Spiritual Guardian",
+      "Flame Strike",
+      "Banishment",
+      "Blade Barrier"
+    ],
+    "notes": "Sources: RPGBOT animist, animist-feats and apparitions pages. Wis divine/primal apparition caster; attunes apparitions for focus spells and relies on Heal and divine blasting between them."
+  },
+  "subclasses": {
+    "Liturgist": {
+      "classFeats": {
+        "1": [
+          "Channeler's Stance",
+          "Relinquish Control"
+        ],
+        "2": [
+          "Spiritual Expansion Spell",
+          "Embodiment of the Balance"
+        ],
+        "4": [
+          "Apparition's Enhancement",
+          "Channeled Protection"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Command",
+        "Spiritual Weapon",
+        "Heroism",
+        "Holy Light",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Flame Strike"
+      ],
+      "notes": "Liturgist: spirit lineage emphasising healing and buffs."
+    },
+    "Medium": {
+      "classFeats": {
+        "1": [
+          "Circle of Spirits",
+          "Relinquish Control"
+        ],
+        "2": [
+          "Spiritual Expansion Spell",
+          "Embodiment of the Balance"
+        ],
+        "4": [
+          "Apparition's Enhancement",
+          "Channeled Protection"
+        ],
+        "6": [
+          "Medium's Awareness",
+          "Apparition Stabilization"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Command",
+        "Spiritual Weapon",
+        "Heroism",
+        "Holy Light",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Flame Strike"
+      ],
+      "notes": "Medium: cycles apparitions for varied focus spells."
+    },
+    "Seer": {
+      "classFeats": {
+        "1": [
+          "Channeler's Stance",
+          "Apparition Sense"
+        ],
+        "2": [
+          "Spiritual Expansion Spell",
+          "Embodiment of the Balance"
+        ],
+        "4": [
+          "Apparition's Enhancement",
+          "Channeled Protection"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Command",
+        "Spiritual Weapon",
+        "Heroism",
+        "Holy Light",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Flame Strike"
+      ],
+      "notes": "Seer: divination-flavoured buffs and standard divine picks."
+    },
+    "Shaman": {
+      "weapons": [
+        [
+          "Staff",
+          2
+        ]
+      ],
+      "classFeats": {
+        "1": [
+          "Channeler's Stance",
+          "Circle of Spirits"
+        ],
+        "2": [
+          "Spiritual Expansion Spell",
+          "Embodiment of the Balance"
+        ],
+        "4": [
+          "Apparition's Enhancement",
+          "Channeled Protection",
+          "Walk the Wilds"
+        ],
+        "6": [
+          "Blazing Spirit",
+          "Roaring Heart"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Command",
+        "Spiritual Weapon",
+        "Heroism",
+        "Holy Light",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Flame Strike"
+      ],
+      "notes": "Shaman: nature spirit practice; weapon-using hybrid with Wilds feats."
+    }
+  }
+}

@@ -1,0 +1,312 @@
+{
+ "class": "inventor",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/inventor/",
+  "https://2e.aonprd.com/ClassSamples.aspx?ID=39"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Shortsword",
+    1
+   ],
+   [
+    "Steel Shield",
+    1
+   ]
+  ],
+  "armor": "Breastplate",
+  "keyAttribute": "int",
+  "classFeats": {
+   "1": [
+    "Tamper",
+    "Variable Core",
+    "Explosive Leap",
+    "Built-In Tools"
+   ],
+   "2": [
+    "Searing Restoration",
+    "Reverse Engineer"
+   ],
+   "4": [
+    "Megaton Strike",
+    "Gadget Specialist",
+    "Dual-Form Weapon"
+   ],
+   "6": [
+    "Megavolt",
+    "Clockwork Celerity",
+    "Visual Fidelity"
+   ],
+   "8": [
+    "Gigaton Strike",
+    "Manifold Modifications",
+    "Guardian Lion Roar"
+   ],
+   "10": [
+    "Lock On",
+    "Distracting Explosion",
+    "Helpful Tinkering"
+   ],
+   "12": [
+    "Gigavolt",
+    "Shared Overdrive",
+    "Boost Modulation"
+   ],
+   "14": [
+    "Explosive Maneuver",
+    "Soaring Armor",
+    "Unstable Redundancies"
+   ],
+   "16": [
+    "Persistent Boost",
+    "You Failed to Account For... This!",
+    "Just the Thing!"
+   ],
+   "18": [
+    "Devastating Weaponry",
+    "Negate Damage",
+    "Engine of Destruction"
+   ],
+   "20": [
+    "Full Automation",
+    "Ubiquitous Overdrive"
+   ]
+  },
+  "skillFeats": [
+   "Inventor",
+   "Magical Crafting",
+   "Recognize Spell",
+   "Assurance",
+   "Battle Medicine",
+   "Quick Repair",
+   "Trick Magic Item",
+   "Dubious Knowledge"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Canny Acumen",
+   "Incredible Initiative",
+   "Fleet",
+   "Shield Block",
+   "Armor Proficiency",
+   "Diehard",
+   "Fast Recovery"
+  ],
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Multitalented",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Natural Skill",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Group Aid",
+   "Incredible Improvisation"
+  ],
+  "spells": [],
+  "notes": "RPGBOT inventor handbook (fetched): 4 Megaton Strike/Gadget Specialist, 6 Megavolt/Visual Fidelity/Clockwork Celerity, 8 Manifold Modifications, 10 Lock On, 12 Gigavolt/Shared Overdrive, 14 Explosive Maneuver/Soaring Armor, 16 Persistent Boost/You Failed to Account For... This!, 18 Devastating Weaponry, 20 Full Automation/Ubiquitous Overdrive; breastplate for Str, shortsword + shield or shortbow; Toughness, Canny Acumen; skill feats Magical Crafting, Inventor, Recognize Spell. AoN Armor Inventor sample (fetched): Tamper, Collapse Armor, Megaton Strike, Clockwork Celerity, Gigaton Strike, Electrify Armor. RPGBOT innovations-breakdown URL 404. Levels 1-2 and 16-18 alternates are judgment. No spells."
+ },
+ "subclasses": {
+  "Armor Innovation": {
+   "weapons": [
+    [
+     "Shortsword",
+     1
+    ],
+    [
+     "Steel Shield",
+     1
+    ]
+   ],
+   "armor": "Power Suit",
+   "keyAttribute": "str",
+   "classFeats": {
+    "1": [
+     "Tamper",
+     "Variable Core"
+    ],
+    "2": [
+     "Collapse Armor",
+     "Oil Fire"
+    ],
+    "4": [
+     "Megaton Strike",
+     "Diving Armor"
+    ],
+    "6": [
+     "Clockwork Celerity",
+     "Megavolt"
+    ],
+    "8": [
+     "Gigaton Strike",
+     "Guardian Lion Roar"
+    ],
+    "10": [
+     "Electrify Armor",
+     "Lock On"
+    ],
+    "12": [
+     "Gigavolt",
+     "Boost Modulation"
+    ],
+    "14": [
+     "Soaring Armor",
+     "Explosive Maneuver"
+    ],
+    "16": [],
+    "18": [
+     "Negate Damage",
+     "Devastating Weaponry"
+    ],
+    "20": []
+   },
+   "notes": "AoN Armor Inventor sample: Str + Int, Tamper, Collapse Armor, Megaton Strike, Clockwork Celerity, Gigaton Strike, Electrify Armor. Power Suit verified as an existing PF2e medium armor via search (AoN table); fallback Half Plate/Breastplate if the simulator rejects it."
+  },
+  "Construct Innovation": {
+   "weapons": [
+    [
+     "Shortsword",
+     1
+    ],
+    [
+     "Steel Shield",
+     1
+    ]
+   ],
+   "keyAttribute": "int",
+   "classFeats": {
+    "1": [
+     "Tamper",
+     "Variable Core"
+    ],
+    "2": [
+     "Collapse Construct",
+     "Searing Restoration"
+    ],
+    "4": [
+     "Duo Dragon Kick",
+     "Megaton Strike"
+    ],
+    "6": [
+     "Construct Shell",
+     "Megavolt"
+    ],
+    "8": [
+     "Gigaton Strike",
+     "Guardian Lion Roar"
+    ],
+    "10": [
+     "Lock On",
+     "Distracting Explosion"
+    ],
+    "12": [
+     "Gigavolt",
+     "Boost Modulation"
+    ],
+    "14": [],
+    "16": [],
+    "18": [
+     "Engine of Destruction",
+     "Devastating Weaponry"
+    ],
+    "20": []
+   },
+   "notes": "No guide read for construct specifically; companion feats avoided (simulator cannot use them). Judgment."
+  },
+  "Light Mortar Innovation": {
+   "weapons": [],
+   "keyAttribute": "int",
+   "classFeats": {
+    "1": [
+     "Tamper",
+     "Variable Core"
+    ],
+    "2": [
+     "Searing Restoration",
+     "Reverse Engineer"
+    ],
+    "4": [
+     "Megaton Strike",
+     "Gadget Specialist"
+    ],
+    "6": [
+     "Megavolt",
+     "Visual Fidelity"
+    ],
+    "8": [
+     "Gigaton Strike",
+     "Manifold Modifications"
+    ],
+    "10": [
+     "Lock On",
+     "Distracting Explosion"
+    ],
+    "12": [
+     "Gigavolt",
+     "Boost Modulation"
+    ],
+    "14": [],
+    "16": [],
+    "18": [
+     "Devastating Weaponry"
+    ],
+    "20": []
+   },
+   "notes": "No guide read for mortar specifically (mortar is the innovation weapon, so no weapons listed). Judgment."
+  },
+  "Weapon Innovation": {
+   "weapons": [
+    [
+     "Shortsword",
+     1
+    ],
+    [
+     "Steel Shield",
+     1
+    ]
+   ],
+   "keyAttribute": "int",
+   "classFeats": {
+    "1": [
+     "Tamper",
+     "Variable Core"
+    ],
+    "2": [
+     "Searing Restoration",
+     "Reverse Engineer"
+    ],
+    "4": [
+     "Dual-Form Weapon",
+     "Megaton Strike"
+    ],
+    "6": [
+     "Megavolt",
+     "Clockwork Celerity"
+    ],
+    "8": [
+     "Gigaton Strike",
+     "Manifold Modifications"
+    ],
+    "10": [
+     "Lock On",
+     "Helpful Tinkering"
+    ],
+    "12": [
+     "Gigavolt",
+     "Shared Overdrive"
+    ],
+    "14": [
+     "Explosive Maneuver"
+    ],
+    "16": [],
+    "18": [
+     "Devastating Weaponry"
+    ],
+    "20": []
+   },
+   "notes": "RPGBOT: weapon innovation the obvious striker fit (crit specialization); shortsword + shield or shortbow."
+  }
+ }
+}

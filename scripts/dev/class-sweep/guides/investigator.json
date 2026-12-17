@@ -1,0 +1,160 @@
+{
+  "class": "investigator",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/investigator",
+    "https://2e.aonprd.com/Classes.aspx?ID=13&NoRedirect=1 (class page only, no methodology details)"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Rapier",
+        1
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "dex",
+    "classFeats": {
+      "1": [
+        "That's Odd",
+        "Known Weaknesses",
+        "Eliminate Red Herrings"
+      ],
+      "2": [
+        "Shared Stratagem",
+        "Solid Lead",
+        "Certain Stratagem"
+      ],
+      "4": [
+        "Detective's Readiness",
+        "Ongoing Investigation",
+        "Strategic Assessment"
+      ],
+      "6": [
+        "Thorough Research",
+        "Predictive Purchase (Investigator)",
+        "Connect the Dots",
+        "Deadly Casework"
+      ],
+      "8": [
+        "Defensive Stratagem",
+        "Clue Them All In",
+        "Whodunnit?"
+      ],
+      "10": [
+        "Suspect of Opportunity",
+        "Just One More Thing",
+        "Ongoing Strategy"
+      ],
+      "12": [
+        "Foresee Danger",
+        "Just as Planned",
+        "Reason Rapidly"
+      ],
+      "14": [
+        "Plot the Future",
+        "Sense the Unseen",
+        "Strategic Bypass"
+      ],
+      "16": [
+        "Didactic Strike",
+        "Implausible Purchase (Investigator)",
+        "Reconstruct the Scene"
+      ],
+      "18": [
+        "Trickster's Ace",
+        "Lead Investigator",
+        "Deduce Habits"
+      ],
+      "20": [
+        "Just the Facts",
+        "Everyone's a Suspect",
+        "All the Time in the World"
+      ]
+    },
+    "skillFeats": [
+      "Assurance",
+      "Automatic Knowledge",
+      "Recognize Spell",
+      "Quick Identification",
+      "Streetwise",
+      "Dubious Knowledge",
+      "Intimidating Glare",
+      "Terrified Retreat",
+      "Battle Medicine",
+      "Quick Jump"
+    ],
+    "generalFeats": [
+      "Shield Block",
+      "Thorough Search",
+      "Toughness",
+      "Incredible Initiative",
+      "Fleet",
+      "Fast Recovery",
+      "Canny Acumen"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Courteous Comeback",
+      "Sense Allies",
+      "Hardy Traveler",
+      "Incredible Improvisation",
+      "Group Aid",
+      "Bounce Back"
+    ],
+    "notes": "RPGBOT: Alchemical Sciences strongest methodology; Rapier melee, Crossbow best ranged; Didactic Strike top feat; avoid Takedown Expert, Strategic Assessment-lite picks. Second guide not obtained."
+  },
+  "subclasses": {
+    "Alchemical Sciences Methodology": {
+      "notes": "RPGBOT: far strongest methodology; Alchemical Discoveries at 4.",
+      "classFeats": {
+        "4": [
+          "Alchemical Discoveries",
+          "Detective's Readiness",
+          "Ongoing Investigation"
+        ]
+      }
+    },
+    "Empiricism Methodology": {
+      "notes": "RPGBOT: most iconic, fits Recall Knowledge builds.",
+      "classFeats": {
+        "12": [
+          "Empiricist's Eye",
+          "Foresee Danger",
+          "Just as Planned"
+        ]
+      }
+    },
+    "Forensic Medicine Methodology": {
+      "notes": "RPGBOT: simple alternative when party lacks healing.",
+      "classFeats": {
+        "4": [
+          "Scalpel's Point",
+          "Detective's Readiness",
+          "Ongoing Investigation"
+        ],
+        "12": [
+          "Surgical Shock",
+          "Foresee Danger",
+          "Just as Planned"
+        ]
+      }
+    },
+    "Interrogation Methodology": {
+      "notes": "RPGBOT: weakest methodology.",
+      "classFeats": {
+        "12": [
+          "Make 'Em Sweat",
+          "Foresee Danger",
+          "Just as Planned"
+        ]
+      }
+    },
+    "Palatine Detective": {
+      "notes": "Not covered by sources fetched (post-RPGBOT handbook); uses default list.",
+      "classFeats": {}
+    }
+  }
+}

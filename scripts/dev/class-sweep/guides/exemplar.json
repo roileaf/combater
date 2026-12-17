@@ -1,0 +1,116 @@
+{
+ "class": "exemplar",
+ "sources": [
+  "https://2e.aonprd.com/ClassSamples.aspx?Class=65",
+  "https://theroleplayersguild.com/articles/pf2e/feat-guides/exemplar"
+ ],
+ "default": {
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Clever Improviser",
+   "Adaptive Adept",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Multitalented"
+  ],
+  "weapons": [
+   [
+    "Longsword",
+    1
+   ],
+   [
+    "Steel Shield",
+    1
+   ]
+  ],
+  "armor": "Breastplate",
+  "keyAttribute": "str",
+  "classFeats": {
+   "1": [
+    "Energized Spark",
+    "Sanctified Soul",
+    "Twin Stars",
+    "Vow of Mortal Defiance"
+   ],
+   "2": [
+    "Red-Gold Mortality",
+    "Leap the Falls",
+    "Hurl at the Horizon",
+    "Lightning Swap"
+   ],
+   "4": [
+    "Steel on Steel",
+    "Through the Needle's Eye",
+    "Only the Worthy"
+   ],
+   "6": [
+    "Motionless Cutter",
+    "Flow of War",
+    "Binding Serpents Celestial Arrow"
+   ],
+   "8": [
+    "Additional Ikon",
+    "Battle Hymn to the Lost",
+    "Rejoice in Solstice Storm"
+   ],
+   "10": [
+    "Breath of Vital Ash",
+    "Exult in Violence",
+    "Journey of the Sky Chariot",
+    "Mated Birds in Paired Flight",
+    "Fish From the Falls' Edge"
+   ],
+   "12": [
+    "Rapid Spark",
+    "Warped by Rage",
+    "Compliant Gold"
+   ],
+   "14": [
+    "Complete the Hero's Journey",
+    "Infinite Blades Celestial Arrow",
+    "Destined Victory"
+   ],
+   "16": [
+    "Crown of Rule",
+    "Shroud of Ghosts",
+    "Mark of the Sage"
+   ],
+   "18": [
+    "Sunwrecker",
+    "Branched Tree of Pain",
+    "Seven-Colored Cosmic Bridge"
+   ],
+   "20": [
+    "Remake the World",
+    "Reach for Immortality",
+    "Cutting Without Blade"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Intimidating Glare",
+   "Battle Medicine",
+   "Titan Wrestler",
+   "Quick Jump",
+   "Battle Cry",
+   "Powerful Leap"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Incredible Initiative",
+   "Shield Block",
+   "Fleet",
+   "Canny Acumen",
+   "Diehard"
+  ],
+  "notes": "Official AoN samples and Role Players Guild: weapon ikon as the reliable core, spark feats (Energized Spark, Sanctified Soul), Mirrored Aegis ikon for defense. No RPGBOT exemplar page found."
+ },
+ "subclasses": {
+  "null": {
+   "notes": "No subclass."
+  }
+ }
+}

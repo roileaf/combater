@@ -1,0 +1,325 @@
+{
+ "class": "magus",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/magus/",
+  "https://docs.google.com/document/d/1E_MwD2ewUIRcb29tr0KXUBfCmXbBNe_2im4-5Q6fRmI/mobilebasic"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Longsword",
+    1
+   ]
+  ],
+  "armor": "Chain Mail",
+  "keyAttribute": "str",
+  "classFeats": {
+   "1": [
+    "Magus's Analysis",
+    "Raise a Tome",
+    "Arcane Fists"
+   ],
+   "2": [
+    "Force Fang",
+    "Expansive Spellstrike",
+    "Spell Parry",
+    "Spirit Sheath"
+   ],
+   "4": [
+    "Striker's Scroll",
+    "Steady Spellcasting (Magus)",
+    "Recharging Flurry",
+    "Running Recharge"
+   ],
+   "6": [
+    "Shielded Tome",
+    "Knowledge is Power",
+    "Spell Retaliation",
+    "Conjurer's Countermeasure"
+   ],
+   "8": [
+    "Fused Staff",
+    "Standby Spell",
+    "Spell Swipe",
+    "Capture Magic"
+   ],
+   "10": [
+    "Rapid Recharge",
+    "Lunging Spellstrike",
+    "Meteoric Spellstrike",
+    "Split Spellstrike"
+   ],
+   "12": [
+    "Conflux Focus",
+    "Overwhelming Spellstrike",
+    "Sprinting Spellstrike"
+   ],
+   "14": [
+    "Preternatural Parry",
+    "Hasted Assault",
+    "Arcane Shroud"
+   ],
+   "16": [
+    "Resounding Cascade",
+    "Dispelling Spellstrike"
+   ],
+   "18": [
+    "Conflux Wellspring",
+    "Versatile Spellstrike",
+    "Stolen Spell"
+   ],
+   "20": [
+    "Supreme Spellstrike",
+    "Whirlwind Spell"
+   ]
+  },
+  "skillFeats": [
+   "Arcane Sense",
+   "Recognize Spell",
+   "Quick Identification",
+   "Assurance",
+   "Trick Magic Item",
+   "Battle Medicine",
+   "Intimidating Glare",
+   "Dubious Knowledge",
+   "Titan Wrestler",
+   "Quick Jump"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Incredible Initiative",
+   "Armor Proficiency",
+   "Shield Block",
+   "Canny Acumen",
+   "Fast Recovery",
+   "Fleet",
+   "Diehard",
+   "Robust Health",
+   "Steel Your Resolve"
+  ],
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Adapted Cantrip",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Sense Allies",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Unconventional Expertise",
+   "Heroic Presence"
+  ],
+  "spells": [
+   "Gouging Claw",
+   "Electric Arc",
+   "Telekinetic Projectile",
+   "Shield",
+   "Ray of Frost",
+   "Shocking Grasp",
+   "Force Barrage",
+   "Sure Strike",
+   "Mystic Armor",
+   "Runic Weapon",
+   "Mirror Image",
+   "Blur",
+   "Haste",
+   "Slow",
+   "Fireball",
+   "Lightning Bolt",
+   "Fly",
+   "Chromatic Ray",
+   "Phantasmal Killer",
+   "Cone of Cold",
+   "Disintegrate",
+   "Chain Lightning"
+  ],
+  "notes": "Spellstrike with an attack-roll or save spell through a weapon each round, Arcane Cascade stance, recharge via Run Recharge feats. Gouging Claw is the best cantrip for Spellstrike per RPGBOT."
+ },
+ "subclasses": {
+  "Inexorable Iron": {
+   "weapons": [
+    [
+     "Halberd",
+     2
+    ]
+   ],
+   "classFeats": {
+    "4": [
+     "Devastating Spellstrike",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Sustaining Steel",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Two-handed reach weapon, heavy-armor melee Spellstrike. Weapon per RPGBOT (Halberd/Guisarme reach for Inexorable Iron)."
+  },
+  "Laughing Shadow": {
+   "weapons": [
+    [
+     "Rapier",
+     1
+    ]
+   ],
+   "armor": "Studded Leather Armor",
+   "keyAttribute": "dex",
+   "classFeats": {
+    "4": [
+     "Distracting Spellstrike",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Dimensional Disappearance",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Dex finesse build with Dimensional Assault conflux spell."
+  },
+  "Sparkling Targe": {
+   "weapons": [
+    [
+     "Longsword",
+     1
+    ],
+    [
+     "Steel Shield",
+     1
+    ]
+   ],
+   "classFeats": {
+    "4": [
+     "Emergency Targe",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Dazzling Block",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Sword and shield; Shielding Strike conflux."
+  },
+  "Starlit Span": {
+   "weapons": [
+    [
+     "Shortbow",
+     2
+    ]
+   ],
+   "keyAttribute": "dex",
+   "armor": "Studded Leather Armor",
+   "classFeats": {
+    "4": [
+     "Starlit Eyes",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Meteoric Spellstrike",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Ranged Spellstrike with a shortbow (RPGBOT: avoid Longbow)."
+  },
+  "Twisting Tree": {
+   "weapons": [
+    [
+     "Staff",
+     2
+    ]
+   ],
+   "classFeats": {
+    "4": [
+     "Student of the Staff",
+     "Striker's Scroll"
+    ],
+    "8": [
+     "Fused Staff",
+     "Standby Spell"
+    ],
+    "10": [
+     "Lunging Spellstrike",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Staff fighter; Fused Staff at 8."
+  },
+  "Aloof Firmament": {
+   "classFeats": {
+    "4": [
+     "Distant Waterbird's Poise",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Unsheathing the Sword-Light",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Weapon type not verified in sources; default longsword."
+  },
+  "Resurgent Maelstrom": {
+   "classFeats": {
+    "2": [
+     "Convergent Tides",
+     "Force Fang"
+    ],
+    "4": [
+     "Shattering Spellstrike",
+     "Striker's Scroll"
+    ],
+    "6": [
+     "Surface Tension",
+     "Shielded Tome"
+    ],
+    "8": [
+     "Whirlpool's Pull",
+     "Fused Staff"
+    ],
+    "10": [
+     "Maelstrom Flow",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Improvised-weapon study (uncommon feats); weapon left as default."
+  },
+  "Twofold Tine": {
+   "classFeats": {
+    "4": [
+     "Recharging Flurry",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Split Spellstrike",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Weapon type not verified; default longsword."
+  },
+  "Unfurling Brocade": {
+   "classFeats": {
+    "4": [
+     "Heaven-Earth Encompassing Sleeves",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Vermillion Threads",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Weapon type not verified; default longsword."
+  },
+  "Volatile Spark": {
+   "classFeats": {
+    "4": [
+     "Exploding Bullet",
+     "Striker's Scroll"
+    ],
+    "10": [
+     "Killshot's Report",
+     "Rapid Recharge"
+    ]
+   },
+   "notes": "Firearm-oriented study inferred from feat names; default weapon kept (unverified)."
+  }
+ }
+}

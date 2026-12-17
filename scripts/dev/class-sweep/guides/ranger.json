@@ -1,0 +1,315 @@
+{
+  "class": "ranger",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/ranger"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Longbow",
+        2
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "dex",
+    "classFeats": {
+      "1": [
+        "Hunted Shot",
+        "Twin Takedown",
+        "Monster Hunter",
+        "Crossbow Ace"
+      ],
+      "2": [
+        "Monster Warden",
+        "Hunter's Aim",
+        "Favored Terrain"
+      ],
+      "4": [
+        "Disrupt Prey",
+        "Far Shot",
+        "Favored Prey",
+        "Giant Hunter"
+      ],
+      "6": [
+        "Snap Shot",
+        "Skirmish Strike",
+        "Additional Recollection",
+        "Swift Tracker"
+      ],
+      "8": [
+        "Deadly Aim",
+        "Warden's Boon",
+        "Terrain Master",
+        "Hamstringing Strike"
+      ],
+      "10": [
+        "Master Monster Hunter",
+        "Penetrating Shot",
+        "Warden's Step",
+        "Camouflage"
+      ],
+      "12": [
+        "Double Prey",
+        "Distracting Shot",
+        "Second Sting",
+        "Warden's Focus"
+      ],
+      "14": [
+        "Shared Prey",
+        "Warden's Guidance",
+        "Targeting Shot"
+      ],
+      "16": [
+        "Legendary Monster Hunter",
+        "Greater Distracting Shot",
+        "Giant Slayer",
+        "Warden's Reload"
+      ],
+      "18": [
+        "Impossible Flurry",
+        "Perfect Shot",
+        "Shadow Hunter",
+        "Manifold Edge"
+      ],
+      "20": [
+        "Triple Threat",
+        "Ultimate Skirmisher",
+        "Legendary Shot",
+        "Impossible Snares"
+      ]
+    },
+    "skillFeats": [
+      "Assurance",
+      "Foil Senses",
+      "Swift Sneak",
+      "Quiet Allies",
+      "Intimidating Glare",
+      "Battle Cry",
+      "Terrified Retreat",
+      "Experienced Tracker",
+      "Battle Medicine",
+      "Quick Jump"
+    ],
+    "generalFeats": [
+      "Incredible Initiative",
+      "Toughness",
+      "Fleet",
+      "Feather Step",
+      "Fast Recovery",
+      "Canny Acumen",
+      "Diehard",
+      "Ride"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Courteous Comeback",
+      "Sense Allies",
+      "Hardy Traveler",
+      "Incredible Improvisation",
+      "Group Aid",
+      "Bounce Back"
+    ],
+    "notes": "RPGBOT: Flurry is the go-to edge; Hunted Shot too good to pass up; Disrupt Prey spectacular for melee; Accurate Flurry disappointing. Second source not obtained (Paizo 403)."
+  },
+  "subclasses": {
+    "Precision": {
+      "keyAttribute": "dex",
+      "weapons": [
+        [
+          "Shortbow",
+          2
+        ]
+      ],
+      "notes": "RPGBOT: Precision good for fewer-attack builds (bow/crossbow). Shortbow preferred in dungeons; crossbow best compromise of reload vs damage.",
+      "classFeats": {
+        "1": [
+          "Hunted Shot",
+          "Crossbow Ace",
+          "Monster Hunter"
+        ],
+        "2": [
+          "Hunter's Aim",
+          "Monster Warden"
+        ],
+        "4": [
+          "Far Shot",
+          "Disrupt Prey",
+          "Favored Prey"
+        ],
+        "6": [
+          "Snap Shot",
+          "Skirmish Strike",
+          "Swift Tracker"
+        ],
+        "8": [
+          "Deadly Aim",
+          "Warden's Boon",
+          "Terrain Master"
+        ],
+        "10": [
+          "Penetrating Shot",
+          "Master Monster Hunter",
+          "Camouflage"
+        ],
+        "12": [
+          "Distracting Shot",
+          "Double Prey",
+          "Second Sting"
+        ],
+        "14": [
+          "Targeting Shot",
+          "Shared Prey",
+          "Warden's Guidance"
+        ],
+        "16": [
+          "Greater Distracting Shot",
+          "Legendary Monster Hunter",
+          "Giant Slayer"
+        ],
+        "18": [
+          "Perfect Shot",
+          "Shadow Hunter",
+          "Impossible Flurry"
+        ],
+        "20": [
+          "Legendary Shot",
+          "Triple Threat",
+          "Ultimate Skirmisher"
+        ]
+      }
+    },
+    "Flurry": {
+      "keyAttribute": "dex",
+      "weapons": [
+        [
+          "Rapier",
+          1
+        ],
+        [
+          "Main-Gauche",
+          1
+        ]
+      ],
+      "notes": "RPGBOT: Flurry is best for most rangers; Main-Gauche spectacular off-hand, Rapier primary Dex melee; Twin Takedown, Disrupt Prey, Impossible Flurry.",
+      "classFeats": {
+        "1": [
+          "Twin Takedown",
+          "Hunted Shot",
+          "Monster Hunter"
+        ],
+        "2": [
+          "Monster Warden",
+          "Favored Terrain"
+        ],
+        "4": [
+          "Disrupt Prey",
+          "Favored Prey",
+          "Giant Hunter"
+        ],
+        "6": [
+          "Skirmish Strike",
+          "Snap Shot",
+          "Swift Tracker"
+        ],
+        "8": [
+          "Hamstringing Strike",
+          "Deadly Aim",
+          "Warden's Boon"
+        ],
+        "10": [
+          "Master Monster Hunter",
+          "Warden's Step",
+          "Camouflage"
+        ],
+        "12": [
+          "Double Prey",
+          "Second Sting",
+          "Distracting Shot"
+        ],
+        "14": [
+          "Shared Prey",
+          "Warden's Guidance",
+          "Targeting Shot"
+        ],
+        "16": [
+          "Legendary Monster Hunter",
+          "Giant Slayer",
+          "Greater Distracting Shot"
+        ],
+        "18": [
+          "Impossible Flurry",
+          "Shadow Hunter",
+          "Manifold Edge"
+        ],
+        "20": [
+          "Triple Threat",
+          "Ultimate Skirmisher",
+          "Accurate Flurry"
+        ]
+      }
+    },
+    "Outwit": {
+      "keyAttribute": "dex",
+      "weapons": [
+        [
+          "Rapier",
+          1
+        ]
+      ],
+      "notes": "RPGBOT: best for skill-based rangers; Monster Hunter / Recall Knowledge; arcana/occult/religion skill feats for Monster Warden.",
+      "classFeats": {
+        "1": [
+          "Monster Hunter",
+          "Twin Takedown",
+          "Hunted Shot"
+        ],
+        "2": [
+          "Monster Warden",
+          "Initiate Warden",
+          "Hunter's Aim"
+        ],
+        "4": [
+          "Disrupt Prey",
+          "Favored Prey",
+          "Giant Hunter"
+        ]
+      }
+    },
+    "Vindicator": {
+      "keyAttribute": "str",
+      "weapons": [
+        [
+          "Longsword",
+          1
+        ]
+      ],
+      "armor": "Scale Mail",
+      "notes": "NOT covered by the RPGBOT handbook (only Flurry/Precision/Outwit); guess: Str melee ranger. Gap.",
+      "classFeats": {
+        "1": [
+          "Monster Hunter",
+          "Twin Takedown",
+          "Hunted Shot"
+        ],
+        "2": [
+          "Monster Warden",
+          "Initiate Warden",
+          "Hunter's Aim"
+        ],
+        "4": [
+          "Disrupt Prey",
+          "Favored Prey",
+          "Giant Hunter"
+        ],
+        "6": [
+          "Skirmish Strike",
+          "Swift Tracker",
+          "Ranger's Bramble"
+        ]
+      }
+    }
+  }
+}

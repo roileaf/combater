@@ -1,0 +1,1691 @@
+{
+ "version": 1,
+ "meta": {
+  "version": 1,
+  "capturedAt": "hand-built",
+  "codeRev": "test",
+  "pf2eVersion": "7.x",
+  "foundryVersion": "13",
+  "settings": {},
+  "pf2eSettings": null,
+  "i18n": {
+   "PF2E.Actions.Stride.Title": "Stride",
+   "PF2E.Actions.Step.Title": "Step"
+  },
+  "config": {
+   "PF2E": {}
+  },
+  "modules": {},
+  "getters": {
+   "actor": [],
+   "item": [],
+   "token": [],
+   "other": []
+  }
+ },
+ "snapshots": [
+  {
+   "id": "run5:L1-boss-Cleric_Cloistered_Cleric_1-r2",
+   "fidelity": {
+    "status": "restorable",
+    "notes": [
+     "hand-built test snapshot (not a capture): oracle values are r12's"
+    ],
+    "applied": [],
+    "gaps": [],
+    "spentApplied": false
+   },
+   "grid": {
+    "size": 100,
+    "distance": 5,
+    "units": "ft",
+    "diagonals": 4,
+    "type": 1,
+    "isSquare": true,
+    "distancePixels": 20,
+    "sceneId": "scene-test",
+    "width": 2500,
+    "height": 2000,
+    "regions": 0
+   },
+   "walls": [
+    {
+     "id": "wall0",
+     "c": [
+      900,
+      600,
+      900,
+      700
+     ],
+     "move": 20,
+     "sight": 20,
+     "door": 0,
+     "ds": 0,
+     "dir": 0,
+     "threshold": null
+    },
+    {
+     "id": "wall1",
+     "c": [
+      900,
+      1300,
+      900,
+      1400
+     ],
+     "move": 20,
+     "sight": 20,
+     "door": 0,
+     "ds": 0,
+     "dir": 0,
+     "threshold": null
+    }
+   ],
+   "user": {
+    "id": "gm-user",
+    "isGM": true,
+    "contextIsGM": false
+   },
+   "targets": [],
+   "combat": {
+    "id": "combat-test",
+    "round": 2,
+    "turn": 0,
+    "started": true,
+    "combatantId": "cmb-cleric",
+    "turns": [
+     "cmb-cleric",
+     "cmb-warpriest",
+     "cmb-fighter",
+     "cmb-battle",
+     "cmb-bombardier"
+    ],
+    "combatants": [
+     {
+      "id": "cmb-cleric",
+      "tokenId": "tok-cleric",
+      "actorId": "act-cleric",
+      "initiative": 20,
+      "hidden": false,
+      "defeated": false,
+      "name": "Cleric Cloistered Cleric 1"
+     },
+     {
+      "id": "cmb-warpriest",
+      "tokenId": "tok-warpriest",
+      "actorId": "act-warpriest",
+      "initiative": 19,
+      "hidden": false,
+      "defeated": false,
+      "name": "Cleric Warpriest 1"
+     },
+     {
+      "id": "cmb-fighter",
+      "tokenId": "tok-fighter",
+      "actorId": "act-fighter",
+      "initiative": 18,
+      "hidden": false,
+      "defeated": false,
+      "name": "Fighter 1"
+     },
+     {
+      "id": "cmb-battle",
+      "tokenId": "tok-battle",
+      "actorId": "act-battle",
+      "initiative": 17,
+      "hidden": false,
+      "defeated": false,
+      "name": "Cleric Battle Creed 1"
+     },
+     {
+      "id": "cmb-bombardier",
+      "tokenId": "tok-bombardier",
+      "actorId": "act-bombardier",
+      "initiative": 16,
+      "hidden": false,
+      "defeated": false,
+      "name": "Hryngar Bombardier 1"
+     }
+    ]
+   },
+   "tokens": [
+    {
+     "id": "tok-cleric",
+     "name": "Cleric Cloistered Cleric 1",
+     "x": 400,
+     "y": 1000,
+     "width": 1,
+     "height": 1,
+     "elevation": 0,
+     "disposition": 1,
+     "hidden": false,
+     "flags": {},
+     "actor": {
+      "id": "act-cleric",
+      "uuid": "Actor.act-cleric",
+      "name": "Cleric Cloistered Cleric 1",
+      "type": "character",
+      "img": "",
+      "level": 1,
+      "size": "med",
+      "isOwner": true,
+      "ownership": {
+       "default": 0
+      },
+      "flags": {},
+      "class": {
+       "__item": "100c7cc454c00e9502af9cfc9016",
+       "name": "Cleric",
+       "slug": "cleric"
+      },
+      "system": {
+       "details": {
+        "level": {
+         "value": 1
+        },
+        "keyability": {
+         "value": "wis"
+        }
+       },
+       "attributes": {
+        "hp": {
+         "value": 18,
+         "max": 18,
+         "temp": 0
+        },
+        "ac": {
+         "value": 16
+        },
+        "speed": {
+         "value": 25,
+         "total": 25,
+         "otherSpeeds": []
+        },
+        "shield": null
+       },
+       "abilities": {
+        "str": {
+         "mod": 0
+        },
+        "dex": {
+         "mod": 1
+        },
+        "con": {
+         "mod": 1
+        },
+        "int": {
+         "mod": 0
+        },
+        "wis": {
+         "mod": 4
+        },
+        "cha": {
+         "mod": 1
+        }
+       },
+       "saves": {
+        "fortitude": {
+         "value": 5,
+         "totalModifier": 5
+        },
+        "reflex": {
+         "value": 5,
+         "totalModifier": 5
+        },
+        "will": {
+         "value": 9,
+         "totalModifier": 9
+        }
+       },
+       "perception": {
+        "mod": 7,
+        "value": 7,
+        "totalModifier": 7,
+        "rank": 1
+       },
+       "skills": {
+        "acrobatics": {
+         "mod": 5,
+         "totalModifier": 5,
+         "rank": 1
+        },
+        "arcana": {
+         "mod": 4,
+         "totalModifier": 4,
+         "rank": 0
+        },
+        "athletics": {
+         "mod": 4,
+         "totalModifier": 4,
+         "rank": 0
+        },
+        "intimidation": {
+         "mod": 3,
+         "totalModifier": 3,
+         "rank": 0
+        },
+        "medicine": {
+         "mod": 7,
+         "totalModifier": 7,
+         "rank": 1
+        },
+        "nature": {
+         "mod": 7,
+         "totalModifier": 7,
+         "rank": 1
+        },
+        "occultism": {
+         "mod": 4,
+         "totalModifier": 4,
+         "rank": 0
+        },
+        "religion": {
+         "mod": 7,
+         "totalModifier": 7,
+         "rank": 1
+        }
+       },
+       "resources": {
+        "heroPoints": {
+         "value": 1,
+         "max": 3
+        },
+        "focus": {
+         "value": 0,
+         "max": 0
+        }
+       },
+       "traits": {
+        "value": [
+         "human",
+         "humanoid"
+        ],
+        "size": {
+         "value": "med"
+        }
+       }
+      },
+      "items": [
+       "100c7cc454c00e9502af9cfc9016",
+       "5f9cbd696f9cf3fdbb70c70ab4b8",
+       "184d9e23654e73bbd92e1642d366",
+       "d55952d3f79a8f2ae3868159a790",
+       "418659775bc46ff5fb2502eb7093",
+       "8709c400a219d171c394c658e73e",
+       "cb2a95459529e0a3c6bcf2854cdb",
+       "6e014fe6e27845a2957bb776cfef",
+       "2a7b1c1ab406903f94e9d966282b",
+       "ed0121e4943d404206fa234f8899",
+       "ecec94e04e54f37ec9f4cf6e3bc7",
+       "bb319e466a3b18a004e403d060e6",
+       "96ab398792722af886444fc05bd8",
+       "d89751b23c1320215d724b49b632"
+      ],
+      "strikes": [
+       {
+        "type": "strike",
+        "slug": "staff",
+        "label": "Staff",
+        "item": {
+         "__item": "5f9cbd696f9cf3fdbb70c70ab4b8"
+        },
+        "ready": true,
+        "visible": true,
+        "canAttack": true,
+        "totalModifier": 5,
+        "variants": [
+         {
+          "label": "+5"
+         },
+         {
+          "label": "+0"
+         },
+         {
+          "label": "-5"
+         }
+        ],
+        "traits": [
+         {
+          "name": "attack"
+         }
+        ],
+        "weaponTraits": [],
+        "altUsages": []
+       },
+       {
+        "type": "strike",
+        "slug": "fist",
+        "label": "Unarmed Attack",
+        "item": {
+         "__item": "184d9e23654e73bbd92e1642d366"
+        },
+        "ready": true,
+        "visible": true,
+        "canAttack": true,
+        "totalModifier": 6,
+        "variants": [
+         {
+          "label": "+6"
+         },
+         {
+          "label": "+2"
+         },
+         {
+          "label": "-2"
+         }
+        ],
+        "traits": [
+         {
+          "name": "attack"
+         }
+        ],
+        "weaponTraits": [],
+        "altUsages": []
+       }
+      ],
+      "spellcasting": [
+       "cb2a95459529e0a3c6bcf2854cdb"
+      ],
+      "memo": {
+       "getStatistic": {
+        "perception": {
+         "mod": 7,
+         "dc": 17,
+         "label": "Perception",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "fortitude": {
+         "mod": 5,
+         "dc": 15,
+         "label": "Fortitude",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "reflex": {
+         "mod": 5,
+         "dc": 15,
+         "label": "Reflex",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "will": {
+         "mod": 9,
+         "dc": 19,
+         "label": "Will",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "acrobatics": {
+         "mod": 5,
+         "dc": 15,
+         "label": "acrobatics",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "arcana": {
+         "mod": 4,
+         "dc": 14,
+         "label": "arcana",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "athletics": {
+         "mod": 4,
+         "dc": 14,
+         "label": "athletics",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "intimidation": {
+         "mod": 3,
+         "dc": 13,
+         "label": "intimidation",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "medicine": {
+         "mod": 7,
+         "dc": 17,
+         "label": "medicine",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "nature": {
+         "mod": 7,
+         "dc": 17,
+         "label": "nature",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "occultism": {
+         "mod": 4,
+         "dc": 14,
+         "label": "occultism",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "religion": {
+         "mod": 7,
+         "dc": 17,
+         "label": "religion",
+         "breakdown": "",
+         "modifiers": []
+        }
+       },
+       "getReach": {
+        "attack": 5,
+        "interact": 5
+       },
+       "rollOptions": [
+        "self:type:character",
+        "self:class:cleric"
+       ],
+       "canCast": {},
+       "tokenMarks": {
+        "__collection": []
+       }
+      }
+     }
+    },
+    {
+     "id": "tok-warpriest",
+     "name": "Cleric Warpriest 1",
+     "x": 700,
+     "y": 1000,
+     "width": 1,
+     "height": 1,
+     "elevation": 0,
+     "disposition": 1,
+     "hidden": false,
+     "flags": {},
+     "actor": {
+      "id": "act-warpriest",
+      "uuid": "Actor.act-warpriest",
+      "name": "Cleric Warpriest 1",
+      "type": "character",
+      "img": "",
+      "level": 1,
+      "size": "med",
+      "isOwner": true,
+      "ownership": {
+       "default": 0
+      },
+      "flags": {},
+      "class": {
+       "__item": "184acd90c3be37f78cfc229112ca",
+       "name": "Cleric",
+       "slug": "cleric"
+      },
+      "system": {
+       "details": {
+        "level": {
+         "value": 1
+        }
+       },
+       "attributes": {
+        "hp": {
+         "value": 18,
+         "max": 18,
+         "temp": 0
+        },
+        "ac": {
+         "value": 18
+        },
+        "speed": {
+         "value": 25
+        }
+       },
+       "traits": {
+        "value": [
+         "human",
+         "humanoid"
+        ],
+        "size": {
+         "value": "med"
+        }
+       },
+       "saves": {},
+       "perception": {
+        "mod": 5
+       }
+      },
+      "items": [
+       "184acd90c3be37f78cfc229112ca",
+       "3acdfee5e6dfd0dac1a501f5e50d",
+       "bd2c2c5571eadabbdf10da8c362d"
+      ],
+      "strikes": [],
+      "spellcasting": [],
+      "memo": {
+       "getStatistic": {},
+       "getReach": {
+        "attack": 5,
+        "interact": 5
+       },
+       "rollOptions": [],
+       "canCast": {},
+       "tokenMarks": {
+        "__collection": []
+       }
+      }
+     }
+    },
+    {
+     "id": "tok-fighter",
+     "name": "Fighter 1",
+     "x": 1500,
+     "y": 800,
+     "width": 1,
+     "height": 1,
+     "elevation": 0,
+     "disposition": 1,
+     "hidden": false,
+     "flags": {},
+     "actor": {
+      "id": "act-fighter",
+      "uuid": "Actor.act-fighter",
+      "name": "Fighter 1",
+      "type": "character",
+      "img": "",
+      "level": 1,
+      "size": "med",
+      "isOwner": true,
+      "ownership": {
+       "default": 0
+      },
+      "flags": {},
+      "class": {
+       "__item": "34910d8529b91420d1f70ad59e4c",
+       "name": "Fighter",
+       "slug": "fighter"
+      },
+      "system": {
+       "details": {
+        "level": {
+         "value": 1
+        }
+       },
+       "attributes": {
+        "hp": {
+         "value": 18,
+         "max": 18,
+         "temp": 0
+        },
+        "ac": {
+         "value": 19
+        },
+        "speed": {
+         "value": 25
+        }
+       },
+       "traits": {
+        "value": [
+         "human",
+         "humanoid"
+        ],
+        "size": {
+         "value": "med"
+        }
+       },
+       "saves": {},
+       "perception": {
+        "mod": 5
+       }
+      },
+      "items": [
+       "34910d8529b91420d1f70ad59e4c",
+       "3acdfee5e6dfd0dac1a501f5e50d"
+      ],
+      "strikes": [],
+      "spellcasting": [],
+      "memo": {
+       "getStatistic": {},
+       "getReach": {
+        "attack": 5,
+        "interact": 5
+       },
+       "rollOptions": [],
+       "canCast": {},
+       "tokenMarks": {
+        "__collection": []
+       }
+      }
+     }
+    },
+    {
+     "id": "tok-battle",
+     "name": "Cleric Battle Creed 1",
+     "x": 600,
+     "y": 700,
+     "width": 1,
+     "height": 1,
+     "elevation": 0,
+     "disposition": 1,
+     "hidden": false,
+     "flags": {},
+     "actor": {
+      "id": "act-battle",
+      "uuid": "Actor.act-battle",
+      "name": "Cleric Battle Creed 1",
+      "type": "character",
+      "img": "",
+      "level": 1,
+      "size": "med",
+      "isOwner": true,
+      "ownership": {
+       "default": 0
+      },
+      "flags": {},
+      "class": {
+       "__item": "184acd90c3be37f78cfc229112ca",
+       "name": "Cleric",
+       "slug": "cleric"
+      },
+      "system": {
+       "details": {
+        "level": {
+         "value": 1
+        }
+       },
+       "attributes": {
+        "hp": {
+         "value": 18,
+         "max": 18,
+         "temp": 0
+        },
+        "ac": {
+         "value": 18
+        },
+        "speed": {
+         "value": 25
+        }
+       },
+       "traits": {
+        "value": [
+         "human",
+         "humanoid"
+        ],
+        "size": {
+         "value": "med"
+        }
+       },
+       "saves": {},
+       "perception": {
+        "mod": 5
+       }
+      },
+      "items": [
+       "184acd90c3be37f78cfc229112ca",
+       "3acdfee5e6dfd0dac1a501f5e50d",
+       "bd2c2c5571eadabbdf10da8c362d"
+      ],
+      "strikes": [],
+      "spellcasting": [],
+      "memo": {
+       "getStatistic": {},
+       "getReach": {
+        "attack": 5,
+        "interact": 5
+       },
+       "rollOptions": [],
+       "canCast": {},
+       "tokenMarks": {
+        "__collection": []
+       }
+      }
+     }
+    },
+    {
+     "id": "tok-bombardier",
+     "name": "Hryngar Bombardier 1",
+     "x": 1700,
+     "y": 700,
+     "width": 1,
+     "height": 1,
+     "elevation": 0,
+     "disposition": -1,
+     "hidden": false,
+     "flags": {},
+     "actor": {
+      "id": "act-bombardier",
+      "uuid": "Actor.act-bombardier",
+      "name": "Hryngar Bombardier",
+      "type": "npc",
+      "img": "",
+      "level": 1,
+      "size": "med",
+      "isOwner": true,
+      "ownership": {
+       "default": 0
+      },
+      "flags": {},
+      "system": {
+       "details": {
+        "level": {
+         "value": 1
+        },
+        "creatureType": "humanoid"
+       },
+       "attributes": {
+        "hp": {
+         "value": 18,
+         "max": 18,
+         "temp": 0
+        },
+        "ac": {
+         "value": 16
+        },
+        "speed": {
+         "value": 20
+        }
+       },
+       "traits": {
+        "value": [
+         "duergar",
+         "dwarf",
+         "humanoid"
+        ],
+        "size": {
+         "value": "med"
+        }
+       },
+       "saves": {
+        "fortitude": {
+         "value": 8
+        },
+        "reflex": {
+         "value": 9
+        },
+        "will": {
+         "value": 5
+        }
+       },
+       "perception": {
+        "mod": 6
+       }
+      },
+      "items": [
+       "5586152172467f6d40cf3f4da8ba",
+       "0b0046a9a720bd14fd2e159ac6ad"
+      ],
+      "strikes": [
+       {
+        "type": "strike",
+        "slug": "alchemical-grenade",
+        "label": "Alchemical Grenade",
+        "item": {
+         "__item": "5586152172467f6d40cf3f4da8ba"
+        },
+        "ready": true,
+        "visible": true,
+        "canAttack": true,
+        "totalModifier": 9,
+        "variants": [
+         {
+          "label": "+9"
+         },
+         {
+          "label": "+4"
+         },
+         {
+          "label": "-1"
+         }
+        ],
+        "traits": [
+         {
+          "name": "attack"
+         }
+        ],
+        "weaponTraits": [],
+        "altUsages": []
+       },
+       {
+        "type": "strike",
+        "slug": "light-pick",
+        "label": "Light Pick",
+        "item": {
+         "__item": "0b0046a9a720bd14fd2e159ac6ad"
+        },
+        "ready": true,
+        "visible": true,
+        "canAttack": true,
+        "totalModifier": 8,
+        "variants": [
+         {
+          "label": "+8"
+         },
+         {
+          "label": "+4"
+         },
+         {
+          "label": "+0"
+         }
+        ],
+        "traits": [
+         {
+          "name": "attack"
+         }
+        ],
+        "weaponTraits": [],
+        "altUsages": []
+       }
+      ],
+      "spellcasting": [],
+      "memo": {
+       "getStatistic": {
+        "perception": {
+         "mod": 6,
+         "dc": 16,
+         "label": "Perception",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "fortitude": {
+         "mod": 8,
+         "dc": 18,
+         "label": "Fortitude",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "reflex": {
+         "mod": 9,
+         "dc": 19,
+         "label": "Reflex",
+         "breakdown": "",
+         "modifiers": []
+        },
+        "will": {
+         "mod": 5,
+         "dc": 15,
+         "label": "Will",
+         "breakdown": "",
+         "modifiers": []
+        }
+       },
+       "getReach": {
+        "attack": 5,
+        "interact": 5
+       },
+       "rollOptions": [],
+       "canCast": {},
+       "tokenMarks": {
+        "__collection": []
+       }
+      }
+     }
+    }
+   ],
+   "actingTokenId": "tok-cleric",
+   "oracle": {
+    "scoring": "legacy",
+    "first": "Stride→Hryngar Bombardier 1",
+    "pass": false,
+    "failures": [
+     "plan should include Divine Lance",
+     "plan should not include Guidance"
+    ],
+    "steps": [],
+    "endSquare": null,
+    "contextDigest": null,
+    "collisions": {
+     "850,650>950,650|move": true,
+     "850,650>950,650|wall:sight": true,
+     "450,1050>1750,750|move": false,
+     "850,1350>950,1350|wall:move": true
+    },
+    "collisionStats": {
+     "queries": 4,
+     "unique": 4,
+     "blocked": 3,
+     "sampled": 4
+    },
+    "byScoring": {
+     "legacy": {
+      "scoring": "legacy",
+      "first": "Stride→Hryngar Bombardier 1",
+      "pass": false,
+      "failures": [
+       "plan should include Divine Lance",
+       "plan should not include Guidance"
+      ],
+      "steps": [],
+      "endSquare": null
+     }
+    }
+   }
+  }
+ ],
+ "items": {
+  "100c7cc454c00e9502af9cfc9016": {
+   "id": "cls-cleric",
+   "_id": "cls-cleric",
+   "name": "Cleric",
+   "type": "class",
+   "system": {
+    "slug": "cleric",
+    "keyAbility": {
+     "value": [
+      "wis"
+     ]
+    },
+    "hp": 8,
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "5f9cbd696f9cf3fdbb70c70ab4b8": {
+   "id": "wpn-staff",
+   "_id": "wpn-staff",
+   "name": "Staff",
+   "type": "weapon",
+   "isHeld": true,
+   "handsHeld": 2,
+   "isRanged": false,
+   "isMelee": true,
+   "carryType": "held",
+   "range": null,
+   "system": {
+    "slug": "staff",
+    "category": "simple",
+    "group": "club",
+    "baseItem": "staff",
+    "damage": {
+     "dice": 1,
+     "die": "d4",
+     "damageType": "bludgeoning"
+    },
+    "traits": {
+     "value": [
+      "monk",
+      "two-hand-d8"
+     ]
+    },
+    "range": null,
+    "equipped": {
+     "carryType": "held",
+     "handsHeld": 2
+    },
+    "runes": {
+     "potency": 0,
+     "striking": 0
+    },
+    "quantity": 1
+   }
+  },
+  "184d9e23654e73bbd92e1642d366": {
+   "id": "wpn-fist",
+   "_id": "wpn-fist",
+   "name": "Unarmed Attack",
+   "type": "weapon",
+   "isHeld": false,
+   "handsHeld": 0,
+   "isRanged": false,
+   "isMelee": true,
+   "carryType": "worn",
+   "range": null,
+   "system": {
+    "slug": "fist",
+    "category": "unarmed",
+    "group": "brawling",
+    "damage": {
+     "dice": 1,
+     "die": "d4",
+     "damageType": "bludgeoning"
+    },
+    "traits": {
+     "value": [
+      "agile",
+      "finesse",
+      "nonlethal",
+      "unarmed"
+     ]
+    },
+    "equipped": {
+     "carryType": "worn",
+     "handsHeld": 0
+    },
+    "runes": {
+     "potency": 0,
+     "striking": 0
+    }
+   }
+  },
+  "d55952d3f79a8f2ae3868159a790": {
+   "id": "con-healing-potion",
+   "_id": "con-healing-potion",
+   "name": "Healing Potion (Lesser)",
+   "type": "consumable",
+   "quantity": 2,
+   "isHeld": false,
+   "carryType": "worn",
+   "system": {
+    "slug": "healing-potion-lesser",
+    "category": "potion",
+    "quantity": 2,
+    "uses": {
+     "value": 1,
+     "max": 1,
+     "autoDestroy": true
+    },
+    "level": {
+     "value": 3
+    },
+    "traits": {
+     "value": [
+      "consumable",
+      "healing",
+      "magical",
+      "potion",
+      "vitality"
+     ]
+    },
+    "equipped": {
+     "carryType": "worn"
+    },
+    "description": {
+     "value": "<p>Activate A (manipulate). When you drink a healing potion, you regain 3d8+10 Hit Points.</p>"
+    }
+   }
+  },
+  "418659775bc46ff5fb2502eb7093": {
+   "id": "eff-bless",
+   "_id": "eff-bless",
+   "name": "Spell Effect: Bless",
+   "type": "effect",
+   "isExpired": false,
+   "active": true,
+   "system": {
+    "slug": "spell-effect-bless",
+    "duration": {
+     "value": 1,
+     "unit": "minutes"
+    },
+    "rules": [],
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "8709c400a219d171c394c658e73e": {
+   "id": "eff-shield",
+   "_id": "eff-shield",
+   "name": "Spell Effect: Shield",
+   "type": "effect",
+   "isExpired": false,
+   "active": true,
+   "system": {
+    "slug": "spell-effect-shield",
+    "duration": {
+     "value": 1,
+     "unit": "rounds"
+    },
+    "rules": [],
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "cb2a95459529e0a3c6bcf2854cdb": {
+   "id": "entry-cleric",
+   "_id": "entry-cleric",
+   "name": "Cleric Spellcasting",
+   "type": "spellcastingEntry",
+   "tradition": "divine",
+   "isPrepared": true,
+   "isFlexible": false,
+   "statistic": {
+    "slug": "divine",
+    "mod": 8,
+    "dc": {
+     "value": 17
+    },
+    "check": {
+     "mod": 8
+    },
+    "label": "Divine"
+   },
+   "system": {
+    "prepared": {
+     "value": "prepared",
+     "flexible": false
+    },
+    "tradition": {
+     "value": "divine"
+    },
+    "ability": {
+     "value": "wis"
+    },
+    "slots": {
+     "slot0": {
+      "max": 5,
+      "value": 5,
+      "prepared": [
+       {
+        "id": "sp-divine-lance",
+        "expended": false
+       },
+       {
+        "id": "sp-guidance",
+        "expended": false
+       },
+       {
+        "id": "sp-shield",
+        "expended": false
+       },
+       {
+        "id": "sp-stabilize",
+        "expended": false
+       },
+       {
+        "id": "sp-void-warp",
+        "expended": false
+       }
+      ]
+     },
+     "slot1": {
+      "max": 2,
+      "value": 2,
+      "prepared": [
+       {
+        "id": "sp-bless",
+        "expended": false
+       },
+       {
+        "id": "sp-heal",
+        "expended": false
+       }
+      ]
+     }
+    }
+   }
+  },
+  "6e014fe6e27845a2957bb776cfef": {
+   "id": "sp-divine-lance",
+   "_id": "sp-divine-lance",
+   "name": "Divine Lance",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "divine-lance",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "attack",
+      "cantrip",
+      "concentrate",
+      "manipulate",
+      "sanctified",
+      "spirit"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "2"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>You unleash a beam of divine energy. Make a ranged spell attack against the target's AC. On a hit, the target takes 2d4 spirit damage (double damage on a critical hit).</p>"
+    },
+    "duration": {
+     "value": ""
+    },
+    "range": {
+     "value": "60 feet"
+    },
+    "target": {
+     "value": "1 creature"
+    },
+    "defense": {
+     "passive": {
+      "statistic": "ac"
+     }
+    },
+    "damage": {
+     "0": {
+      "formula": "2d4",
+      "type": "spirit",
+      "kinds": [
+       "damage"
+      ]
+     }
+    },
+    "heightening": {
+     "type": "interval",
+     "interval": 1,
+     "damage": {
+      "0": "1d4"
+     }
+    }
+   }
+  },
+  "2a7b1c1ab406903f94e9d966282b": {
+   "id": "sp-guidance",
+   "_id": "sp-guidance",
+   "name": "Guidance",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "guidance",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "cantrip",
+      "concentrate"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "1"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>You grant the target a +1 status bonus to one attack roll, Perception check, saving throw, or skill check the target attempts before the duration ends.</p>"
+    },
+    "duration": {
+     "value": "until the start of your next turn"
+    },
+    "range": {
+     "value": "30 feet"
+    },
+    "target": {
+     "value": "1 creature"
+    }
+   }
+  },
+  "ed0121e4943d404206fa234f8899": {
+   "id": "sp-shield",
+   "_id": "sp-shield",
+   "name": "Shield",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "shield",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "cantrip",
+      "concentrate",
+      "force"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "1"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>You raise a magical shield of force. This counts as using the Raise a Shield action, giving you a +1 circumstance bonus to AC until the start of your next turn.</p>"
+    },
+    "duration": {
+     "value": "until the start of your next turn"
+    }
+   }
+  },
+  "ecec94e04e54f37ec9f4cf6e3bc7": {
+   "id": "sp-stabilize",
+   "_id": "sp-stabilize",
+   "name": "Stabilize",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "stabilize",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "cantrip",
+      "concentrate",
+      "healing",
+      "manipulate",
+      "vitality"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "2"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>The target loses the Dying condition, though it remains Unconscious at 0 Hit Points.</p>"
+    },
+    "duration": {
+     "value": ""
+    },
+    "range": {
+     "value": "30 feet"
+    },
+    "target": {
+     "value": "1 dying creature"
+    }
+   }
+  },
+  "bb319e466a3b18a004e403d060e6": {
+   "id": "sp-void-warp",
+   "_id": "sp-void-warp",
+   "name": "Void Warp",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "void-warp",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "cantrip",
+      "concentrate",
+      "manipulate",
+      "void"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "2"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>The target takes 2d4 void damage with a basic Fortitude save.</p>"
+    },
+    "duration": {
+     "value": ""
+    },
+    "range": {
+     "value": "30 feet"
+    },
+    "target": {
+     "value": "1 living creature"
+    },
+    "defense": {
+     "save": {
+      "statistic": "fortitude",
+      "basic": true
+     }
+    },
+    "damage": {
+     "0": {
+      "formula": "2d4",
+      "type": "void",
+      "kinds": [
+       "damage"
+      ]
+     }
+    },
+    "heightening": {
+     "type": "interval",
+     "interval": 1,
+     "damage": {
+      "0": "1d4"
+     }
+    }
+   }
+  },
+  "96ab398792722af886444fc05bd8": {
+   "id": "sp-bless",
+   "_id": "sp-bless",
+   "name": "Bless",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "bless",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "aura",
+      "concentrate",
+      "manipulate",
+      "mental"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "2"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>You and your allies gain a +1 status bonus to attack rolls while within the emanation.</p>"
+    },
+    "duration": {
+     "value": "1 minute",
+     "sustained": false
+    },
+    "area": {
+     "type": "emanation",
+     "value": 15
+    }
+   }
+  },
+  "d89751b23c1320215d724b49b632": {
+   "id": "sp-heal",
+   "_id": "sp-heal",
+   "name": "Heal",
+   "type": "spell",
+   "img": "",
+   "system": {
+    "slug": "heal",
+    "level": {
+     "value": 1
+    },
+    "traits": {
+     "value": [
+      "healing",
+      "manipulate",
+      "vitality"
+     ],
+     "traditions": [
+      "divine"
+     ],
+     "rarity": "common"
+    },
+    "time": {
+     "value": "1 to 3"
+    },
+    "location": {
+     "value": "entry-cleric"
+    },
+    "description": {
+     "value": "<p>You restore 1d8 Hit Points to a willing living creature, or deal that much vitality damage to an undead.</p>"
+    },
+    "duration": {
+     "value": ""
+    },
+    "range": {
+     "value": "touch"
+    },
+    "target": {
+     "value": "1 willing living creature or 1 undead creature"
+    },
+    "defense": {
+     "save": {
+      "statistic": "fortitude",
+      "basic": true
+     }
+    },
+    "damage": {
+     "0": {
+      "formula": "1d8",
+      "type": "vitality",
+      "kinds": [
+       "damage",
+       "healing"
+      ]
+     }
+    },
+    "heightening": {
+     "type": "interval",
+     "interval": 1,
+     "damage": {
+      "0": "1d8"
+     }
+    }
+   }
+  },
+  "5586152172467f6d40cf3f4da8ba": {
+   "id": "atk-grenade",
+   "_id": "atk-grenade",
+   "name": "Alchemical Grenade",
+   "type": "melee",
+   "isRanged": true,
+   "isMelee": false,
+   "range": {
+    "increment": 20,
+    "max": 100
+   },
+   "system": {
+    "slug": "alchemical-grenade",
+    "bonus": {
+     "value": 9
+    },
+    "damageRolls": {
+     "a": {
+      "damage": "1d8",
+      "damageType": "fire"
+     }
+    },
+    "traits": {
+     "value": [
+      "range-increment-20",
+      "splash"
+     ]
+    },
+    "range": {
+     "increment": 20,
+     "max": 100
+    }
+   }
+  },
+  "0b0046a9a720bd14fd2e159ac6ad": {
+   "id": "atk-pick",
+   "_id": "atk-pick",
+   "name": "Light Pick",
+   "type": "melee",
+   "isRanged": false,
+   "isMelee": true,
+   "system": {
+    "slug": "light-pick",
+    "bonus": {
+     "value": 8
+    },
+    "damageRolls": {
+     "a": {
+      "damage": "1d4+2",
+      "damageType": "piercing"
+     }
+    },
+    "traits": {
+     "value": [
+      "agile",
+      "fatal-d8"
+     ]
+    }
+   }
+  },
+  "184acd90c3be37f78cfc229112ca": {
+   "id": "cls-cleric",
+   "_id": "cls-cleric",
+   "name": "Cleric",
+   "type": "class",
+   "system": {
+    "slug": "cleric",
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "3acdfee5e6dfd0dac1a501f5e50d": {
+   "id": "eff-spell-effect-bless",
+   "_id": "eff-spell-effect-bless",
+   "name": "Spell Effect: Bless",
+   "type": "effect",
+   "isExpired": false,
+   "active": true,
+   "system": {
+    "slug": "spell-effect-bless",
+    "duration": {
+     "value": 1,
+     "unit": "rounds"
+    },
+    "rules": [],
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "bd2c2c5571eadabbdf10da8c362d": {
+   "id": "eff-effect-raise-a-shield",
+   "_id": "eff-effect-raise-a-shield",
+   "name": "Effect: Raise a Shield",
+   "type": "effect",
+   "isExpired": false,
+   "active": true,
+   "system": {
+    "slug": "effect-raise-a-shield",
+    "duration": {
+     "value": 1,
+     "unit": "rounds"
+    },
+    "rules": [],
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "34910d8529b91420d1f70ad59e4c": {
+   "id": "cls-fighter",
+   "_id": "cls-fighter",
+   "name": "Fighter",
+   "type": "class",
+   "system": {
+    "slug": "fighter",
+    "traits": {
+     "value": []
+    }
+   }
+  }
+ },
+ "summary": {
+  "requested": 1,
+  "captured": 1,
+  "skipped": 0,
+  "errors": []
+ }
+}

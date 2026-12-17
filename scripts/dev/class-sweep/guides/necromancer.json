@@ -1,0 +1,200 @@
+{
+ "class": "necromancer",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/necromancer/",
+  "https://rpgbot.net/p2/characters/classes/necromancer/feats/"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Staff",
+    2
+   ]
+  ],
+  "armor": "Leather Armor",
+  "keyAttribute": "int",
+  "classFeats": {
+   "1": [
+    "Reach of the Dead",
+    "Widespread Fascination",
+    "Death Speaker"
+   ],
+   "2": [
+    "Draining Strike",
+    "Muscle Barrier",
+    "Song of the Soul",
+    "Invert Harm"
+   ],
+   "4": [
+    "Body Shield",
+    "Bony Barrage",
+    "Ghostly Stride",
+    "Vampiric Spell"
+   ],
+   "6": [
+    "Bone Burst",
+    "Reclaim Power",
+    "Zombie Horde (Necromancer)",
+    "Bloody Tendrils"
+   ],
+   "8": [
+    "Conglomerate of Limbs",
+    "Sanguine Transference",
+    "Wings of Bone and Sinew",
+    "Infuse Void"
+   ],
+   "10": [
+    "Blossoming Gore",
+    "Skeletal Extension",
+    "Overburdening Spell",
+    "Expanded Necromancy"
+   ],
+   "12": [
+    "Sanguine Mastery",
+    "Reinforced Skeleton",
+    "Thick Skin",
+    "Become as Spirit"
+   ],
+   "14": [
+    "Skeletal Lancers",
+    "Recurring Nightmare",
+    "Blood Pool",
+    "Amalgamate"
+   ],
+   "16": [
+    "Desperate Revival",
+    "Flesh Tsunami",
+    "Anatomical Quartering",
+    "Temporary Possession"
+   ],
+   "18": [
+    "Power Hungry",
+    "Calcification",
+    "Ectoplasmic Aura"
+   ],
+   "20": [
+    "Living Graveyard",
+    "Instant Army",
+    "Perfected Thrall"
+   ]
+  },
+  "skillFeats": [
+   "Magical Crafting",
+   "Alchemical Crafting",
+   "Recognize Spell",
+   "Assurance",
+   "Titan Wrestler",
+   "Quick Identification",
+   "Trick Magic Item",
+   "Dubious Knowledge"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Incredible Initiative",
+   "Fleet",
+   "Canny Acumen",
+   "Fast Recovery",
+   "Diehard"
+  ],
+  "ancestryFeats": [
+   "Adapted Cantrip",
+   "Unconventional Weaponry",
+   "Multitalented",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Natural Skill",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Group Aid",
+   "Incredible Improvisation"
+  ],
+  "spells": [
+   "Shield",
+   "Void Warp",
+   "Bone Shield",
+   "Summon Undead",
+   "Grim Tendrils",
+   "Phantom Pain",
+   "Fear",
+   "Bone Spray",
+   "Death Knell",
+   "Paranoia",
+   "Ghostly Weapon",
+   "Vampiric Feast",
+   "Rouse Skeletons",
+   "Enervation",
+   "Agonizing Despair",
+   "Bind Undead",
+   "Phantasmal Killer",
+   "Necrotize",
+   "Skeleton Army",
+   "Wails of the Damned",
+   "Spirit Blast",
+   "Freeze Time",
+   "Indestructibility",
+   "Shadow Army"
+  ],
+  "notes": "RPGBOT necromancer class + feats guides (fetched): Int key; Puppeteer default, Reaper moderate. Feat order follows the guide's Top/Solid tiers. Guide also names Quickened Casting/Effortless Concentration (not in index, dropped) and Grave Spells (not in spell index). Spells named by guide: Shield, Bone Shield, Summon Undead, 10th Freeze Time/Indestructibility/Shadow Army; remaining spells are judgment (occult list). Magical Crafting, Titan Wrestler, Alchemical Crafting skill feats from guide; Cognitive Crossover is not in the index."
+ },
+ "subclasses": {
+  "Puppeteer": {
+   "classFeats": {
+    "1": [],
+    "2": [],
+    "4": [],
+    "6": [
+     "Bone Burst",
+     "Conjurer of Corpses",
+     "Zombie Horde (Necromancer)"
+    ],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [
+     "Beckoning Dirge",
+     "Desperate Revival",
+     "Flesh Tsunami"
+    ],
+    "18": [],
+    "20": []
+   },
+   "notes": "RPGBOT: the default choice; staff, stay behind thralls; Conjurer of Corpses and Beckoning Dirge."
+  },
+  "Reaper": {
+   "weapons": [
+    [
+     "Scythe",
+     2
+    ]
+   ],
+   "armor": "Chain Shirt",
+   "classFeats": {
+    "1": [],
+    "2": [],
+    "4": [],
+    "6": [
+     "Bind Heroic Spirit",
+     "Bone Burst",
+     "Reclaim Power"
+    ],
+    "8": [],
+    "10": [],
+    "12": [],
+    "14": [],
+    "16": [
+     "Anatomical Quartering",
+     "Desperate Revival"
+    ],
+    "18": [],
+    "20": [
+     "Living Graveyard",
+     "Instant Army",
+     "Final Union"
+    ]
+   },
+   "notes": "RPGBOT: moderate, best with Blood fascination; Scythe/Fauchard/Bec de Corbin, medium armor; Bind Heroic Spirit necessary."
+  }
+ }
+}

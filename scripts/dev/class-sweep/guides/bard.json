@@ -1,0 +1,397 @@
+{
+  "class": "bard",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/bard/"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Rapier",
+        1
+      ]
+    ],
+    "armor": "Chain Shirt",
+    "keyAttribute": "cha",
+    "classFeats": {
+      "1": [
+        "Lingering Composition",
+        "Bardic Lore",
+        "Reach Spell"
+      ],
+      "2": [
+        "Multifarious Muse",
+        "Loremaster's Etude",
+        "Cantrip Expansion"
+      ],
+      "4": [
+        "Combat Reading",
+        "Versatile Signature",
+        "Rallying Anthem"
+      ],
+      "6": [
+        "Assured Knowledge",
+        "Dirge of Doom",
+        "Harmonize"
+      ],
+      "8": [
+        "Eclectic Skill",
+        "Soulsight (Bard)",
+        "Fortissimo Composition"
+      ],
+      "10": [
+        "Quickened Casting",
+        "Courageous Assault",
+        "Symphony of the Unfettered Heart"
+      ],
+      "12": [
+        "Enigma's Knowledge",
+        "Inspirational Focus",
+        "Shared Assault"
+      ],
+      "14": [
+        "Vigorous Anthem",
+        "Soothing Ballad",
+        "Allegro"
+      ],
+      "16": [
+        "Courageous Onslaught",
+        "Effortless Concentration",
+        "Resounding Finale"
+      ],
+      "18": [
+        "Eternal Composition",
+        "Deep Lore",
+        "Impossible Polymath"
+      ],
+      "20": [
+        "Symphony of the Muse",
+        "Ultimate Polymath",
+        "Perfect Encore"
+      ]
+    },
+    "skillFeats": [
+      "Virtuosic Performer",
+      "Assurance",
+      "Bon Mot",
+      "Lie to Me",
+      "Arcane Sense",
+      "Magical Shorthand",
+      "Group Impression",
+      "Charming Liar",
+      "Dubious Knowledge",
+      "Battle Medicine"
+    ],
+    "generalFeats": [
+      "Toughness",
+      "Incredible Initiative",
+      "Fleet",
+      "Canny Acumen",
+      "Shield Block",
+      "Armor Proficiency",
+      "Weapon Proficiency",
+      "Fast Recovery"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adapted Cantrip",
+      "Haughty Obstinacy",
+      "Sense Allies",
+      "Group Aid",
+      "Cooperative Soul",
+      "Incredible Improvisation",
+      "Bounce Back"
+    ],
+    "spells": [
+      "Daze",
+      "Phase Bolt",
+      "Telekinetic Projectile",
+      "Shield",
+      "Guidance",
+      "Force Barrage",
+      "Fear",
+      "Bless",
+      "Sure Strike",
+      "Command",
+      "Heroism",
+      "Mirror Image",
+      "Blur",
+      "Invisibility",
+      "Hypnotize",
+      "Slow",
+      "Haste",
+      "Hypercognition",
+      "Enthrall",
+      "Paralyze",
+      "Suggestion",
+      "Phantasmal Killer",
+      "Confusion",
+      "Vision of Death",
+      "Synaptic Pulse",
+      "Dreaming Potential"
+    ],
+    "notes": "Sources: RPGBOT bard page only (second source fetch failed 403/400; RPGBOT downplays Martial Performance, Warrior-muse and Zoophonia/Trickster per-muse picks are inferred). Cha occult spontaneous support: Courageous Anthem/Rallying Anthem buffs with Heroism/Haste, plus Fear/Slow/Hypnotize debuffs and Force Barrage."
+  },
+  "subclasses": {
+    "Enigma": {
+      "classFeats": {
+        "1": [
+          "Bardic Lore",
+          "Reach Spell"
+        ],
+        "2": [
+          "Esoteric Polymath",
+          "Cantrip Expansion",
+          "Loremaster's Etude"
+        ],
+        "4": [
+          "Combat Reading",
+          "Versatile Signature"
+        ],
+        "6": [
+          "Assured Knowledge",
+          "Steady Spellcasting"
+        ],
+        "8": [
+          "Know-It-All",
+          "Eclectic Skill"
+        ]
+      },
+      "spells": [
+        "Daze",
+        "Phase Bolt",
+        "Force Barrage",
+        "Fear",
+        "Sure Strike",
+        "Mirror Image",
+        "Haste",
+        "Slow",
+        "Hypnotize",
+        "Synaptic Pulse",
+        "Phantasmal Killer"
+      ],
+      "notes": "Enigma: Recall Knowledge and Combat Reading for debuff turns."
+    },
+    "Maestro": {
+      "classFeats": {
+        "1": [
+          "Lingering Composition",
+          "Reach Spell"
+        ],
+        "2": [
+          "Multifarious Muse",
+          "Cantrip Expansion",
+          "Directed Audience"
+        ],
+        "4": [
+          "Rallying Anthem",
+          "Versatile Signature",
+          "Melodious Spell"
+        ],
+        "6": [
+          "Dirge of Doom",
+          "Harmonize"
+        ]
+      },
+      "spells": [
+        "Daze",
+        "Phase Bolt",
+        "Force Barrage",
+        "Fear",
+        "Sure Strike",
+        "Mirror Image",
+        "Haste",
+        "Slow",
+        "Hypnotize",
+        "Synaptic Pulse",
+        "Phantasmal Killer"
+      ],
+      "notes": "Maestro: composition-focused support with Lingering Composition."
+    },
+    "Polymath": {
+      "classFeats": {
+        "1": [
+          "Versatile Performance",
+          "Reach Spell"
+        ],
+        "2": [
+          "Esoteric Polymath",
+          "Cantrip Expansion",
+          "Multifarious Muse"
+        ],
+        "4": [
+          "Versatile Signature",
+          "Melodious Spell"
+        ],
+        "6": [
+          "Harmonize",
+          "Steady Spellcasting"
+        ],
+        "8": [
+          "Eclectic Skill",
+          "Know-It-All"
+        ],
+        "12": [
+          "Eclectic Polymath"
+        ]
+      },
+      "spells": [
+        "Daze",
+        "Phase Bolt",
+        "Force Barrage",
+        "Fear",
+        "Sure Strike",
+        "Mirror Image",
+        "Haste",
+        "Slow",
+        "Hypnotize",
+        "Synaptic Pulse",
+        "Phantasmal Killer"
+      ],
+      "notes": "Polymath: broad utility with Esoteric Polymath and a deep repertoire."
+    },
+    "Trickster": {
+      "classFeats": {
+        "1": [
+          "Reach Spell",
+          "Bamboozling Performance"
+        ],
+        "2": [
+          "Cantrip Expansion",
+          "Double Take",
+          "Directed Audience"
+        ],
+        "4": [
+          "Misdirecting Composition",
+          "Versatile Signature"
+        ],
+        "6": [
+          "Harmonize",
+          "Dirge of Doom"
+        ],
+        "8": [
+          "Faceless Trickster",
+          "Fortissimo Composition"
+        ]
+      },
+      "spells": [
+        "Daze",
+        "Phase Bolt",
+        "Force Barrage",
+        "Fear",
+        "Sure Strike",
+        "Mirror Image",
+        "Blur",
+        "Invisibility",
+        "Hypnotize",
+        "Slow",
+        "Phantasmal Killer",
+        "Confusion"
+      ],
+      "notes": "Trickster: feints and illusions; Mirror Image and Invisibility for defence."
+    },
+    "Warrior": {
+      "weapons": [
+        [
+          "Longsword",
+          1
+        ],
+        [
+          "Steel Shield",
+          1
+        ]
+      ],
+      "armor": "Half Plate",
+      "classFeats": {
+        "1": [
+          "Martial Performance",
+          "Reach Spell"
+        ],
+        "2": [
+          "Song of Strength",
+          "Cantrip Expansion",
+          "Uplifting Overture"
+        ],
+        "4": [
+          "Courageous Advance",
+          "Rallying Anthem",
+          "Triple Time"
+        ],
+        "6": [
+          "Dirge of Doom",
+          "Defensive Coordination",
+          "Harmonize"
+        ],
+        "8": [
+          "Reflexive Courage",
+          "Fortissimo Composition",
+          "Call and Response"
+        ],
+        "10": [
+          "Courageous Assault",
+          "Quickened Casting",
+          "Symphony of the Unfettered Heart"
+        ]
+      },
+      "generalFeats": [
+        "Toughness",
+        "Shield Block",
+        "Armor Proficiency",
+        "Weapon Proficiency",
+        "Incredible Initiative",
+        "Fleet",
+        "Canny Acumen"
+      ],
+      "ancestryFeats": [
+        "Unconventional Weaponry",
+        "Cooperative Nature",
+        "Clever Improviser",
+        "Adapted Cantrip",
+        "Sense Allies",
+        "Group Aid",
+        "Cooperative Soul",
+        "Bounce Back"
+      ],
+      "notes": "Warrior muse: martial weapon, medium armor and shield; plays Courageous Anthem while fighting in melee."
+    },
+    "Zoophonia": {
+      "classFeats": {
+        "1": [
+          "Zoophonic Communication",
+          "Reach Spell"
+        ],
+        "2": [
+          "Bestial Snarling",
+          "Cantrip Expansion",
+          "Directed Audience"
+        ],
+        "4": [
+          "Zoophonic Composition",
+          "Rallying Anthem"
+        ],
+        "6": [
+          "Harmonize",
+          "Dirge of Doom"
+        ],
+        "8": [
+          "Songbird's Call",
+          "Fortissimo Composition"
+        ]
+      },
+      "spells": [
+        "Daze",
+        "Phase Bolt",
+        "Force Barrage",
+        "Fear",
+        "Sure Strike",
+        "Mirror Image",
+        "Haste",
+        "Slow",
+        "Hypnotize",
+        "Synaptic Pulse",
+        "Phantasmal Killer"
+      ],
+      "notes": "Zoophonia: animal-flavoured support; guide data on its feats was limited."
+    }
+  }
+}

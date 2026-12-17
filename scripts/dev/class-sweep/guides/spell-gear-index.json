@@ -1,0 +1,5023 @@
+{
+  "spells": [
+    [
+      "Acid Splash",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Approximate",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Artistic Recollection",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Bullhorn",
+      0,
+      "arcane,divine,occult"
+    ],
+    [
+      "Caustic Blast",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Create Earthen Facsimile",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Daze",
+      0,
+      "arcane,divine,occult"
+    ],
+    [
+      "Deep Breath",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Detect Magic",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Detect Metal",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Divine Lance",
+      0,
+      "divine"
+    ],
+    [
+      "Draw Moisture",
+      0,
+      "arcane,divine,primal"
+    ],
+    [
+      "Eat Fire",
+      0,
+      "arcane,occult,primal"
+    ],
+    [
+      "Electric Arc",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Figment",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Forbidding Ward",
+      0,
+      "divine,occult"
+    ],
+    [
+      "Frostbite",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Gale Blast",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Ghost Sound",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Glamorize",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Glass Shield",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Gouging Claw",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Guidance",
+      0,
+      "divine,occult,primal"
+    ],
+    [
+      "Haunting Hymn",
+      0,
+      "divine,occult"
+    ],
+    [
+      "Healing Plaster",
+      0,
+      "primal"
+    ],
+    [
+      "Ignition",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Illuminate",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Infectious Enthusiasm",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Know the Way",
+      0,
+      "divine,occult,primal"
+    ],
+    [
+      "Light",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Live Wire",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Message",
+      0,
+      "arcane,divine,occult"
+    ],
+    [
+      "Musical Accompaniment",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Needle Darts",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Phase Bolt",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Prestidigitation",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Protect Companion",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Puff of Poison",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Ray of Frost",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Read Aura",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Read the Air",
+      0,
+      "divine,occult"
+    ],
+    [
+      "Root Reading",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Rousing Splash",
+      0,
+      "divine,primal"
+    ],
+    [
+      "Scatter Scree",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Shield",
+      0,
+      "arcane,divine,occult"
+    ],
+    [
+      "Sigil",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Slashing Gust",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Spout",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Stabilize",
+      0,
+      "divine,primal"
+    ],
+    [
+      "Summon Instrument",
+      0,
+      "arcane,divine,occult"
+    ],
+    [
+      "Take Root",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Tame",
+      0,
+      "occult,primal"
+    ],
+    [
+      "Tangle Vine",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Telekinetic Hand",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Telekinetic Projectile",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Timber",
+      0,
+      "arcane,primal"
+    ],
+    [
+      "Time Sense",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Tremor Signs",
+      0,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Vitality Lash",
+      0,
+      "divine,primal"
+    ],
+    [
+      "Void Warp",
+      0,
+      "arcane,divine,occult"
+    ],
+    [
+      "Warp Step",
+      0,
+      "arcane,occult"
+    ],
+    [
+      "Wash Your Luck",
+      0,
+      "divine,occult"
+    ],
+    [
+      "Acidic Burst",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Admonishing Ray",
+      1,
+      "arcane,divine"
+    ],
+    [
+      "Agitate",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Air Bubble",
+      1,
+      "arcane,divine,primal"
+    ],
+    [
+      "Alarm",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Animal Allies",
+      1,
+      "primal"
+    ],
+    [
+      "Animate Rope",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Ant Haul",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Anticipate Peril",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Bane",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Befuddle",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Benediction",
+      1,
+      "divine"
+    ],
+    [
+      "Biting Words",
+      1,
+      "occult"
+    ],
+    [
+      "Bless",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Blessing of Vigor",
+      1,
+      "divine"
+    ],
+    [
+      "Bone Shield",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Breadcrumbs",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Breathe Fire",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Briny Bolt",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Buffeting Winds",
+      1,
+      "primal"
+    ],
+    [
+      "Buoyant Bubbles",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Camel Spit",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Carryall",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Charm",
+      1,
+      "arcane,occult,primal"
+    ],
+    [
+      "Chilling Spray",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Cleanse Cuisine",
+      1,
+      "divine,primal"
+    ],
+    [
+      "Command",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Concordant Choir",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Conductive Weapon",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Connective Current",
+      1,
+      "occult"
+    ],
+    [
+      "Cradle Aloft",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Create Water",
+      1,
+      "arcane,divine,primal"
+    ],
+    [
+      "Curse of Recoil",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Curse of Slippery Steps",
+      1,
+      "occult,arcane"
+    ],
+    [
+      "Decompose",
+      1,
+      "occult,primal"
+    ],
+    [
+      "Dehydrate",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Déjà Vu",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Devil's Horseshoe",
+      1,
+      "divine,occult,primal"
+    ],
+    [
+      "Disguise Magic",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Dizzying Colors",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Dome of Tranquility",
+      1,
+      "arcane,occult,primal"
+    ],
+    [
+      "Draw Ire",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Echoing Weapon",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Endure",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Enfeeble",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Fashionista",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Fear",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Fishing Spot",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Fleet Step",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Flourishing Flora",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Fold Metal",
+      1,
+      "arcane"
+    ],
+    [
+      "Foraging Friends",
+      1,
+      "primal"
+    ],
+    [
+      "Force Barrage",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Forced Mercy",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Gentle Landing",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Gloom Mantle",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Goblin Pox",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Gravitational Pull",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Grease",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Grim Tendrils",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Groom Companion",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Gust of Wind",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Harm",
+      1,
+      "divine"
+    ],
+    [
+      "Heal",
+      1,
+      "divine,primal"
+    ],
+    [
+      "Helpful Steps",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Hippocampus Retreat",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Horizon Thunder Sphere",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Hydraulic Push",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Ill Omen",
+      1,
+      "occult"
+    ],
+    [
+      "Illusory Disguise",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Illusory Object",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Imprint Message",
+      1,
+      "occult"
+    ],
+    [
+      "Infuse Vitality",
+      1,
+      "divine"
+    ],
+    [
+      "Instant Pottery",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Interposing Earth",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Invisible Item",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Item Facade",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Jump",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Juvenile Companion",
+      1,
+      "primal"
+    ],
+    [
+      "Kinetic Ram",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Leaden Steps",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Liberating Command",
+      1,
+      "occult"
+    ],
+    [
+      "Lock",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Lose the Path",
+      1,
+      "occult,primal"
+    ],
+    [
+      "Magic Stone",
+      1,
+      "divine,primal"
+    ],
+    [
+      "Malediction",
+      1,
+      "divine"
+    ],
+    [
+      "Mending",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Message Rune",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Metal Merged",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Mindlink",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Mud Pit",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Mystic Armor",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Necromancer's Generosity",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Negate Aroma",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Noxious Vapors",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Object Reading",
+      1,
+      "occult"
+    ],
+    [
+      "Penumbral Shroud",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Pest Form",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Pet Cache",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Phantasmal Minion",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Phantom Pain",
+      1,
+      "occult"
+    ],
+    [
+      "Propelling Air Stream",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Protection",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Protector Tree",
+      1,
+      "primal"
+    ],
+    [
+      "Pummeling Rubble",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Putrefy Food and Drink",
+      1,
+      "divine,primal"
+    ],
+    [
+      "Quick Sort",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Restyle",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Rude Awakening",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Runic Body",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Runic Weapon",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Sacred Beasts",
+      1,
+      "divine,primal"
+    ],
+    [
+      "Sanctuary",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Schadenfreude",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Seashell of Stolen Sound",
+      1,
+      "arcane,occult,primal"
+    ],
+    [
+      "Share Lore",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Shattering Gem",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Shielded Arm",
+      1,
+      "arcane,divine,primal"
+    ],
+    [
+      "Shillelagh",
+      1,
+      "primal"
+    ],
+    [
+      "Shocking Grasp",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Shockwave",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Signal Skyrocket",
+      1,
+      "arcane,occult,primal"
+    ],
+    [
+      "Sky Sight",
+      1,
+      "divine,occult,primal"
+    ],
+    [
+      "Sleep",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Snowball",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Soothe",
+      1,
+      "occult"
+    ],
+    [
+      "Spider Sting",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Spirit Link",
+      1,
+      "divine,occult"
+    ],
+    [
+      "Stick On",
+      1,
+      "arcane,occult,primal"
+    ],
+    [
+      "Summon Animal",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Summon Construct",
+      1,
+      "arcane"
+    ],
+    [
+      "Summon Fey",
+      1,
+      "occult,primal"
+    ],
+    [
+      "Summon Lesser Servitor",
+      1,
+      "divine"
+    ],
+    [
+      "Summon Plant or Fungus",
+      1,
+      "primal"
+    ],
+    [
+      "Summon Undead",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Sure Strike",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Synchronize",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Tailwind",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Temporary Tool",
+      1,
+      "arcane"
+    ],
+    [
+      "Tether",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Thicket of Knives",
+      1,
+      "arcane,occult"
+    ],
+    [
+      "Thoughtful Gift",
+      1,
+      "arcane,divine,occult"
+    ],
+    [
+      "Thunderstrike",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Turnip Lantern",
+      1,
+      "occult,primal"
+    ],
+    [
+      "Vanishing Tracks",
+      1,
+      "primal"
+    ],
+    [
+      "Ventriloquism",
+      1,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Wall of Shrubs",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Weaken Earth",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Weave Wood",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Wooden Fists",
+      1,
+      "arcane,primal"
+    ],
+    [
+      "Acid Arrow",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Acid Grip",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Advanced Scurvy",
+      2,
+      "divine,primal"
+    ],
+    [
+      "Albatross Curse",
+      2,
+      "occult,primal"
+    ],
+    [
+      "Animal Form",
+      2,
+      "primal"
+    ],
+    [
+      "Animal Messenger",
+      2,
+      "primal"
+    ],
+    [
+      "Animated Assault",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Animus Mine",
+      2,
+      "occult"
+    ],
+    [
+      "Ash Cloud",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Augury",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Befitting Attire",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Blazing Armory",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Blazing Bolt",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Blistering Invective",
+      2,
+      "occult"
+    ],
+    [
+      "Blood Runs Cold",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Blood Vendetta",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Blur",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Bone Spray",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Brand the Impenitent",
+      2,
+      "divine"
+    ],
+    [
+      "Break with Fate",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Brine Dragon Bile",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Burrow Ward",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Calm",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Cauterize Wounds",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Charitable Urge",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Clad In Metal",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Claws of the Otter",
+      2,
+      "divine,primal"
+    ],
+    [
+      "Cleanse Affliction",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Cleanse Air",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Clear Mind",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Create Food",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Dancing Shield",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Darkness",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Darkvision",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Deafness",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Death Knell",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Dimensional Drop",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Disintegrating Puddle",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Dismantle",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Disorienting Flash",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Dispel Magic",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Draw Blood",
+      2,
+      "occult,primal"
+    ],
+    [
+      "Electrostatic Glider",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Elemental Zone",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Embed Message",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Empty Pack",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Enhance Victuals",
+      2,
+      "divine,primal"
+    ],
+    [
+      "Enlarge",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Entangling Flora",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Environmental Endurance",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Everlight",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Expeditious Excavation",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Exploding Earth",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Explosive Dust",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Extract Poison",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Faerie Fire",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "False Vitality",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Falsify Heat",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Familiar's Resurrection",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Fear the Sun",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Feast of Ashes",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Feral Shades",
+      2,
+      "primal,occult"
+    ],
+    [
+      "Final Sacrifice",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Fireproof",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Flame Wisp",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Floating Flame",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Floating Harness",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Frog Tongue",
+      2,
+      "primal"
+    ],
+    [
+      "Frozen Lungs",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Fungal Hyphae",
+      2,
+      "primal"
+    ],
+    [
+      "Fungal Infestation",
+      2,
+      "primal"
+    ],
+    [
+      "Gecko Grip",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Gentle Breeze",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Ghostly Carrier",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Ghoulish Cravings",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Glacial Causeway",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Guiding Star",
+      2,
+      "divine,primal"
+    ],
+    [
+      "Heat Metal",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Helpful Reload",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Helpful Scribe",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Helpful Wood Spirits",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Hidebound",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Humanoid Form",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Ignite Fireworks",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Illusory Creature",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Imprinting Hand",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Inner Radiance Torrent",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Instant Armor",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Invisibility",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Iron Gut",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Knock",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Laughing Fit",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Lock Item",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Loose Time's Arrow",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Lucky Number",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Magnetic Attraction",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Magnetic Repulsion",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Marvelous Mount",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Metal Reverberation",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Mimic Undead",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Mirror Image",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Mist",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Mist Sight",
+      2,
+      "primal"
+    ],
+    [
+      "Murder of Crows",
+      2,
+      "occult,primal"
+    ],
+    [
+      "Noise Blast",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Oaken Resilience",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "One with Plants",
+      2,
+      "primal"
+    ],
+    [
+      "Palm-Held Sun",
+      2,
+      "divine"
+    ],
+    [
+      "Paranoia",
+      2,
+      "occult"
+    ],
+    [
+      "Pave Ground",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Peaceful Rest",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Penumbral Disguise",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Persistent Servant",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Phantasmal Treasure",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Phantom Crowd",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Piercing Jet",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Propulsive Breeze",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Quench",
+      2,
+      "primal"
+    ],
+    [
+      "Radiant Field",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Rapid Adaptation",
+      2,
+      "primal"
+    ],
+    [
+      "Reaper's Lantern",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Resist Energy",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Restoration",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Retrieving Hook",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Revealing Light",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Rubble Step",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Saturate",
+      2,
+      "primal"
+    ],
+    [
+      "See the Unseen",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Shape Wood",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Share Life",
+      2,
+      "divine"
+    ],
+    [
+      "Shatter",
+      2,
+      "occult,primal"
+    ],
+    [
+      "Shift Perspective",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Shrink",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Silence",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Slough Skin",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Sonata Span",
+      2,
+      "occult"
+    ],
+    [
+      "Sound Body",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Speak with Animals",
+      2,
+      "primal"
+    ],
+    [
+      "Spirit Sense",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Spiritual Armament",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Spiritual Weapon",
+      2,
+      "divine,occult"
+    ],
+    [
+      "Splinter Volley",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Spray of Salt",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Spy's Mark",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Status",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Steel Fortifications",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Sticky Fire",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Stupefy",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Sudden Blight",
+      2,
+      "divine,primal"
+    ],
+    [
+      "Summon Elemental",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Summoner's Precaution",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Summoner's Visage",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Sure Footing",
+      2,
+      "divine,occult,primal"
+    ],
+    [
+      "Tacky Pine Sap",
+      2,
+      "occult,primal"
+    ],
+    [
+      "Telekinetic Maneuver",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Thermal Remedy",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Thunder Echo",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Thundering Dominance",
+      2,
+      "occult,primal"
+    ],
+    [
+      "Timely Reminder",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Timely Tutor",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Tracing Bond",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Translate",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Tremorsense",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Umbral Extraction",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Uncover Device",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Unrelenting Gravity",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Vanish Weapon",
+      2,
+      "arcane,occult"
+    ],
+    [
+      "Voice on the Breeze",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Vomit Swarm",
+      2,
+      "arcane,occult,primal"
+    ],
+    [
+      "Warrior's Regret",
+      2,
+      "arcane,divine,occult"
+    ],
+    [
+      "Watchdog",
+      2,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Water Breathing",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Water Walk",
+      2,
+      "arcane,divine,primal"
+    ],
+    [
+      "Waterproof",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "Web",
+      2,
+      "arcane,primal"
+    ],
+    [
+      "With Friends like These",
+      2,
+      "occult"
+    ],
+    [
+      "Agonizing Despair",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Animal Vision",
+      3,
+      "primal"
+    ],
+    [
+      "Anointed Ground",
+      3,
+      "divine"
+    ],
+    [
+      "Antlion Trap",
+      3,
+      "primal"
+    ],
+    [
+      "Aqueous Orb",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Begone",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Behold the Weave",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Bind Undead",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Blastback",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Blazing Dive",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Blindness",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Blister Bomb",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Bone Moth's Kiss",
+      3,
+      "occult,primal"
+    ],
+    [
+      "Bottomless Stomach",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Bracing Tendrils",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Burning Trail",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Cave Fangs",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Chilling Darkness",
+      3,
+      "divine"
+    ],
+    [
+      "Chosen Gravity",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Claim Curse",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Clairaudience",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Cloud Dragon's Cloak",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Companion's Shadow",
+      3,
+      "divine,occult,primal"
+    ],
+    [
+      "Coral Scourge",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Corpse Bloom",
+      3,
+      "primal"
+    ],
+    [
+      "Cozy Cabin",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Crashing Wave",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Crisis of Faith",
+      3,
+      "divine"
+    ],
+    [
+      "Croak Voice",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Cup of Dust",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Curse of Lost Time",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Curse of Malicious Animation",
+      3,
+      "occult,primal"
+    ],
+    [
+      "Day's Weight",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Defensive Prescience",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Distracting Chatter",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Dive and Breach",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Dividing Trench",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Dream Message",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Earthbind",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Elemental Absorption",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Elemental Annihilation Wave",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Enthrall",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Envenom Companion",
+      3,
+      "primal"
+    ],
+    [
+      "Familiar's Call",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Familiar's Face",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Far Reach",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Feet to Fins",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Fireball",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Focusing Hum",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Fractious Echo",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Garden of Stone",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Ghost Rush",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Ghostly Weapon",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Gleaming Pet",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Gravity Wave",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Gravity Well",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Haste",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Heroism",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Holy Light",
+      3,
+      "divine,primal"
+    ],
+    [
+      "Hypercognition",
+      3,
+      "occult"
+    ],
+    [
+      "Hypnotize",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Impending Doom",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Inertia Lock",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Insect Form",
+      3,
+      "primal,arcane"
+    ],
+    [
+      "Iron Rain",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Lashing Rope",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Levitate",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Life Connection",
+      3,
+      "divine,primal"
+    ],
+    [
+      "Lightning Bolt",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Lightning Lasso",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Lively Flight",
+      3,
+      "divine"
+    ],
+    [
+      "Lotus Walk",
+      3,
+      "arcane,divine,primal"
+    ],
+    [
+      "Mad Monkeys",
+      3,
+      "primal"
+    ],
+    [
+      "Magnetic Acceleration",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Mind of Menace",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Moonlight Ray",
+      3,
+      "divine,primal"
+    ],
+    [
+      "Moth's Supper",
+      3,
+      "occult,primal"
+    ],
+    [
+      "Noxious Metals",
+      3,
+      "arcane"
+    ],
+    [
+      "One with Stone",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Oneiric Mire",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Ooze Form",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Organsight",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Overload Connection",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Paralyze",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Phantom Prison",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Pillar of Water",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Positive Attunement",
+      3,
+      "divine,primal"
+    ],
+    [
+      "Primal Chorus",
+      3,
+      "primal"
+    ],
+    [
+      "Reblooded",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Rend Magic",
+      3,
+      "arcane"
+    ],
+    [
+      "Restraining Chains",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Roaring Applause",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Rouse Skeletons",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Safe Passage",
+      3,
+      "arcane,divine,primal"
+    ],
+    [
+      "Sand Form",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Scrying Ripples",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Sculpt Sound",
+      3,
+      "occult"
+    ],
+    [
+      "Sea of Thought",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Secret Page",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Shadow Projectile",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Shadow Spy",
+      3,
+      "occult,primal"
+    ],
+    [
+      "Shared Invisibility",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Shift Blame",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Shifting Sand",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Show the Way",
+      3,
+      "divine,primal"
+    ],
+    [
+      "Shrink Item",
+      3,
+      "arcane"
+    ],
+    [
+      "Skyglass Prison",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Slow",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Soothing Blossoms",
+      3,
+      "divine,primal"
+    ],
+    [
+      "Soul Cutter",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Speak With Magic",
+      3,
+      "arcane,occult,divine,primal"
+    ],
+    [
+      "Speak with Plants",
+      3,
+      "divine,occult,primal"
+    ],
+    [
+      "Spectral Blade",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Spontaneous Cartography",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Stinking Cloud",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Tempest Cloak",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Threefold Aspect",
+      3,
+      "occult,primal"
+    ],
+    [
+      "Time Jump",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Time Pocket",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Tiny Wings",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Tracking Mayflies",
+      3,
+      "occult,primal"
+    ],
+    [
+      "Undertow",
+      3,
+      "primal"
+    ],
+    [
+      "Vampiric Feast",
+      3,
+      "arcane,divine,occult"
+    ],
+    [
+      "Wall of Shadow",
+      3,
+      "arcane,occult"
+    ],
+    [
+      "Wall of Thorns",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Wall of Water",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Wall of Wind",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Wanderer's Guide",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Warding Aggression",
+      3,
+      "arcane,divine,primal"
+    ],
+    [
+      "Weapon Tide",
+      3,
+      "arcane,divine"
+    ],
+    [
+      "Web of Eyes",
+      3,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Whirling Scarves",
+      3,
+      "divine,occult"
+    ],
+    [
+      "Widow’s Bite",
+      3,
+      "arcane,primal"
+    ],
+    [
+      "Wooden Double",
+      3,
+      "arcane,occult,primal"
+    ],
+    [
+      "Aerial Form",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Air Walk",
+      4,
+      "divine,primal"
+    ],
+    [
+      "Airlift",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Anathematic Reprisal",
+      4,
+      "divine"
+    ],
+    [
+      "Anchoring Air",
+      4,
+      "occult,primal"
+    ],
+    [
+      "Bestial Curse",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Blood Chestnuts",
+      4,
+      "occult,primal"
+    ],
+    [
+      "Bloodspray Curse",
+      4,
+      "divine,occult,primal"
+    ],
+    [
+      "Chroma Leach",
+      4,
+      "occult"
+    ],
+    [
+      "Chromatic Armor",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Chromatic Ray",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Cinder Swarm",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Clairvoyance",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Cloak of Light",
+      4,
+      "divine,primal"
+    ],
+    [
+      "Confusion",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Containment",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Coral Eruption",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Countless Eyes",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Creation",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Crystallized Vapors",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Curse of Verse",
+      4,
+      "occult"
+    ],
+    [
+      "Dinosaur Form",
+      4,
+      "primal"
+    ],
+    [
+      "Divine Wrath",
+      4,
+      "divine"
+    ],
+    [
+      "Draw the Lightning",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Dull Ambition",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Elemental Gift",
+      4,
+      "primal"
+    ],
+    [
+      "Elemental Sense",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Enervation",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Fetch",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Fey Form",
+      4,
+      "occult,primal"
+    ],
+    [
+      "Filter Air",
+      4,
+      "arcane,divine,primal"
+    ],
+    [
+      "Fire Shield",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Flicker",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Fly",
+      4,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Force Rain",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Freezing Touch",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Friends to Foes",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Fulminating Impact",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Gift of Dusk",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Glass Form",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Grasp of the Deep",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Grasping Earth",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Haunting Spirit",
+      4,
+      "occult"
+    ],
+    [
+      "Holy Cascade",
+      4,
+      "divine"
+    ],
+    [
+      "Honeyed Words",
+      4,
+      "occult"
+    ],
+    [
+      "Hop, Skip, Jump",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Hydraulic Torrent",
+      4,
+      "primal"
+    ],
+    [
+      "Ice Storm",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Implement of Destruction",
+      4,
+      "divine,occult"
+    ],
+    [
+      "Incarnate Shadow Minuet",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Infectious Melody",
+      4,
+      "occult"
+    ],
+    [
+      "Invisibility Curtain",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Life-Draining Roots",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Living Terrain",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Lost Things Returned",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Luring Wail",
+      4,
+      "occult,primal"
+    ],
+    [
+      "Magnetize",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Mercurial Stride",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Mirror's Misfortune",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Morass of Ages",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Mountain Resilience",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Murderous Vine",
+      4,
+      "primal"
+    ],
+    [
+      "Nightmare",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Ocular Overload",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Outcast's Curse",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Painful Vibrations",
+      4,
+      "divine,occult"
+    ],
+    [
+      "Pernicious Poltergeist",
+      4,
+      "divine,occult"
+    ],
+    [
+      "Petal Storm",
+      4,
+      "primal"
+    ],
+    [
+      "Phantasmal Killer",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Phoenix Ward",
+      4,
+      "divine,primal"
+    ],
+    [
+      "Planar Tether",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Ravenous Portal",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Reflective Scales",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Replicate",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Rigid Form",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Rust Cloud",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Rusting Grasp",
+      4,
+      "primal"
+    ],
+    [
+      "Sanguine Mist",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Seal Fate",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Shadow Strike",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Shape Stone",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Sliding Blocks",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Snake Fangs",
+      4,
+      "primal"
+    ],
+    [
+      "Soft Landing",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Solid Fog",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Soothing Spring",
+      4,
+      "divine,primal"
+    ],
+    [
+      "Spell Immunity",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Spike Stones",
+      4,
+      "primal"
+    ],
+    [
+      "Stifling Stillness",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Sudden Swarm",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Suggestion",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Telepathy",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Tortoise and the Hare",
+      4,
+      "occult,primal"
+    ],
+    [
+      "Translocate",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Umbral Graft",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Unending Tears",
+      4,
+      "primal,arcane"
+    ],
+    [
+      "Unfettered Movement",
+      4,
+      "arcane,divine,primal"
+    ],
+    [
+      "Vampiric Maiden",
+      4,
+      "arcane,divine,occult"
+    ],
+    [
+      "Vapor Form",
+      4,
+      "arcane,occult,primal"
+    ],
+    [
+      "Variable Gravity",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Vision of Death",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Vital Beacon",
+      4,
+      "divine,primal"
+    ],
+    [
+      "Vital Seed",
+      4,
+      "divine,occult"
+    ],
+    [
+      "Wall of Fire",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Weapon Storm",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Whispers of the Void",
+      4,
+      "divine,occult"
+    ],
+    [
+      "Winning Streak",
+      4,
+      "arcane,occult"
+    ],
+    [
+      "Ymeri's Mark",
+      4,
+      "arcane,divine,primal"
+    ],
+    [
+      "Zephyr Slip",
+      4,
+      "arcane,primal"
+    ],
+    [
+      "Aberrant Form",
+      5,
+      "occult"
+    ],
+    [
+      "Abyssal Plague",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Acid Storm",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Bandit's Doom",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Banishment",
+      5,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Black Tentacles",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Blazing Fissure",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Blessing of Defiance",
+      5,
+      "divine,primal"
+    ],
+    [
+      "Blinding Bottle",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Blink Charge",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Blister",
+      5,
+      "arcane,occult,primal"
+    ],
+    [
+      "Breath of Life",
+      5,
+      "divine"
+    ],
+    [
+      "Calcium Rain",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Chameleon Coat",
+      5,
+      "primal"
+    ],
+    [
+      "Chromatic Wall",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Cloak of Colors",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Cone of Cold",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Confusing Cry",
+      5,
+      "divine,primal"
+    ],
+    [
+      "Control Water",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Corrosive Muck",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Crucible of Iron",
+      5,
+      "arcane,occult,primal"
+    ],
+    [
+      "Death Ward",
+      5,
+      "divine,occult,primal"
+    ],
+    [
+      "Desperate Repair",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Divine Immolation",
+      5,
+      "divine"
+    ],
+    [
+      "Dreaming Potential",
+      5,
+      "occult"
+    ],
+    [
+      "Elemental Breath",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Elemental Form",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Ember Doppelgänger",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Entwined Roots",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Etheric Shards",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Flame Dancer",
+      5,
+      "arcane,occult,primal"
+    ],
+    [
+      "Flame Strike",
+      5,
+      "divine"
+    ],
+    [
+      "Flames of Ego",
+      5,
+      "arcane,occult,primal"
+    ],
+    [
+      "Flammable Fumes",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Flowing Strike",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Forceful Hand",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Freezing Rain",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Geyser",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Glacial Skewer",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Glimmer of Charm",
+      5,
+      "arcane,occult,primal"
+    ],
+    [
+      "Glossolalia",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Grisly Growths",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Hallucination",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Healing Well",
+      5,
+      "divine,primal"
+    ],
+    [
+      "Horizon's Veil",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Howling Blizzard",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Illusory Scene",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Imaginary Lockbox",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Impaling Spike",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Incarnate Faerie Revelers",
+      5,
+      "occult,primal"
+    ],
+    [
+      "Incarnate Skeletal Giant",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Inevitable Disaster",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Instant Minefield",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Invoke Spirits",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Lightning Storm",
+      5,
+      "primal"
+    ],
+    [
+      "Mantle of the Frozen Heart",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Mantle of the Magma Heart",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Mantle of the Melting Heart",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Mantle of the Unwavering Heart",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Mariner's Curse",
+      5,
+      "arcane,occult,primal"
+    ],
+    [
+      "Mirror Malefactors",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Moon Frenzy",
+      5,
+      "primal"
+    ],
+    [
+      "Plant Form",
+      5,
+      "primal"
+    ],
+    [
+      "Plasma Whirl",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Portrait of the Artist",
+      5,
+      "occult"
+    ],
+    [
+      "Pressure Zone",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Psychic Outburst",
+      5,
+      "occult"
+    ],
+    [
+      "Quicken Time",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Repelling Pulse",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Rewinding Step",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Rip the Spirit",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Root in Place",
+      5,
+      "divine,occult,primal"
+    ],
+    [
+      "Scouting Eye",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Searing Rain",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Secret Chest",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Sending",
+      5,
+      "arcane,divine,occult"
+    ],
+    [
+      "Shadow Blast",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Shadow Siphon",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Shock and Awe",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Slither",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Speak with Stones",
+      5,
+      "divine,occult,primal"
+    ],
+    [
+      "Spiked Carapace",
+      5,
+      "occult,primal"
+    ],
+    [
+      "Spiritual Guardian",
+      5,
+      "divine"
+    ],
+    [
+      "Stagnate Time",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Strange Geometry",
+      5,
+      "occult"
+    ],
+    [
+      "Subconscious Suggestion",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Summon Anarch",
+      5,
+      "divine"
+    ],
+    [
+      "Summon Axiom",
+      5,
+      "divine"
+    ],
+    [
+      "Summon Celestial",
+      5,
+      "divine"
+    ],
+    [
+      "Summon Dragon",
+      5,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Summon Entity",
+      5,
+      "occult"
+    ],
+    [
+      "Summon Fiend",
+      5,
+      "divine"
+    ],
+    [
+      "Summon Giant",
+      5,
+      "primal"
+    ],
+    [
+      "Summon Monitor",
+      5,
+      "divine"
+    ],
+    [
+      "Synaptic Pulse",
+      5,
+      "occult"
+    ],
+    [
+      "Synesthesia",
+      5,
+      "occult"
+    ],
+    [
+      "Telekinetic Haul",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Temporary Glyph",
+      5,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Tornadic Gale",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Toxic Cloud",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Transmute Rock And Mud",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Tree of Life and Death",
+      5,
+      "divine,occult,primal"
+    ],
+    [
+      "Twist Reality",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Unravel Existence",
+      5,
+      "arcane,divine"
+    ],
+    [
+      "Wall of Flesh",
+      5,
+      "divine,occult,primal"
+    ],
+    [
+      "Wall of Ice",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Wall of Stone",
+      5,
+      "arcane,primal"
+    ],
+    [
+      "Warshard Shot",
+      5,
+      "divine"
+    ],
+    [
+      "Wave of Despair",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Weight of the World",
+      5,
+      "arcane,occult"
+    ],
+    [
+      "Whispers of a Dead Goddess",
+      5,
+      "divine,occult"
+    ],
+    [
+      "Arrow Salvo",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Awaken Entropy",
+      6,
+      "arcane,divine,occult"
+    ],
+    [
+      "Blade Barrier",
+      6,
+      "divine"
+    ],
+    [
+      "Blanket of Stars",
+      6,
+      "occult,primal"
+    ],
+    [
+      "Blessed Boundary",
+      6,
+      "divine"
+    ],
+    [
+      "Blinding Fury",
+      6,
+      "divine,occult,primal"
+    ],
+    [
+      "Boots on the Ground",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Cast into Time",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Chain Lightning",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Chromatic Image",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Collective Transposition",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Cryostasis",
+      6,
+      "divine,occult,primal"
+    ],
+    [
+      "Cursed Metamorphosis",
+      6,
+      "arcane,occult,primal"
+    ],
+    [
+      "Daemon Form",
+      6,
+      "arcane,divine"
+    ],
+    [
+      "Demon Form",
+      6,
+      "arcane,divine"
+    ],
+    [
+      "Devil Form",
+      6,
+      "arcane,divine"
+    ],
+    [
+      "Disintegrate",
+      6,
+      "arcane"
+    ],
+    [
+      "Doom Mark",
+      6,
+      "arcane,divine,occult"
+    ],
+    [
+      "Dragon Form",
+      6,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Elemental Confluence",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Explosive Barrage",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Expunge Blood",
+      6,
+      "occult"
+    ],
+    [
+      "Field of Life",
+      6,
+      "divine,primal"
+    ],
+    [
+      "Field of Razors",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Fire Seeds",
+      6,
+      "primal"
+    ],
+    [
+      "Flame Vortex",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Frost Pillar",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Frozen Fog",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Heartbolt",
+      6,
+      "divine"
+    ],
+    [
+      "Incarnate Wild Rose",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Lignify",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Living Thunderbolt",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Mislead",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Nature's Reprisal",
+      6,
+      "primal"
+    ],
+    [
+      "Necrotize",
+      6,
+      "arcane,divine,primal,occult"
+    ],
+    [
+      "Never Mind",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Patron's Protector",
+      6,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Personal Ocean",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Petrify",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Phantasmal Calamity",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Phantom Orchestra",
+      6,
+      "arcane,occult,primal"
+    ],
+    [
+      "Poltergeist's Fury",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Proximal Shift",
+      6,
+      "arcane,occult,primal"
+    ],
+    [
+      "Purple Worm Sting",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Repulsion",
+      6,
+      "arcane,divine,occult"
+    ],
+    [
+      "Sacred Form",
+      6,
+      "divine"
+    ],
+    [
+      "Scintillating Safeguard",
+      6,
+      "divine,occult,primal"
+    ],
+    [
+      "Silver Spear",
+      6,
+      "arcane,divine,primal"
+    ],
+    [
+      "Skeleton Army",
+      6,
+      "arcane,divine,occult"
+    ],
+    [
+      "Speak With Water",
+      6,
+      "divine,occult,primal"
+    ],
+    [
+      "Spellwrack",
+      6,
+      "arcane,divine,occult"
+    ],
+    [
+      "Spirit Blast",
+      6,
+      "divine,occult"
+    ],
+    [
+      "Stone to Flesh",
+      6,
+      "divine,primal"
+    ],
+    [
+      "Suspended Retribution",
+      6,
+      "divine,occult"
+    ],
+    [
+      "Tangling Creepers",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Tentacular Innervation",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Tree of Seasons",
+      6,
+      "primal"
+    ],
+    [
+      "Truesight",
+      6,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Unexpected Transposition",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Vampiric Exsanguination",
+      6,
+      "arcane,divine,occult"
+    ],
+    [
+      "Vibrant Pattern",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Vitrifying Blast",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Wall of Force",
+      6,
+      "arcane,occult"
+    ],
+    [
+      "Wall of Metal",
+      6,
+      "arcane,primal"
+    ],
+    [
+      "Zealous Conviction",
+      6,
+      "divine,occult"
+    ],
+    [
+      "Angel Form",
+      7,
+      "divine"
+    ],
+    [
+      "Beheading Buzz Saw",
+      7,
+      "arcane"
+    ],
+    [
+      "Comet Charge",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Contingency",
+      7,
+      "arcane"
+    ],
+    [
+      "Corrosive Body",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Cosmic Form",
+      7,
+      "divine,primal"
+    ],
+    [
+      "Dancing Fountain",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Defy the Gods",
+      7,
+      "arcane"
+    ],
+    [
+      "Deity's Strike",
+      7,
+      "divine"
+    ],
+    [
+      "Divine Decree",
+      7,
+      "divine"
+    ],
+    [
+      "Duplicate Foe",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Eclipse Burst",
+      7,
+      "arcane,divine,primal"
+    ],
+    [
+      "Energy Aegis",
+      7,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Execute",
+      7,
+      "divine,primal"
+    ],
+    [
+      "Fiendish Rift",
+      7,
+      "divine"
+    ],
+    [
+      "Fiery Body",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Frigid Flurry",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Heaving Earth",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Hungry Depths",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Incarnate Ancient Specter",
+      7,
+      "divine,occult"
+    ],
+    [
+      "Incarnate Tempest of Shades",
+      7,
+      "arcane,divine,occult"
+    ],
+    [
+      "Inexhaustible Cynicism",
+      7,
+      "arcane,divine,occult"
+    ],
+    [
+      "Infinitesimal Collapse Field",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Lifewood Cage",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Mask of Terror",
+      7,
+      "arcane,occult,primal"
+    ],
+    [
+      "Momentary Recovery",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Moonburst",
+      7,
+      "divine,primal"
+    ],
+    [
+      "Orb of Twisting Fate",
+      7,
+      "occult"
+    ],
+    [
+      "Pollen Pods",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Prismatic Armor",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Prismatic Spray",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Project Image",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Puppet Strings",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Regenerate",
+      7,
+      "divine,primal"
+    ],
+    [
+      "Retrocognition",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Shadow Form",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Shadow Raid",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Shock to the System",
+      7,
+      "divine,occult,primal"
+    ],
+    [
+      "Summon Stampede",
+      7,
+      "primal"
+    ],
+    [
+      "Sunburst",
+      7,
+      "divine,primal"
+    ],
+    [
+      "Telekinetic Bombardment",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Time Beacon",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "True Target",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Unfettered Pack",
+      7,
+      "primal"
+    ],
+    [
+      "Vacuum",
+      7,
+      "arcane,primal"
+    ],
+    [
+      "Visions of Danger",
+      7,
+      "occult"
+    ],
+    [
+      "Volcanic Eruption",
+      7,
+      "primal"
+    ],
+    [
+      "Warp Mind",
+      7,
+      "arcane,occult"
+    ],
+    [
+      "Arctic Rift",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Boil Blood",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Burning Blossoms",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Canticle of Everlasting Grief",
+      8,
+      "divine,occult"
+    ],
+    [
+      "Clone Companion",
+      8,
+      "primal"
+    ],
+    [
+      "Confusing Colors",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Desiccate",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Disappearance",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Divine Armageddon",
+      8,
+      "divine"
+    ],
+    [
+      "Divine Aura",
+      8,
+      "divine"
+    ],
+    [
+      "Divine Inspiration",
+      8,
+      "divine"
+    ],
+    [
+      "Dream Council",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Earthquake",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Falling Sky",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Ferrous Form",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Holy Host",
+      8,
+      "divine,occult"
+    ],
+    [
+      "Incarnate Archmage",
+      8,
+      "arcane"
+    ],
+    [
+      "Incarnate Deific Herald",
+      8,
+      "divine"
+    ],
+    [
+      "Metallic Meteorite Glyph",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Migration",
+      8,
+      "primal"
+    ],
+    [
+      "Moment of Renewal",
+      8,
+      "divine,primal"
+    ],
+    [
+      "Monstrosity Form",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Polar Ray",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Prismatic Wall",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Punishing Winds",
+      8,
+      "primal"
+    ],
+    [
+      "Quandary",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Rainbow Fumarole",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Roar of Freedom",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Shipwreck",
+      8,
+      "occult"
+    ],
+    [
+      "Spirit Song",
+      8,
+      "occult,divine"
+    ],
+    [
+      "Spiritual Epidemic",
+      8,
+      "divine,occult"
+    ],
+    [
+      "Stars of Another Sky",
+      8,
+      "arcane,divine,occult"
+    ],
+    [
+      "Stop Heart",
+      8,
+      "divine,occult"
+    ],
+    [
+      "Summon Elemental Herald",
+      8,
+      "arcane,divine,primal"
+    ],
+    [
+      "Uncontrollable Dance",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Unholy Army",
+      8,
+      "divine,occult"
+    ],
+    [
+      "Unrelenting Observation",
+      8,
+      "arcane,occult"
+    ],
+    [
+      "Whirlpool",
+      8,
+      "arcane,primal"
+    ],
+    [
+      "Whirlwind",
+      8,
+      "primal"
+    ],
+    [
+      "Bilocation",
+      9,
+      "arcane,occult"
+    ],
+    [
+      "Falling Stars",
+      9,
+      "arcane,primal"
+    ],
+    [
+      "Foresight",
+      9,
+      "arcane,divine,occult"
+    ],
+    [
+      "Implosion",
+      9,
+      "arcane,primal"
+    ],
+    [
+      "Incarnate Draconic Legion",
+      9,
+      "arcane"
+    ],
+    [
+      "Magnetic Dominion",
+      9,
+      "arcane,primal"
+    ],
+    [
+      "Massacre",
+      9,
+      "arcane,divine,primal"
+    ],
+    [
+      "Metamorphosis",
+      9,
+      "arcane,primal"
+    ],
+    [
+      "Nature's Enmity",
+      9,
+      "primal"
+    ],
+    [
+      "One with the Land",
+      9,
+      "primal"
+    ],
+    [
+      "Overwhelming Presence",
+      9,
+      "divine,occult"
+    ],
+    [
+      "Phantasmagoria",
+      9,
+      "arcane,occult"
+    ],
+    [
+      "Pierce the Sky",
+      9,
+      "arcane,divine,primal"
+    ],
+    [
+      "Prismatic Sphere",
+      9,
+      "arcane,occult"
+    ],
+    [
+      "Proliferating Eyes",
+      9,
+      "arcane,divine,occult"
+    ],
+    [
+      "Remake Physiology",
+      9,
+      "arcane,occult,primal"
+    ],
+    [
+      "Resplendent Mansion",
+      9,
+      "arcane,occult"
+    ],
+    [
+      "Sacred Covenant",
+      9,
+      "divine"
+    ],
+    [
+      "Storm of Vengeance",
+      9,
+      "primal"
+    ],
+    [
+      "Telepathic Demand",
+      9,
+      "arcane,divine,occult"
+    ],
+    [
+      "Unfathomable Song",
+      9,
+      "occult"
+    ],
+    [
+      "Unspeakable Shadow",
+      9,
+      "arcane,occult"
+    ],
+    [
+      "Vampiric Revelry",
+      9,
+      "arcane,divine,occult"
+    ],
+    [
+      "Voracious Gestalt",
+      9,
+      "divine,occult"
+    ],
+    [
+      "Wails of the Damned",
+      9,
+      "divine,occult"
+    ],
+    [
+      "Weapon of Judgment",
+      9,
+      "divine"
+    ],
+    [
+      "Weird",
+      9,
+      "arcane,occult"
+    ],
+    [
+      "Wrathful Storm",
+      9,
+      "primal"
+    ],
+    [
+      "Alter Reality",
+      10,
+      "occult"
+    ],
+    [
+      "Avatar",
+      10,
+      "divine"
+    ],
+    [
+      "Cataclysm",
+      10,
+      "arcane,primal"
+    ],
+    [
+      "Element Embodied",
+      10,
+      "primal"
+    ],
+    [
+      "Fabricated Truth",
+      10,
+      "occult"
+    ],
+    [
+      "Fated Confrontation",
+      10,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Freeze Time",
+      10,
+      "arcane,occult"
+    ],
+    [
+      "Indestructibility",
+      10,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Manifestation",
+      10,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Miracle",
+      10,
+      "divine"
+    ],
+    [
+      "Nature Incarnate",
+      10,
+      "primal"
+    ],
+    [
+      "Nullify",
+      10,
+      "arcane,divine,occult,primal"
+    ],
+    [
+      "Planar Collision",
+      10,
+      "arcane,primal"
+    ],
+    [
+      "Primal Herd",
+      10,
+      "primal"
+    ],
+    [
+      "Primal Phenomenon",
+      10,
+      "primal"
+    ],
+    [
+      "Revival",
+      10,
+      "divine,primal"
+    ],
+    [
+      "Shadow Army",
+      10,
+      "arcane,occult"
+    ],
+    [
+      "Tear the Veil",
+      10,
+      "divine,occult"
+    ],
+    [
+      "Theogeny",
+      10,
+      "divine"
+    ]
+  ],
+  "weapons": [
+    "Adze",
+    "Air Repeater",
+    "Aklys",
+    "Alchemical Crossbow",
+    "Arbalest",
+    "Arquebus",
+    "Asp Coil",
+    "Atlatl",
+    "Bastard Sword",
+    "Battle Axe",
+    "Battle Lute",
+    "Battle Saddle",
+    "Bayonet",
+    "Bec de Corbin",
+    "Black Powder Knuckle Dusters",
+    "Bladed Diabolo",
+    "Bladed Gauntlet",
+    "Bladed Hoop",
+    "Bladed Scarf",
+    "Bladesweeper",
+    "Blowgun",
+    "Blunderbuss",
+    "Bo Staff",
+    "Boarding Axe",
+    "Bola",
+    "Boomerang",
+    "Bow Staff",
+    "Breaching Pike",
+    "Broadspear",
+    "Butchering Axe",
+    "Butterfly Sword",
+    "Buugeng",
+    "Cane Pistol",
+    "Capturing Spetum",
+    "Chain Sword",
+    "Chakram",
+    "Chakri",
+    "Chakri (Lost Omens)",
+    "Clan Dagger",
+    "Clan Pistol",
+    "Claw Blade",
+    "Club",
+    "Coat Pistol",
+    "Combat Fishing Pole",
+    "Combat Lure",
+    "Corset Knife",
+    "Crescent Cross",
+    "Crossbow",
+    "Cruuk",
+    "Dagger",
+    "Dagger Pistol",
+    "Daikyu",
+    "Dancer's Spear",
+    "Dandpatta",
+    "Dart",
+    "Dart Umbrella",
+    "Dawnsilver Tree",
+    "Dogslicer",
+    "Donchak",
+    "Double-Barreled Pistol",
+    "Dragon Mouth Pistol",
+    "Dueling Spear",
+    "Dwarven Dorn-Dergar",
+    "Dwarven War Axe",
+    "Earthbreaker",
+    "Elven Branched Spear",
+    "Elven Curve Blade",
+    "Exquisite Sword Cane Sheath",
+    "Falcata",
+    "Falchion",
+    "Fangwire",
+    "Fauchard",
+    "Feng Huo Lun",
+    "Fighting Fan",
+    "Fighting Oar",
+    "Fighting Stick",
+    "Filcher's Fork",
+    "Fire Lance",
+    "Fire Poi",
+    "Flail",
+    "Flingflenser",
+    "Flintlock Musket",
+    "Flintlock Pistol",
+    "Flyssa",
+    "Forked Bipod",
+    "Frying Pan",
+    "Gada",
+    "Gaff",
+    "Gakgung",
+    "Gauntlet",
+    "Gauntlet Bow",
+    "Gill Hook",
+    "Gladius",
+    "Glaive",
+    "Gnome Flickmace",
+    "Gnome Hooked Hammer",
+    "Greataxe",
+    "Greatclub",
+    "Greatpick",
+    "Greatsword",
+    "Griffon Cane",
+    "Guisarme",
+    "Halberd",
+    "Halfling Sling Staff",
+    "Hand Adze",
+    "Hand Cannon",
+    "Hand Crossbow",
+    "Harmona Gun",
+    "Harpoon",
+    "Hatchet",
+    "Heavy Crossbow",
+    "Hongali Hornbow",
+    "Hook Sword",
+    "Horsechopper",
+    "Injection Spear",
+    "Javelin",
+    "Jiu Huan Dao",
+    "Juggling Club",
+    "Kalis",
+    "Kama",
+    "Karambit",
+    "Katana",
+    "Katar",
+    "Kestros",
+    "Khakkhara",
+    "Khopesh",
+    "Knuckle Duster",
+    "Kris",
+    "Kukri",
+    "Kusarigama",
+    "Lance",
+    "Lancer",
+    "Leiomano",
+    "Light Hammer",
+    "Light Mace",
+    "Light Pick",
+    "Lion Scythe",
+    "Liuyedao",
+    "Long Air Repeater",
+    "Long Hammer",
+    "Longbow",
+    "Longspear",
+    "Longsword",
+    "Mace",
+    "Mace Multipistol",
+    "Machete",
+    "Macuahuitl",
+    "Main-Gauche",
+    "Mambele",
+    "Maul",
+    "Maul-spade",
+    "Meteor Hammer",
+    "Mikazuki",
+    "Monkey's Fist",
+    "Morningstar",
+    "Naginata",
+    "Nightstick",
+    "Nodachi",
+    "Nunchaku",
+    "Ogre Hook",
+    "Orc Knuckle Dagger",
+    "Orc Necksplitter",
+    "Orc Skewermaul",
+    "Palstave",
+    "Panabas",
+    "Pantograph Gauntlet",
+    "Pepperbox",
+    "Pick",
+    "Piercing Wind",
+    "Piranha Kiss",
+    "Poi",
+    "Probing Cane",
+    "Ranseur",
+    "Rapier",
+    "Rapier Pistol",
+    "Reinforced Stock",
+    "Reinforced Wheels",
+    "Rhoka Sword",
+    "Rope Dart",
+    "Rotary Bow",
+    "Sai",
+    "Sansetsukon",
+    "Sap",
+    "Sawtooth Saber",
+    "Scimitar",
+    "Scizore",
+    "Scorpion Whip",
+    "Scourge",
+    "Scythe",
+    "Shauth Blade",
+    "Shauth Lash",
+    "Shears",
+    "Shield Boss",
+    "Shield Bow",
+    "Shield Pistol",
+    "Shield Spikes",
+    "Shortbow",
+    "Shortsword",
+    "Shuan Ji",
+    "Shuriken",
+    "Sickle",
+    "Sickle-saber",
+    "Sling",
+    "Spear",
+    "Spectral Dagger",
+    "Spiked Chain",
+    "Spiked Gauntlet",
+    "Spiral Rapier",
+    "Spirit Thresher",
+    "Spraysling",
+    "Staff",
+    "Starknife",
+    "Sun Sling",
+    "Sword Cane",
+    "Talwar",
+    "Tamchal Chakram",
+    "Taw Launcher",
+    "Tekko-Kagi",
+    "Temple Sword",
+    "Tengu Gale Blade",
+    "Tetsubo",
+    "Thorn Whip",
+    "Three-Section Naginata",
+    "Throwing Knife",
+    "Throwing Knife (Extinction Curse)",
+    "Thunder Sling",
+    "Thundermace",
+    "Tonfa",
+    "Tri-bladed Katar",
+    "Tricky Pick",
+    "Trident",
+    "Triggerbrand",
+    "Umbrella Injector",
+    "Urumi",
+    "Visap",
+    "Wakizashi",
+    "War Flail",
+    "War Gavel",
+    "War Javelin",
+    "War Lance",
+    "War Razor",
+    "Warhammer",
+    "Wheel Blades",
+    "Wheel Spikes",
+    "Whip",
+    "Whip Claw",
+    "Whipstaff",
+    "Wish Blade",
+    "Wish Knife",
+    "Wrecker",
+    "Wrist Launcher",
+    "Zhuazhi Bang",
+    "Zulfikar"
+  ],
+  "armorAndShields": [
+    "Armored Cloak",
+    "Armored Coat",
+    "Bakuwa Lizardfolk Bony Plates",
+    "Breastplate",
+    "Buckle Armor",
+    "Buckler",
+    "Caster's Targe",
+    "Ceramic Plate",
+    "Chain Mail",
+    "Chain Shirt",
+    "Coral Armor",
+    "Dart Shield",
+    "Explorer's Clothing",
+    "Fortress Shield",
+    "Gauntlet Buckler",
+    "Gi",
+    "Half Plate",
+    "Hardshell Surki Carapace",
+    "Harnessed Shield",
+    "Heavy Rondache",
+    "Hellknight Breastplate",
+    "Hellknight Half Plate",
+    "Hide Armor",
+    "Hide Shield",
+    "Kilted Breastplate",
+    "Klar",
+    "Lamellar Breastplate",
+    "Lattice Armor",
+    "Leaf Weave",
+    "Leather Armor",
+    "Leather Lamellar",
+    "Light Barding",
+    "Mantis Shell",
+    "Meteor Shield",
+    "Niyaháat",
+    "Padded Armor",
+    "Power Suit",
+    "Quilted Armor",
+    "Rattan Armor",
+    "Razor Disc",
+    "Reinforced Chassis",
+    "Rite of Reinforcement Exoskeleton",
+    "Salvo Shield",
+    "Sankeit",
+    "Scale Mail",
+    "Scroll Robes",
+    "Splint Mail",
+    "Steel Shield",
+    "Studded Leather Armor",
+    "Subterfuge Suit",
+    "Swarmsuit",
+    "Swordstealer Shield",
+    "Titan Nagaji Scales",
+    "Tough Skin",
+    "Tower Shield",
+    "Wooden Breastplate",
+    "Wooden Shield"
+  ]
+}

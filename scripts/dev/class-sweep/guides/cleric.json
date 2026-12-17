@@ -1,0 +1,366 @@
+{
+  "class": "cleric",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/cleric/",
+    "https://rpgbot.net/p2/characters/classes/cleric/warpriest"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Warhammer",
+        1
+      ],
+      [
+        "Steel Shield",
+        1
+      ]
+    ],
+    "armor": "Full Plate",
+    "keyAttribute": "wis",
+    "classFeats": {
+      "1": [
+        "Domain Initiate",
+        "Deadly Simplicity",
+        "Healing Hands"
+      ],
+      "2": [
+        "Warpriest's Armor",
+        "Communal Healing",
+        "Emblazon Armament",
+        "Rapid Response"
+      ],
+      "4": [
+        "Restorative Strike",
+        "Directed Channel",
+        "Channel Smite",
+        "Divine Infusion"
+      ],
+      "6": [
+        "Selective Energy",
+        "Cast Down",
+        "Divine Weapon"
+      ],
+      "8": [
+        "Zealous Rush",
+        "Advanced Domain",
+        "Restorative Channel",
+        "Sanctify Armament"
+      ],
+      "10": [
+        "Replenishment of War",
+        "Shield of Faith",
+        "Shared Avoidance",
+        "Heroic Recovery"
+      ],
+      "12": [
+        "Domain Focus",
+        "Emblazon Antimagic",
+        "Defensive Recovery"
+      ],
+      "14": [
+        "Deity's Protection",
+        "Fast Channel",
+        "Premonition of Clarity"
+      ],
+      "16": [
+        "Eternal Blessing",
+        "Resurrectionist",
+        "Rebounding Smite"
+      ],
+      "18": [
+        "Miraculous Possibility",
+        "Shared Clarity",
+        "Inviolable"
+      ],
+      "20": [
+        "Maker of Miracles",
+        "Avatar's Protection",
+        "Avatar's Audience"
+      ]
+    },
+    "skillFeats": [
+      "Recognize Spell",
+      "Continual Recovery",
+      "Ward Medic",
+      "Student of the Canon",
+      "Assurance",
+      "Risky Surgery",
+      "Battle Medicine",
+      "Sacred Defense",
+      "Experienced Professional"
+    ],
+    "generalFeats": [
+      "Shield Block",
+      "Armor Proficiency",
+      "Fleet",
+      "Toughness",
+      "Feather Step",
+      "Canny Acumen",
+      "Incredible Initiative",
+      "Diehard",
+      "Fast Recovery"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adapted Cantrip",
+      "Sense Allies",
+      "Group Aid",
+      "Cooperative Soul",
+      "Hardy Traveler",
+      "Bounce Back",
+      "Stubborn Persistence"
+    ],
+    "spells": [
+      "Divine Lance",
+      "Guidance",
+      "Shield",
+      "Stabilize",
+      "Bless",
+      "Heal",
+      "Harm",
+      "Bane",
+      "Command",
+      "Sanctuary",
+      "Spiritual Weapon",
+      "Dispel Magic",
+      "Restoration",
+      "Blazing Armory",
+      "Heroism",
+      "Holy Light",
+      "Anointed Ground",
+      "Crisis of Faith",
+      "Divine Wrath",
+      "Spiritual Guardian",
+      "Blade Barrier",
+      "Zealous Conviction",
+      "Flame Strike",
+      "Banishment"
+    ],
+    "notes": "Sources: RPGBOT cleric+warpriest pages (Battle Creed not covered; treated as warpriest). Second community guide (paizo.com Tarondor) returned 403, not used. Healing-font cleric that heals with Heal and channels; buffs with Bless/Heroism and uses Spiritual Weapon as a damage action."
+  },
+  "subclasses": {
+    "Battle Creed": {
+      "weapons": [
+        [
+          "Warhammer",
+          1
+        ],
+        [
+          "Steel Shield",
+          1
+        ]
+      ],
+      "armor": "Full Plate",
+      "keyAttribute": "wis",
+      "classFeats": {
+        "1": [
+          "Domain Initiate",
+          "Deadly Simplicity",
+          "Healing Hands"
+        ],
+        "2": [
+          "Warpriest's Armor",
+          "Emblazon Armament",
+          "Communal Healing"
+        ],
+        "4": [
+          "Restorative Strike",
+          "Channel Smite",
+          "Raise Symbol",
+          "Directed Channel"
+        ],
+        "6": [
+          "Selective Energy",
+          "Divine Weapon",
+          "Cast Down"
+        ],
+        "8": [
+          "Zealous Rush",
+          "Sanctify Armament",
+          "Advanced Domain"
+        ],
+        "10": [
+          "Replenishment of War",
+          "Shield of Faith",
+          "Heroic Recovery"
+        ],
+        "12": [
+          "Domain Focus",
+          "Defensive Recovery",
+          "Emblazon Antimagic"
+        ],
+        "14": [
+          "Deity's Protection",
+          "Fast Channel"
+        ],
+        "16": [
+          "Eternal Blessing"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Bane",
+        "Spiritual Weapon",
+        "Blazing Armory",
+        "Heroism",
+        "Anointed Ground",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Blade Barrier",
+        "Zealous Conviction",
+        "Runic Weapon",
+        "Runic Body"
+      ],
+      "notes": "Battle Creed: sword/shield melee with Channel Smite and Zealous Rush, self-buffing with Bless/Heroism."
+    },
+    "Warpriest": {
+      "weapons": [
+        [
+          "Warhammer",
+          1
+        ],
+        [
+          "Steel Shield",
+          1
+        ]
+      ],
+      "armor": "Full Plate",
+      "keyAttribute": "wis",
+      "classFeats": {
+        "1": [
+          "Domain Initiate",
+          "Deadly Simplicity",
+          "Healing Hands"
+        ],
+        "2": [
+          "Warpriest's Armor",
+          "Emblazon Armament",
+          "Communal Healing"
+        ],
+        "4": [
+          "Restorative Strike",
+          "Channel Smite",
+          "Raise Symbol",
+          "Directed Channel"
+        ],
+        "6": [
+          "Selective Energy",
+          "Divine Weapon",
+          "Cast Down"
+        ],
+        "8": [
+          "Zealous Rush",
+          "Sanctify Armament",
+          "Advanced Domain"
+        ],
+        "10": [
+          "Replenishment of War",
+          "Shield of Faith",
+          "Heroic Recovery"
+        ],
+        "12": [
+          "Domain Focus",
+          "Defensive Recovery",
+          "Emblazon Antimagic"
+        ],
+        "14": [
+          "Deity's Protection",
+          "Fast Channel"
+        ],
+        "16": [
+          "Eternal Blessing"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Bane",
+        "Spiritual Weapon",
+        "Blazing Armory",
+        "Heroism",
+        "Anointed Ground",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Blade Barrier",
+        "Zealous Conviction",
+        "Runic Weapon",
+        "Runic Body"
+      ],
+      "notes": "Warpriest: medium armor, Shield Block, melee with the deity's favored weapon; heals in the heat of battle with Heal and Channel Smite."
+    },
+    "Cloistered Cleric": {
+      "weapons": [
+        [
+          "Staff",
+          2
+        ]
+      ],
+      "armor": "Explorer's Clothing",
+      "keyAttribute": "wis",
+      "classFeats": {
+        "1": [
+          "Domain Initiate",
+          "Harming Hands",
+          "Healing Hands"
+        ],
+        "2": [
+          "Communal Healing",
+          "Rapid Response",
+          "Versatile Font"
+        ],
+        "4": [
+          "Directed Channel",
+          "Expanded Domain Initiate",
+          "Divine Infusion"
+        ],
+        "6": [
+          "Selective Energy",
+          "Magic Hands",
+          "Cast Down"
+        ],
+        "8": [
+          "Advanced Domain",
+          "Restorative Channel",
+          "Surging Focus"
+        ],
+        "10": [
+          "Shield of Faith",
+          "Heroic Recovery",
+          "Through Spell"
+        ]
+      },
+      "spells": [
+        "Divine Lance",
+        "Guidance",
+        "Shield",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Bane",
+        "Command",
+        "Sanctuary",
+        "Spiritual Weapon",
+        "Dispel Magic",
+        "Restoration",
+        "Heroism",
+        "Holy Light",
+        "Crisis of Faith",
+        "Divine Wrath",
+        "Spiritual Guardian",
+        "Blade Barrier",
+        "Zealous Conviction",
+        "Flame Strike",
+        "Banishment"
+      ],
+      "notes": "Cloistered: ranged cantrip (Divine Lance) plus domain spells and Heal/Harm; stays behind the front line."
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+ "class": "thaumaturge",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/remastered-thaumaturge/",
+  "https://rpgbot.net/p2/characters/classes/remastered-thaumaturge/thaumaturge-implements/",
+  "https://rpgbot.net/new-pf2-thaumaturge-feats-guide/"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Rapier",
+    1
+   ]
+  ],
+  "armor": "Chain Shirt",
+  "keyAttribute": "cha",
+  "classFeats": {
+   "1": [
+    "Diverse Lore",
+    "Scroll Thaumaturgy",
+    "Root to Life",
+    "Ammunition Thaumaturgy"
+   ],
+   "2": [
+    "Talisman Esoterica",
+    "Esoteric Warden",
+    "Turn Away Misfortune",
+    "Call Implement"
+   ],
+   "4": [
+    "Paired Link",
+    "Instructive Strike",
+    "Breached Defenses"
+   ],
+   "6": [
+    "Scroll Esoterica",
+    "Sympathetic Vulnerabilities",
+    "One More Activation"
+   ],
+   "8": [
+    "Elaborate Talisman Esoterica",
+    "Cursed Effigy"
+   ],
+   "10": [
+    "Share Weakness",
+    "Twin Weakness",
+    "Thaumaturge's Investiture"
+   ],
+   "12": [
+    "Elaborate Scroll Esoterica",
+    "Shared Warding",
+    "Intensify Investiture"
+   ],
+   "14": [
+    "Grand Talisman Esoterica",
+    "Esoteric Reflexes",
+    "Trespass Teleportation"
+   ],
+   "16": [
+    "Implement's Flight",
+    "Sever Magic",
+    "Seven-Part Link"
+   ],
+   "18": [
+    "Grand Scroll Esoterica",
+    "Implement's Assault",
+    "Intense Implement"
+   ],
+   "20": [
+    "Ubiquitous Weakness",
+    "Wonder Worker",
+    "Unlimited Demesne"
+   ]
+  },
+  "skillFeats": [
+   "Bon Mot",
+   "Intimidating Glare",
+   "Battle Cry",
+   "Terrifying Resistance",
+   "Lie to Me",
+   "Lengthy Diversion",
+   "Shameless Request",
+   "Assurance",
+   "Recognize Spell",
+   "Battle Medicine"
+  ],
+  "generalFeats": [
+   "Incredible Initiative",
+   "Toughness",
+   "Fleet",
+   "Armor Proficiency",
+   "Shield Block",
+   "Canny Acumen",
+   "Fast Recovery",
+   "Diehard",
+   "Robust Health",
+   "Steel Your Resolve"
+  ],
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Sense Allies",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Unconventional Expertise",
+   "Heroic Presence"
+  ],
+  "notes": "Exploit Vulnerability each fight; rapier (Dex) or whip/hatchet per RPGBOT; Diverse Lore + Scroll Thaumaturgy at 1. Weapon implement is RPGBOT's top first implement."
+ },
+ "subclasses": {
+  "Amulet": {
+   "notes": "Reaction damage reduction; Esoteric Reflexes at 14 first.",
+   "classFeats": {
+    "14": [
+     "Esoteric Reflexes",
+     "Grand Talisman Esoterica"
+    ]
+   }
+  },
+  "Bell": {
+   "notes": "Reaction debuff on Exploit target.",
+   "classFeats": {
+    "14": [
+     "Esoteric Reflexes",
+     "Grand Talisman Esoterica"
+    ]
+   }
+  },
+  "Censer": {
+   "notes": "Not covered by RPGBOT implements guide."
+  },
+  "Chalice": {
+   "notes": "Support/healing; must be adjacent."
+  },
+  "Lantern": {
+   "notes": "Weakest, situational per RPGBOT."
+  },
+  "Mirror": {
+   "notes": "Flexible duplicate; pairs with weapon implement."
+  },
+  "Regalia": {
+   "notes": "Passive ally buffs/fear mitigation."
+  },
+  "Shield": {
+   "notes": "Shield Block via implement; needs a shield.",
+   "weapons": [
+    [
+     "Rapier",
+     1
+    ],
+    [
+     "Steel Shield",
+     1
+    ]
+   ],
+   "classFeats": {
+    "14": [
+     "Esoteric Reflexes",
+     "Grand Talisman Esoterica"
+    ]
+   }
+  },
+  "Tome": {
+   "notes": "Skill/Recall Knowledge utility."
+  },
+  "Wand": {
+   "notes": "Two-action cantrip-like blast, lags behind weapon builds."
+  },
+  "Weapon": {
+   "notes": "RPGBOT's excellent first implement: Reactive Strike and +Exploit damage on reactions."
+  }
+ }
+}

@@ -1,0 +1,341 @@
+[
+  {
+    "class": "alchemist",
+    "subclasses": [
+      "Bomber",
+      "Chirurgeon",
+      "Mutagenist",
+      "Toxicologist"
+    ]
+  },
+  {
+    "class": "animist",
+    "subclasses": [
+      "Liturgist",
+      "Medium",
+      "Seer",
+      "Shaman"
+    ]
+  },
+  {
+    "class": "barbarian",
+    "subclasses": [
+      "Animal Instinct",
+      "Bloodrager",
+      "Decay Instinct",
+      "Dragon Instinct",
+      "Elemental Instinct",
+      "Fury Instinct",
+      "Giant Instinct",
+      "Ligneous Instinct",
+      "Spirit Instinct",
+      "Superstition Instinct"
+    ]
+  },
+  {
+    "class": "bard",
+    "subclasses": [
+      "Enigma",
+      "Maestro",
+      "Polymath",
+      "Trickster",
+      "Warrior",
+      "Zoophonia"
+    ]
+  },
+  {
+    "class": "champion",
+    "subclasses": [
+      "Desecration",
+      "Grandeur",
+      "Iniquity",
+      "Justice",
+      "Liberation",
+      "Obedience",
+      "Redemption"
+    ]
+  },
+  {
+    "class": "cleric",
+    "subclasses": [
+      "Battle Creed",
+      "Cloistered Cleric",
+      "Warpriest"
+    ]
+  },
+  {
+    "class": "commander",
+    "subclasses": [
+      null
+    ]
+  },
+  {
+    "class": "druid",
+    "subclasses": [
+      "Animal Order",
+      "Cultivation Order",
+      "Flame Order",
+      "Leaf Order",
+      "Spore Order",
+      "Stone Order",
+      "Storm Order",
+      "Untamed Order",
+      "Wave Order"
+    ]
+  },
+  {
+    "class": "exemplar",
+    "subclasses": [
+      null
+    ]
+  },
+  {
+    "class": "fighter",
+    "subclasses": [
+      null
+    ]
+  },
+  {
+    "class": "guardian",
+    "subclasses": [
+      null
+    ]
+  },
+  {
+    "class": "gunslinger",
+    "subclasses": [
+      "Way of the Drifter",
+      "Way of the Pistolero",
+      "Way of the Sniper",
+      "Way of the Spellshot",
+      "Way of the Triggerbrand",
+      "Way of the Vanguard"
+    ]
+  },
+  {
+    "class": "inventor",
+    "subclasses": [
+      "Armor Innovation",
+      "Construct Innovation",
+      "Light Mortar Innovation",
+      "Weapon Innovation"
+    ]
+  },
+  {
+    "class": "investigator",
+    "subclasses": [
+      "Alchemical Sciences Methodology",
+      "Empiricism Methodology",
+      "Forensic Medicine Methodology",
+      "Interrogation Methodology",
+      "Palatine Detective"
+    ]
+  },
+  {
+    "class": "kineticist",
+    "subclasses": [
+      "Air Gate",
+      "Earth Gate",
+      "Fire Gate",
+      "Metal Gate",
+      "Water Gate",
+      "Wood Gate"
+    ]
+  },
+  {
+    "class": "magus",
+    "subclasses": [
+      "Aloof Firmament",
+      "Inexorable Iron",
+      "Laughing Shadow",
+      "Resurgent Maelstrom",
+      "Sparkling Targe",
+      "Starlit Span",
+      "Twisting Tree",
+      "Twofold Tine",
+      "Unfurling Brocade",
+      "Volatile Spark"
+    ]
+  },
+  {
+    "class": "monk",
+    "subclasses": [
+      null
+    ]
+  },
+  {
+    "class": "necromancer",
+    "subclasses": [
+      "Puppeteer",
+      "Reaper"
+    ]
+  },
+  {
+    "class": "oracle",
+    "subclasses": [
+      "Ancestors",
+      "Ashes",
+      "Battle",
+      "Blight",
+      "Bones",
+      "Cosmos",
+      "Flames",
+      "Life",
+      "Lore",
+      "Tempest",
+      "Time"
+    ]
+  },
+  {
+    "class": "psychic",
+    "subclasses": [
+      "The Distant Grasp",
+      "The Infinite Eye",
+      "The Oscillating Wave",
+      "The Silent Whisper",
+      "The Tangible Dream",
+      "The Unbound Step"
+    ]
+  },
+  {
+    "class": "ranger",
+    "subclasses": [
+      "Flurry",
+      "Outwit",
+      "Precision",
+      "Vindicator"
+    ]
+  },
+  {
+    "class": "rogue",
+    "subclasses": [
+      "Avenger",
+      "Eldritch Trickster",
+      "Mastermind",
+      "Ruffian",
+      "Scoundrel",
+      "Thief"
+    ]
+  },
+  {
+    "class": "runesmith",
+    "subclasses": [
+      null
+    ]
+  },
+  {
+    "class": "sorcerer",
+    "subclasses": [
+      "Bloodline: Aberrant",
+      "Bloodline: Aesir",
+      "Bloodline: Angelic",
+      "Bloodline: Demonic",
+      "Bloodline: Diabolic",
+      "Bloodline: Draconic",
+      "Bloodline: Elemental",
+      "Bloodline: Fey",
+      "Bloodline: Genie",
+      "Bloodline: Hag",
+      "Bloodline: Harrow",
+      "Bloodline: Imperial",
+      "Bloodline: Nymph",
+      "Bloodline: Phoenix",
+      "Bloodline: Psychopomp",
+      "Bloodline: Shadow",
+      "Bloodline: Undead",
+      "Bloodline: Wyrmblessed"
+    ]
+  },
+  {
+    "class": "summoner",
+    "subclasses": [
+      "Aberrant Eidolon",
+      "Angel Eidolon",
+      "Anger Phantom Eidolon",
+      "Beast Eidolon",
+      "Construct Eidolon",
+      "Demon Eidolon",
+      "Devotion Phantom Eidolon",
+      "Dragon Eidolon",
+      "Elemental Eidolon",
+      "Fey Eidolon",
+      "Ooze Eidolon",
+      "Plant Eidolon",
+      "Psychopomp Eidolon",
+      "Swarm Eidolon",
+      "Undead Eidolon"
+    ]
+  },
+  {
+    "class": "swashbuckler",
+    "subclasses": [
+      "Battledancer",
+      "Braggart",
+      "Fencer",
+      "Gymnast",
+      "Rascal",
+      "Wit"
+    ]
+  },
+  {
+    "class": "thaumaturge",
+    "subclasses": [
+      "Amulet",
+      "Bell",
+      "Censer",
+      "Chalice",
+      "Lantern",
+      "Mirror",
+      "Regalia",
+      "Shield",
+      "Tome",
+      "Wand",
+      "Weapon"
+    ]
+  },
+  {
+    "class": "witch",
+    "subclasses": [
+      "Baba Yaga",
+      "Choir Politic",
+      "Cobyslarni",
+      "Devourer of Decay",
+      "Faith's Flamekeeper",
+      "Mosquito Witch",
+      "Paradox of Opposites",
+      "Ripple in the Deep",
+      "Silence in Snow",
+      "Spinner of Threads",
+      "Starless Shadow",
+      "The Inscribed One",
+      "The Resentment",
+      "The Unseen Broker",
+      "Whisper of Wings",
+      "Wilding Steward"
+    ]
+  },
+  {
+    "class": "wizard",
+    "subclasses": [
+      "Red Mantis Magic School",
+      "Runelord",
+      "School of Ars Grammatica",
+      "School of Battle Magic",
+      "School of Civic Wizardry",
+      "School of Corentyn Armada",
+      "School of Gates",
+      "School of Kalistrade",
+      "School of Keen Inquiry",
+      "School of Magical Technologies",
+      "School of Mentalism",
+      "School of Nexian Spaces",
+      "School of Protean Form",
+      "School of Quantic Control",
+      "School of Rooted Wisdom",
+      "School of Shadow Veils",
+      "School of Unified Magical Theory",
+      "School of the Boundary",
+      "School of the Reclamation"
+    ]
+  }
+]

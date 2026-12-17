@@ -1,0 +1,466 @@
+{
+  "class": "druid",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/druid/"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Staff",
+        2
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "wis",
+    "classFeats": {
+      "1": [
+        "Widen Spell",
+        "Storm Born"
+      ],
+      "2": [
+        "Order Explorer"
+      ],
+      "4": [
+        "Form Control",
+        "Elemental Summons",
+        "Anthropomorphic Shape"
+      ],
+      "6": [
+        "Insect Shape",
+        "Green Empathy",
+        "Advanced Elemental Spell"
+      ],
+      "8": [
+        "Wind Caller",
+        "Ferocious Shape",
+        "Soaring Shape"
+      ],
+      "10": [
+        "Elemental Shape",
+        "Plant Shape",
+        "Healing Transformation",
+        "Overwhelming Energy"
+      ],
+      "12": [
+        "Dragon Shape",
+        "Primal Summons",
+        "Primal Focus"
+      ],
+      "14": [
+        "Reactive Transformation",
+        "Bizarre Transformation"
+      ],
+      "16": [
+        "Monstrosity Shape",
+        "Impaling Briars"
+      ],
+      "18": [
+        "Perfect Form Control",
+        "Primal Aegis"
+      ],
+      "20": [
+        "True Shapeshifter",
+        "Hierophant's Power",
+        "Ley Line Conduit"
+      ]
+    },
+    "skillFeats": [
+      "Recognize Spell",
+      "Battle Medicine",
+      "Assurance",
+      "Train Animal",
+      "Cat Fall",
+      "Intimidating Glare",
+      "Survey Wildlife",
+      "Terrain Expertise",
+      "Experienced Tracker",
+      "Quick Identification"
+    ],
+    "generalFeats": [
+      "Toughness",
+      "Incredible Initiative",
+      "Shield Block",
+      "Canny Acumen",
+      "Fleet",
+      "Diehard",
+      "Fast Recovery",
+      "Weapon Proficiency"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adapted Cantrip",
+      "Sense Allies",
+      "Group Aid",
+      "Cooperative Soul",
+      "Hardy Traveler",
+      "Bounce Back",
+      "Stubborn Persistence"
+    ],
+    "spells": [
+      "Electric Arc",
+      "Tangle Vine",
+      "Ray of Frost",
+      "Gouging Claw",
+      "Guidance",
+      "Heal",
+      "Thunderstrike",
+      "Breathe Fire",
+      "Fear",
+      "Summon Animal",
+      "Spider Sting",
+      "Heat Metal",
+      "Animal Form",
+      "Faerie Fire",
+      "Shatter",
+      "Acid Grip",
+      "Fireball",
+      "Lightning Bolt",
+      "Haste",
+      "Slow",
+      "Wall of Thorns",
+      "Ice Storm",
+      "Wall of Fire",
+      "Fly",
+      "Cone of Cold",
+      "Chain Lightning",
+      "Wall of Stone",
+      "Lightning Storm"
+    ],
+    "notes": "Sources: RPGBOT druid page only (reddit/paizo/google-doc second sources failed: 403/400/429; per-order picks are not source-backed, inferred from order focus). Primal blaster/controller with Fireball, Lightning Bolt and Wall spells; uses Heal and wild shape (Elemental/Dragon Shape) late."
+  },
+  "subclasses": {
+    "Animal Order": {
+      "classFeats": {
+        "1": [
+          "Animal Empathy",
+          "Widen Spell"
+        ],
+        "4": [
+          "Order Magic",
+          "Anthropomorphic Shape",
+          "Form Control"
+        ],
+        "6": [
+          "Insect Shape",
+          "Instinctive Support"
+        ],
+        "8": [
+          "Ferocious Shape",
+          "Soaring Shape"
+        ]
+      },
+      "spells": [
+        "Heal",
+        "Summon Animal",
+        "Animal Form",
+        "Fear",
+        "Heat Metal",
+        "Fireball",
+        "Haste",
+        "Insect Form",
+        "Dinosaur Form",
+        "Aerial Form"
+      ],
+      "notes": "Animal order: spell-based Animal Form line, Summon Animal and heals."
+    },
+    "Cultivation Order": {
+      "classFeats": {
+        "1": [
+          "Plant Empathy",
+          "Widen Spell"
+        ],
+        "4": [
+          "Order Magic",
+          "Form Control"
+        ],
+        "6": [
+          "Green Empathy",
+          "Grown of Oak"
+        ],
+        "8": [
+          "Floral Restoration",
+          "Fey Caller"
+        ]
+      },
+      "spells": [
+        "Heal",
+        "Tangle Vine",
+        "Flourishing Flora",
+        "Summon Plant or Fungus",
+        "Entangling Flora",
+        "Wall of Thorns",
+        "Plant Form",
+        "Entwined Roots",
+        "Healing Well"
+      ],
+      "notes": "Cultivation: support/healing with plant spells and entangling control."
+    },
+    "Flame Order": {
+      "classFeats": {
+        "1": [
+          "Fire Lung",
+          "Widen Spell"
+        ],
+        "4": [
+          "Fire Resistance",
+          "Order Magic",
+          "Elemental Summons"
+        ],
+        "6": [
+          "Advanced Elemental Spell",
+          "Storm Retribution"
+        ],
+        "8": [
+          "Fiery Retort",
+          "Wind Caller"
+        ]
+      },
+      "spells": [
+        "Ignition",
+        "Breathe Fire",
+        "Heat Metal",
+        "Sticky Fire",
+        "Fireball",
+        "Burning Trail",
+        "Wall of Fire",
+        "Fire Shield",
+        "Flame Dancer",
+        "Fire Seeds",
+        "Flame Vortex"
+      ],
+      "notes": "Flame order: Fire Lung and fire spells (Fireball, Wall of Fire); resistant to fire."
+    },
+    "Leaf Order": {
+      "classFeats": {
+        "1": [
+          "Plant Empathy",
+          "Widen Spell"
+        ],
+        "4": [
+          "Order Magic",
+          "Form Control"
+        ],
+        "6": [
+          "Green Empathy",
+          "Grown of Oak"
+        ],
+        "8": [
+          "Floral Restoration",
+          "Fey Caller"
+        ]
+      },
+      "spells": [
+        "Heal",
+        "Tangle Vine",
+        "Flourishing Flora",
+        "Summon Plant or Fungus",
+        "Entangling Flora",
+        "Wall of Thorns",
+        "Plant Form",
+        "Entwined Roots",
+        "Healing Well"
+      ],
+      "notes": "Leaf order: plant-themed support with spells and healing."
+    },
+    "Spore Order": {
+      "classFeats": {
+        "1": [
+          "Widen Spell",
+          "Steadying Stone"
+        ],
+        "4": [
+          "Order Magic",
+          "Form Control"
+        ],
+        "6": [
+          "Advanced Elemental Spell",
+          "Insect Shape"
+        ],
+        "8": [
+          "Eerie Environs",
+          "Eerie Traces",
+          "Deimatic Display"
+        ]
+      },
+      "spells": [
+        "Fungal Hyphae",
+        "Fungal Infestation",
+        "Noxious Vapors",
+        "Stinking Cloud",
+        "Corpse Bloom",
+        "Sudden Blight",
+        "Stifling Stillness",
+        "Toxic Cloud",
+        "Fireball",
+        "Heal"
+      ],
+      "notes": "Spore order: poison/disease and fungus spells; guide data on its feat chain was thin."
+    },
+    "Stone Order": {
+      "classFeats": {
+        "1": [
+          "Steadying Stone",
+          "Widen Spell"
+        ],
+        "4": [
+          "Sheltering Cave",
+          "Order Magic",
+          "Form Control"
+        ],
+        "6": [
+          "Advanced Elemental Spell",
+          "Grown of Oak"
+        ],
+        "8": [
+          "Raise Menhir",
+          "Fey Caller"
+        ]
+      },
+      "spells": [
+        "Pummeling Rubble",
+        "Magic Stone",
+        "Interposing Earth",
+        "Shatter",
+        "Exploding Earth",
+        "Earthbind",
+        "Cave Fangs",
+        "Spike Stones",
+        "Wall of Stone",
+        "Crucible of Iron",
+        "Heal"
+      ],
+      "notes": "Stone order: earth spells (Shatter, Wall of Stone, Spike Stones) with high defence from Steadying Stone."
+    },
+    "Storm Order": {
+      "classFeats": {
+        "1": [
+          "Storm Born",
+          "Widen Spell"
+        ],
+        "4": [
+          "Order Magic",
+          "Elemental Summons",
+          "Form Control"
+        ],
+        "6": [
+          "Storm Retribution",
+          "Current Spell",
+          "Advanced Elemental Spell"
+        ],
+        "8": [
+          "Wind Caller",
+          "Fey Caller"
+        ]
+      },
+      "spells": [
+        "Electric Arc",
+        "Thunderstrike",
+        "Gust of Wind",
+        "Shocking Grasp",
+        "Thunder Echo",
+        "Lightning Bolt",
+        "Tempest Cloak",
+        "Ice Storm",
+        "Draw the Lightning",
+        "Lightning Storm",
+        "Chain Lightning",
+        "Living Thunderbolt",
+        "Heal"
+      ],
+      "notes": "Storm order: lightning/wind blaster; Storm Born removes weather penalties."
+    },
+    "Untamed Order": {
+      "weapons": [],
+      "classFeats": {
+        "1": [
+          "Untamed Form",
+          "Widen Spell"
+        ],
+        "4": [
+          "Anthropomorphic Shape",
+          "Form Control",
+          "Order Magic"
+        ],
+        "6": [
+          "Insect Shape",
+          "Instinctive Support",
+          "Toppling Transformation"
+        ],
+        "8": [
+          "Ferocious Shape",
+          "Soaring Shape",
+          "Fey Caller"
+        ],
+        "10": [
+          "Elemental Shape",
+          "Plant Shape",
+          "Healing Transformation"
+        ],
+        "12": [
+          "Dragon Shape",
+          "Primal Focus"
+        ],
+        "14": [
+          "Reactive Transformation",
+          "Bizarre Transformation"
+        ],
+        "16": [
+          "Monstrosity Shape",
+          "Too Much to Swallow"
+        ]
+      },
+      "spells": [
+        "Heal",
+        "Animal Form",
+        "Pest Form",
+        "Insect Form",
+        "Dinosaur Form",
+        "Aerial Form",
+        "Plant Form",
+        "Elemental Form",
+        "Fey Form",
+        "Dragon Form",
+        "Fireball",
+        "Haste"
+      ],
+      "notes": "Untamed order: wild-shape melee with shape feats; keeps forms through combat rather than casting."
+    },
+    "Wave Order": {
+      "classFeats": {
+        "1": [
+          "Shore Step",
+          "Widen Spell"
+        ],
+        "4": [
+          "Natural Swimmer",
+          "Order Magic",
+          "Form Control"
+        ],
+        "6": [
+          "Current Spell",
+          "Advanced Elemental Spell"
+        ],
+        "8": [
+          "Wind Caller",
+          "Fey Caller"
+        ]
+      },
+      "spells": [
+        "Spout",
+        "Hydraulic Push",
+        "Briny Bolt",
+        "Mist",
+        "Aqueous Orb",
+        "Wall of Water",
+        "Crashing Wave",
+        "Hydraulic Torrent",
+        "Ice Storm",
+        "Control Water",
+        "Freezing Rain",
+        "Heal"
+      ],
+      "notes": "Wave order: water control, push/drag and cold spells."
+    }
+  }
+}

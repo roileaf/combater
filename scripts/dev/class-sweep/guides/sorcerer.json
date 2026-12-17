@@ -1,0 +1,814 @@
+{
+  "class": "sorcerer",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/sorcerer",
+    "https://2e.aonprd.com/Bloodlines.aspx?Remaster=1"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Staff",
+        2
+      ]
+    ],
+    "armor": "Explorer's Clothing",
+    "keyAttribute": "cha",
+    "classFeats": {
+      "1": [
+        "Tap into Blood",
+        "Counterspell (Spontaneous)",
+        "Blood Rising"
+      ],
+      "2": [
+        "Reach Spell",
+        "Propelling Sorcery",
+        "Bleed Out"
+      ],
+      "4": [
+        "Widen Spell",
+        "Split Shot",
+        "Elaborate Flourish"
+      ],
+      "6": [
+        "Advanced Bloodline",
+        "Safeguard Spell",
+        "Energy Ward",
+        "Spell Relay"
+      ],
+      "8": [
+        "Overwhelming Energy",
+        "Explosion of Power",
+        "Bloodline Resistance",
+        "Crossblooded Evolution"
+      ],
+      "10": [
+        "Quickened Casting",
+        "Greater Bloodline",
+        "Signature Spell Expansion"
+      ],
+      "12": [
+        "Bloodline Focus",
+        "Blood Sovereignty",
+        "Terraforming Trickery"
+      ],
+      "14": [
+        "Blood Ascendancy",
+        "Reflect Spell",
+        "Spell Shroud"
+      ],
+      "16": [
+        "Effortless Concentration",
+        "Scintillating Spell"
+      ],
+      "18": [
+        "Echoing Spell",
+        "Greater Crossblooded Evolution"
+      ],
+      "20": [
+        "Bloodline Perfection",
+        "Spellshape Mastery",
+        "Bloodline Conduit"
+      ]
+    },
+    "skillFeats": [
+      "Arcane Sense",
+      "Recognize Spell",
+      "Quick Identification",
+      "Trick Magic Item",
+      "Assurance",
+      "Battle Medicine",
+      "Magical Shorthand",
+      "Quick Recognition",
+      "Intimidating Glare",
+      "Dubious Knowledge"
+    ],
+    "generalFeats": [
+      "Toughness",
+      "Incredible Initiative",
+      "Canny Acumen",
+      "Fleet",
+      "Fast Recovery",
+      "Diehard",
+      "Armor Proficiency",
+      "Weapon Proficiency",
+      "Incredible Investiture",
+      "Prescient Planner"
+    ],
+    "ancestryFeats": [
+      "Adapted Cantrip",
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adaptive Adept",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Cooperative Soul",
+      "Incredible Improvisation"
+    ],
+    "spells": [
+      "Electric Arc",
+      "Telekinetic Projectile",
+      "Ray of Frost",
+      "Shield",
+      "Force Barrage",
+      "Chilling Spray",
+      "Fear",
+      "Sleep",
+      "Blur",
+      "Mirror Image",
+      "Blazing Bolt",
+      "Slow",
+      "Haste",
+      "Fireball",
+      "Lightning Bolt",
+      "Wall of Fire",
+      "Fly",
+      "Phantasmal Killer",
+      "Black Tentacles",
+      "Cone of Cold",
+      "Wall of Force",
+      "Chain Lightning",
+      "Disintegrate",
+      "Prismatic Spray",
+      "Warp Mind",
+      "Falling Stars",
+      "Weird",
+      "Implosion"
+    ],
+    "notes": "Sources: RPGBOT sorcerer handbook (legacy names mapped; Widen Spell, matching Evolution feat at 4, Advanced Bloodline, Quickened Casting, Signature Spell Expansion, Bloodline Focus, Effortless Concentration, Echoing Spell, Bloodline Perfection) + AoN bloodlines. Gortle guide not fetched. Spontaneous CHA caster: bloodline spells and focus cantrip, favorite signature spells (Fireball/Force Barrage/Slow) heightened freely; Reach/Widen Spell and Quickened Casting."
+  },
+  "subclasses": {
+    "Bloodline: Aberrant": {
+      "spells": [
+        "Phantasmal Minion",
+        "Hypercognition",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Prismatic Spray",
+        "Overwhelming Presence",
+        "Weird",
+        "Black Tentacles"
+      ],
+      "notes": "occult tradition (AoN); signature spells first then occult blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Occult Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Aesir": {
+      "spells": [
+        "Divine Lance",
+        "Heroism",
+        "Spirit Blast",
+        "Heal",
+        "Spiritual Weapon",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Harm",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Angelic": {
+      "spells": [
+        "Heal",
+        "Spiritual Weapon",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Demonic": {
+      "spells": [
+        "Harm",
+        "Vampiric Feast",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Diabolic": {
+      "spells": [
+        "Harm",
+        "Divine Wrath",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Draconic": {
+      "spells": [
+        "Breathe Fire",
+        "Fireball",
+        "Dragon Form",
+        "Electric Arc",
+        "Telekinetic Projectile",
+        "Ray of Frost",
+        "Shield",
+        "Force Barrage",
+        "Chilling Spray",
+        "Fear",
+        "Sleep",
+        "Blur",
+        "Mirror Image",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Fly",
+        "Phantasmal Killer",
+        "Black Tentacles",
+        "Cone of Cold",
+        "Wall of Force",
+        "Chain Lightning",
+        "Disintegrate",
+        "Prismatic Spray",
+        "Warp Mind",
+        "Falling Stars",
+        "Weird",
+        "Implosion"
+      ],
+      "notes": "arcane tradition (AoN); signature spells first then arcane blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Arcane Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Elemental": {
+      "spells": [
+        "Fireball",
+        "Ice Storm",
+        "Gust of Wind",
+        "Acid Arrow",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning",
+        "Wall of Thorns",
+        "Lightning Storm",
+        "Earthquake",
+        "Falling Stars",
+        "Storm of Vengeance"
+      ],
+      "notes": "primal tradition (AoN); signature spells first then primal blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Primal Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Fey": {
+      "spells": [
+        "Summon Fey",
+        "Charm",
+        "Fey Form",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning",
+        "Wall of Thorns",
+        "Lightning Storm",
+        "Earthquake",
+        "Falling Stars",
+        "Storm of Vengeance"
+      ],
+      "notes": "primal tradition (AoN); signature spells first then primal blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Primal Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Genie": {
+      "spells": [
+        "Fireball",
+        "Wall of Fire",
+        "Cone of Cold",
+        "Electric Arc",
+        "Telekinetic Projectile",
+        "Ray of Frost",
+        "Shield",
+        "Force Barrage",
+        "Chilling Spray",
+        "Fear",
+        "Sleep",
+        "Blur",
+        "Mirror Image",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Fly",
+        "Phantasmal Killer",
+        "Black Tentacles",
+        "Cone of Cold",
+        "Wall of Force",
+        "Chain Lightning",
+        "Disintegrate",
+        "Prismatic Spray",
+        "Warp Mind",
+        "Falling Stars",
+        "Weird",
+        "Implosion"
+      ],
+      "notes": "arcane tradition (AoN); signature spells first then arcane blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Arcane Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Hag": {
+      "spells": [
+        "Phantom Pain",
+        "Paralyze",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Prismatic Spray",
+        "Overwhelming Presence",
+        "Weird",
+        "Black Tentacles"
+      ],
+      "notes": "occult tradition (AoN); signature spells first then occult blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Occult Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Harrow": {
+      "spells": [
+        "Force Barrage",
+        "Mirror Image",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Prismatic Spray",
+        "Overwhelming Presence",
+        "Weird",
+        "Black Tentacles"
+      ],
+      "notes": "occult tradition (AoN); signature spells first then occult blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Occult Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Imperial": {
+      "spells": [
+        "Force Barrage",
+        "Fireball",
+        "Disintegrate",
+        "Electric Arc",
+        "Telekinetic Projectile",
+        "Ray of Frost",
+        "Shield",
+        "Force Barrage",
+        "Chilling Spray",
+        "Fear",
+        "Sleep",
+        "Blur",
+        "Mirror Image",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Fly",
+        "Phantasmal Killer",
+        "Black Tentacles",
+        "Cone of Cold",
+        "Wall of Force",
+        "Chain Lightning",
+        "Disintegrate",
+        "Prismatic Spray",
+        "Warp Mind",
+        "Falling Stars",
+        "Weird",
+        "Implosion"
+      ],
+      "notes": "arcane tradition (AoN); signature spells first then arcane blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Arcane Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Nymph": {
+      "spells": [
+        "Heal",
+        "Charm",
+        "Tangle Vine",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning",
+        "Wall of Thorns",
+        "Lightning Storm",
+        "Earthquake",
+        "Falling Stars",
+        "Storm of Vengeance"
+      ],
+      "notes": "primal tradition (AoN); signature spells first then primal blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Primal Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Phoenix": {
+      "spells": [
+        "Heal",
+        "Fireball",
+        "Wall of Fire",
+        "Ice Storm",
+        "Gust of Wind",
+        "Acid Arrow",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Summon Animal",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Lightning Bolt",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning",
+        "Wall of Thorns",
+        "Lightning Storm",
+        "Earthquake",
+        "Falling Stars",
+        "Storm of Vengeance"
+      ],
+      "notes": "primal tradition (AoN); signature spells first then primal blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Primal Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Psychopomp": {
+      "spells": [
+        "Spirit Blast",
+        "Heal",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Shadow": {
+      "spells": [
+        "Phantom Pain",
+        "Shadow Blast",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Prismatic Spray",
+        "Overwhelming Presence",
+        "Weird",
+        "Black Tentacles"
+      ],
+      "notes": "occult tradition (AoN); signature spells first then occult blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Occult Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Undead": {
+      "spells": [
+        "Harm",
+        "Vampiric Feast",
+        "Enervation",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    },
+    "Bloodline: Wyrmblessed": {
+      "spells": [
+        "Fear",
+        "Divine Wrath",
+        "Spiritual Weapon",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Spiritual Guardian",
+        "Enervation",
+        "Breath of Life",
+        "Moment of Renewal",
+        "Sunburst",
+        "Weapon of Judgment",
+        "Divine Decree"
+      ],
+      "notes": "divine tradition (AoN); signature spells first then divine blaster/control list. Focus spells are the bloodline spells.",
+      "classFeats": {
+        "4": [
+          "Divine Evolution",
+          "Widen Spell",
+          "Split Shot"
+        ]
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@
 // Cases live in cases.js. Every plan is also held to the invariants below (no crash, within the
 // action budget, every targeted step within range from where the creature will be standing).
 /* global Actor, Scene, Combat, Folder, JournalEntry */
+import { createTokensInOrder } from "../outcome/parking.js";
 import { LIVE_AUTOFILL_CASES, iconicSmokeCases } from "./cases.js";
 
 const BASE = "/modules/pf2e-combater/scripts";
@@ -142,7 +143,7 @@ async function pickPromptPrototype(folder) {
   return pickPromptClass.prototype;
 }
 
-async function withPresetChoices(folder, presets, run) {
+export async function withPresetChoices(folder, presets, run) {
   const proto = await pickPromptPrototype(folder);
   const original = proto.resolveSelection;
   proto.resolveSelection = async function resolvePreset() {
@@ -158,7 +159,7 @@ async function withPresetChoices(folder, presets, run) {
   }
 }
 
-async function compendiumItem(packId, name) {
+export async function compendiumItem(packId, name) {
   const pack = game.packs.get(packId);
   const index = await pack.getIndex();
   const entry = index.find((item) => item.name === name);
@@ -202,7 +203,7 @@ async function builtActor(name, label, folder) {
 // PF2e Workbench's "learn spell" setting vetoes spells added to a character outside its own flow
 // (feat-granted focus spells included). The world setting stays as the user has it: only the actor
 // being built skips that hook, and only while it is built.
-async function withLearnSpellBypass(actor, run) {
+export async function withLearnSpellBypass(actor, run) {
   const learnHooks = (Hooks.events?.preCreateItem ?? []).filter((hook) => String(hook?.fn ?? "").includes("enableGeneralLearnSpell"));
   const originals = learnHooks.map((hook) => hook.fn);
   learnHooks.forEach((hook, index) => {
@@ -215,7 +216,7 @@ async function withLearnSpellBypass(actor, run) {
   }
 }
 
-async function addSpellcasting(actor, casting) {
+export async function addSpellcasting(actor, casting) {
   const slots = Object.fromEntries(Object.entries(casting.slots ?? {}).map(([rank, max]) => [`slot${rank}`, { max: Number(max), value: Number(max), prepared: [] }]));
   const [created] = await actor.createEmbeddedDocuments("Item", [{
     name: casting.name, type: "spellcastingEntry",
@@ -251,6 +252,12 @@ async function addSpellcasting(actor, casting) {
 async function baseActor(ref, folder) {
   const [kind, ...rest] = ref.split(":");
   const name = rest.join(":");
+  // An actor already in the world (the class sweep builds its own characters).
+  if (kind === "actor") {
+    const actor = game.actors.get(name);
+    if (!actor) throw new Error(`${ref}: no such actor`);
+    return actor;
+  }
   if (kind === "built") {
     const label = `CLS ${name}`;
     return game.actors.find((actor) => actor.name === label && actor.folder?.id === folder.id) ?? builtActor(name, label, folder);
@@ -298,7 +305,7 @@ export async function clearScene(scene) {
   if (scene.walls?.size) await scene.deleteEmbeddedDocuments("Wall", scene.walls.map((wall) => wall.id));
 }
 
-export async function placeCase(scene, testCase, folder) {
+export async function placeCase(scene, testCase, folder, { inOrder = false } = {}) {
   const level = scene.levels?.contents?.[0]?.id;
   const docs = [];
   for (const [index, [ref, gx, gy, side, opts = {}]] of testCase.t.entries()) {
@@ -318,7 +325,8 @@ export async function placeCase(scene, testCase, folder) {
     td.flags = { ...(td.flags ?? {}), [FLAG]: { ...(td.flags?.[FLAG] ?? {}), suiteIndex: index, ...(opts.tactic ? { tacticPersonalityOverride: opts.tactic } : {}) } };
     docs.push(td);
   }
-  const created = await scene.createEmbeddedDocuments("Token", docs);
+  // inOrder (outcome replays): one create per token so the scene's token order is the same every build.
+  const created = inOrder ? await createTokensInOrder(scene, docs) : await scene.createEmbeddedDocuments("Token", docs);
   // Foundry can return created tokens in a different order: map them back by our own index.
   const tokens = [];
   for (const token of created) tokens[token.getFlag(FLAG, "suiteIndex")] = token;
@@ -381,7 +389,7 @@ function targetName(step) {
 }
 
 export function planText(plan) {
-  return (plan?.steps ?? []).map((step) => `${step.name}${targetName(step) ? `→${targetName(step)}` : ""}`).join(" | ");
+  return (plan?.steps ?? []).map((step) => `${Number(step.interactDrawCost) > 0 && !/^(Interact|Draw)\b/.test(step.name ?? "") ? "Draw -> " : ""}${step.name}${targetName(step) ? `→${targetName(step)}` : ""}`).join(" | ");
 }
 
 // "30 feet" / "touch" / 60 -> feet; null when unknown or not a single-target range.

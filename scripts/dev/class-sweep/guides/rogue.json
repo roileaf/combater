@@ -1,0 +1,309 @@
+{
+  "class": "rogue",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/rogue",
+    "https://buzzaria.pages.dev/posts/how-to-build-a-rogue-in-pathfinder-2e-remastered",
+    "https://2e.aonprd.com/Classes.aspx?ID=37"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Rapier",
+        1
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "dex",
+    "classFeats": {
+      "1": [
+        "You're Next",
+        "Tumble Behind (Rogue)",
+        "Nimble Dodge",
+        "Twin Feint"
+      ],
+      "2": [
+        "Mobility",
+        "Minor Magic",
+        "Strong Arm",
+        "Underhanded Assault",
+        "Unbalancing Blow"
+      ],
+      "4": [
+        "Dread Striker",
+        "Head Stomp",
+        "Reactive Pursuit",
+        "Poison Weapon"
+      ],
+      "6": [
+        "Analyze Weakness",
+        "Gang Up",
+        "Sly Disarm",
+        "Slice and Swipe"
+      ],
+      "8": [
+        "Tactical Entry",
+        "Inspired Stratagem",
+        "Opportune Backstab",
+        "Nimble Roll"
+      ],
+      "10": [
+        "Precise Debilitations",
+        "Methodical Debilitations",
+        "Vicious Debilitations",
+        "Sneak Adept"
+      ],
+      "12": [
+        "Bloody Debilitation",
+        "Critical Debilitation",
+        "Spring from the Shadows"
+      ],
+      "14": [
+        "Instant Opening",
+        "Stay Down!",
+        "Defensive Roll",
+        "Leave an Opening"
+      ],
+      "16": [
+        "Cloud Step",
+        "Dispelling Slice",
+        "Perfect Distraction"
+      ],
+      "18": [
+        "Implausible Infiltration",
+        "Implausible Purchase (Rogue)",
+        "Sanguine Evasion"
+      ],
+      "20": [
+        "Reactive Distraction",
+        "Hidden Paragon",
+        "Impossible Striker"
+      ]
+    },
+    "skillFeats": [
+      "Assurance",
+      "Foil Senses",
+      "Swift Sneak",
+      "Quiet Allies",
+      "Titan Wrestler",
+      "Intimidating Glare",
+      "Battle Cry",
+      "Terrified Retreat",
+      "Dirty Trick",
+      "Battle Medicine",
+      "Automatic Knowledge"
+    ],
+    "generalFeats": [
+      "Incredible Initiative",
+      "Toughness",
+      "Shield Block",
+      "Fleet",
+      "Fast Recovery",
+      "Canny Acumen",
+      "Diehard",
+      "Feather Step"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Courteous Comeback",
+      "Sense Allies",
+      "Hardy Traveler",
+      "Incredible Improvisation",
+      "Group Aid",
+      "Bounce Back"
+    ],
+    "notes": "Sources: Rapier/Dagger/Main-Gauche/Shortbow recommended; flank or off-guard for sneak attack; Tactical Entry and Precise/Critical/Bloody Debilitation are the strong picks. RPGBOT said Overextending Feint, Twin Distraction, Mug, Twist the Knife, Sidestep weak."
+  },
+  "subclasses": {
+    "Thief": {
+      "notes": "Dex to damage, Thief rackets favour mobility and reactive strike.",
+      "classFeats": {
+        "1": [
+          "Tumble Behind (Rogue)",
+          "Nimble Dodge",
+          "Twin Feint"
+        ],
+        "2": [
+          "Unbalancing Blow",
+          "Mobility",
+          "Underhanded Assault"
+        ],
+        "4": [
+          "Reactive Pursuit",
+          "Poison Weapon",
+          "Dread Striker"
+        ],
+        "6": [
+          "Sly Disarm",
+          "Gang Up",
+          "Analyze Weakness"
+        ]
+      }
+    },
+    "Ruffian": {
+      "keyAttribute": "str",
+      "weapons": [
+        [
+          "Shortsword",
+          1
+        ]
+      ],
+      "armor": "Scale Mail",
+      "notes": "Str brawler, hits hard with medium armor and Brutal Beating/Mug.",
+      "classFeats": {
+        "1": [
+          "You're Next",
+          "Nimble Dodge",
+          "Twin Feint"
+        ],
+        "2": [
+          "Brutal Beating",
+          "Mobility",
+          "Strong Arm"
+        ],
+        "4": [
+          "Head Stomp",
+          "Dread Striker",
+          "Reactive Pursuit"
+        ],
+        "6": [
+          "Gang Up",
+          "Sly Disarm",
+          "Analyze Weakness"
+        ]
+      },
+      "skillFeats": [
+        "Intimidating Glare",
+        "Battle Cry",
+        "Assurance",
+        "Titan Wrestler",
+        "Terrified Retreat",
+        "Foil Senses",
+        "Swift Sneak",
+        "Quiet Allies"
+      ]
+    },
+    "Scoundrel": {
+      "notes": "Feint-based, Cha secondary; Twin Feint and Distracting Feint synergy.",
+      "classFeats": {
+        "1": [
+          "You're Next",
+          "Twin Feint",
+          "Nimble Dodge"
+        ],
+        "2": [
+          "Distracting Feint",
+          "Mobility",
+          "Underhanded Assault"
+        ],
+        "4": [
+          "Dread Striker",
+          "Reactive Pursuit",
+          "Poison Weapon"
+        ],
+        "6": [
+          "Gang Up",
+          "Analyze Weakness",
+          "Sly Disarm"
+        ]
+      },
+      "skillFeats": [
+        "Assurance",
+        "Intimidating Glare",
+        "Battle Cry",
+        "Terrified Retreat",
+        "Foil Senses",
+        "Swift Sneak",
+        "Quiet Allies",
+        "Dirty Trick"
+      ]
+    },
+    "Mastermind": {
+      "keyAttribute": "dex",
+      "notes": "Int-based, Battle Assessment and Devrin's Dazzling Diversion for debuffs.",
+      "classFeats": {
+        "1": [
+          "Tumble Behind (Rogue)",
+          "Nimble Dodge",
+          "Twin Feint"
+        ],
+        "2": [
+          "Mobility",
+          "Minor Magic",
+          "Underhanded Assault"
+        ],
+        "4": [
+          "Battle Assessment",
+          "Reactive Pursuit",
+          "Poison Weapon"
+        ],
+        "6": [
+          "Analyze Weakness",
+          "Gang Up",
+          "Sly Disarm"
+        ],
+        "10": [
+          "Methodical Debilitations",
+          "Precise Debilitations",
+          "Vicious Debilitations"
+        ]
+      },
+      "skillFeats": [
+        "Automatic Knowledge",
+        "Assurance",
+        "Foil Senses",
+        "Swift Sneak",
+        "Quiet Allies",
+        "Recognize Spell",
+        "Quick Identification",
+        "Battle Medicine"
+      ]
+    },
+    "Avenger": {
+      "notes": "Racket not covered by RPGBOT handbook; uses default list.",
+      "classFeats": {}
+    },
+    "Eldritch Trickster": {
+      "notes": "Spellcasting racket; Magical Trickster and Loaner Spell add spell attacks to the feint-sneak loop.",
+      "classFeats": {
+        "1": [
+          "You're Next",
+          "Tumble Behind (Rogue)",
+          "Nimble Dodge"
+        ],
+        "2": [
+          "Minor Magic",
+          "Mobility",
+          "Underhanded Assault"
+        ],
+        "4": [
+          "Magical Trickster",
+          "Dread Striker",
+          "Reactive Pursuit"
+        ],
+        "6": [
+          "Gang Up",
+          "Analyze Weakness"
+        ],
+        "8": [
+          "Tactical Entry",
+          "Opportune Backstab",
+          "Loaner Spell",
+          "Nimble Roll"
+        ]
+      },
+      "spells": [
+        "Telekinetic Projectile",
+        "Electric Arc",
+        "Daze",
+        "Shield",
+        "Message",
+        "Detect Magic",
+        "Sure Strike",
+        "Fear"
+      ]
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+ "class": "guardian",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/guardian/",
+  "https://rpgbot.net/p2/characters/classes/guardian/guardian-feats/",
+  "https://theroleplayersguild.com/articles/pf2e/feat-guides/guardian"
+ ],
+ "default": {
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Clever Improviser",
+   "Adaptive Adept",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Multitalented"
+  ],
+  "weapons": [
+   [
+    "Longsword",
+    1
+   ],
+   [
+    "Steel Shield",
+    1
+   ]
+  ],
+  "armor": "Full Plate",
+  "keyAttribute": "str",
+  "classFeats": {
+   "1": [
+    "Larger Than Life (Guardian)",
+    "Bodyguard",
+    "Shield Warfare",
+    "Long-Distance Taunt"
+   ],
+   "2": [
+    "Shielding Taunt",
+    "Hampering Stance",
+    "Taunting Strike",
+    "Covering Stance"
+   ],
+   "4": [
+    "Energy Interceptor",
+    "Area Armor",
+    "Armored Courage",
+    "Shielded Attrition"
+   ],
+   "6": [
+    "Disarming Intercept",
+    "Guarded Advance",
+    "Lock Down"
+   ],
+   "8": [
+    "Juggernaut Charge",
+    "Group Taunt",
+    "Shield Wallop",
+    "Mighty Bulwark"
+   ],
+   "10": [
+    "Belly Flop",
+    "Tough Cookie",
+    "Get Behind Me!",
+    "Momentum Strike"
+   ],
+   "12": [
+    "Armored Counterattack",
+    "Devastating Shield Wallop",
+    "Weakening Assault",
+    "Armor Break"
+   ],
+   "14": [
+    "Keep Up the Good Fight",
+    "Blanket Defense",
+    "Bloody Denial"
+   ],
+   "16": [
+    "Clang!",
+    "Clobber",
+    "Never!"
+   ],
+   "18": [
+    "Demolish Defenses",
+    "Shield from Spells",
+    "Quick Vengeance"
+   ],
+   "20": [
+    "Unyielding Force",
+    "Great Shield Mastery"
+   ]
+  },
+  "skillFeats": [
+   "Hefty Hauler",
+   "Battle Medicine",
+   "Assurance",
+   "Titan Wrestler",
+   "Intimidating Glare",
+   "Natural Medicine",
+   "Quick Jump",
+   "Battle Cry"
+  ],
+  "generalFeats": [
+   "Diehard",
+   "Toughness",
+   "Shield Block",
+   "Fleet",
+   "Incredible Initiative",
+   "Canny Acumen"
+  ],
+  "notes": "RPGBOT: heavy armor with Bulwark, Diehard and Toughness, Hefty Hauler; frontline Taunt/Intercept Attack with shield feats."
+ },
+ "subclasses": {
+  "null": {
+   "notes": "No subclass."
+  }
+ }
+}

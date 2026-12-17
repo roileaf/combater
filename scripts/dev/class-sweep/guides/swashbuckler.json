@@ -1,0 +1,258 @@
+{
+  "class": "swashbuckler",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/swashbuckler",
+    "https://docs.google.com/document/d/1pWWHPNDB0RhexMULT2jRedukDxZmd5Z_2uiU8h83ndU/export?format=pdf (Augustus Aurora remastered swashbuckler guide, text extracted locally)"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Rapier",
+        1
+      ]
+    ],
+    "armor": "Studded Leather Armor",
+    "keyAttribute": "dex",
+    "classFeats": {
+      "1": [
+        "One for All",
+        "Extravagant Parry",
+        "Goading Feint",
+        "Disarming Flair",
+        "Elegant Buckler"
+      ],
+      "2": [
+        "Tumble Behind (Swashbuckler)",
+        "Charmed Life",
+        "Finishing Follow-Through",
+        "Antagonize"
+      ],
+      "4": [
+        "Swaggering Initiative",
+        "Impaling Finisher",
+        "Flamboyant Athlete",
+        "Leading Dance"
+      ],
+      "6": [
+        "Vexing Tumble",
+        "Precise Finisher",
+        "Combination Finisher"
+      ],
+      "8": [
+        "Bleeding Finisher",
+        "Stunning Finisher",
+        "Vivacious Bravado",
+        "Dual Finisher"
+      ],
+      "10": [
+        "Derring-Do",
+        "Dueling Dance (Swashbuckler)",
+        "Reflexive Riposte",
+        "Targeting Finisher"
+      ],
+      "12": [
+        "Cheat Death",
+        "Mobile Finisher",
+        "The Bigger They Are"
+      ],
+      "14": [
+        "Perfect Finisher",
+        "Impossible Riposte",
+        "Twinned Defense (Swashbuckler)"
+      ],
+      "16": [
+        "Deadly Grace",
+        "Felicitous Riposte",
+        "Revitalizing Finisher"
+      ],
+      "18": [
+        "Incredible Luck (Swashbuckler)",
+        "Parry and Riposte",
+        "Lethal Finisher"
+      ],
+      "20": [
+        "Inexhaustible Countermoves",
+        "Panache Paragon",
+        "Illimitable Finisher"
+      ]
+    },
+    "skillFeats": [
+      "Assurance",
+      "Cat Fall",
+      "Intimidating Glare",
+      "Battle Cry",
+      "Terrified Retreat",
+      "Bon Mot",
+      "Confabulator",
+      "Swift Sneak",
+      "Hefty Hauler",
+      "Titan Wrestler",
+      "Acrobatic Performer"
+    ],
+    "generalFeats": [
+      "Diehard",
+      "Toughness",
+      "Fleet",
+      "Incredible Initiative",
+      "Fast Recovery",
+      "Canny Acumen",
+      "Feather Step"
+    ],
+    "ancestryFeats": [
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Courteous Comeback",
+      "Sense Allies",
+      "Hardy Traveler",
+      "Incredible Improvisation",
+      "Group Aid",
+      "Bounce Back"
+    ],
+    "notes": "Both guides: Rapier go-to; Bleeding Finisher very strong; Cheat Death + Diehard; Charmed Life -> Incredible Luck; avoid Shield Block, Agile Maneuvers."
+  },
+  "subclasses": {
+    "Fencer": {
+      "notes": "Feint-based panache (Deception) with Acrobatics-light mobility; finishers via Feint into Precise Strike.",
+      "classFeats": {
+        "1": [
+          "One for All",
+          "Extravagant Parry",
+          "Goading Feint"
+        ],
+        "4": [
+          "Swaggering Initiative",
+          "Impaling Finisher",
+          "Dastardly Dash"
+        ]
+      },
+      "skillFeats": [
+        "Assurance",
+        "Confabulator",
+        "Cat Fall",
+        "Swift Sneak"
+      ]
+    },
+    "Battledancer": {
+      "notes": "Performance-based panache; Leading Dance and Fascinating style.",
+      "classFeats": {
+        "1": [
+          "Focused Fascination",
+          "One for All",
+          "Extravagant Parry"
+        ],
+        "4": [
+          "Leading Dance",
+          "Swaggering Initiative",
+          "Impaling Finisher"
+        ]
+      },
+      "skillFeats": [
+        "Acrobatic Performer",
+        "Assurance",
+        "Cat Fall"
+      ]
+    },
+    "Braggart": {
+      "notes": "Intimidation-based panache: demoralize to gain panache, Antagonize synergy.",
+      "classFeats": {
+        "1": [
+          "Goading Feint",
+          "Extravagant Parry",
+          "One for All"
+        ],
+        "2": [
+          "Antagonize",
+          "Tumble Behind (Swashbuckler)",
+          "Charmed Life"
+        ],
+        "4": [
+          "Swaggering Initiative",
+          "Impaling Finisher",
+          "Even the Odds"
+        ]
+      },
+      "skillFeats": [
+        "Intimidating Glare",
+        "Battle Cry",
+        "Terrified Retreat",
+        "Assurance"
+      ]
+    },
+    "Gymnast": {
+      "notes": "Athletics-based panache: Shove/Grapple/Trip with Flying Blade-style mobility finishers.",
+      "classFeats": {
+        "1": [
+          "Disarming Flair",
+          "One for All",
+          "Extravagant Parry"
+        ],
+        "4": [
+          "Flamboyant Athlete",
+          "Swaggering Initiative",
+          "Impaling Finisher"
+        ],
+        "6": [
+          "Combination Finisher",
+          "Vexing Tumble",
+          "Precise Finisher"
+        ]
+      },
+      "weapons": [
+        [
+          "Kukri",
+          1
+        ]
+      ],
+      "skillFeats": [
+        "Assurance",
+        "Hefty Hauler",
+        "Titan Wrestler",
+        "Intimidating Glare",
+        "Battle Cry"
+      ]
+    },
+    "Rascal": {
+      "notes": "Rascal style not covered by RPGBOT; Thievery panache, per Augustus Aurora guide (Dirty Trick free).",
+      "classFeats": {
+        "1": [
+          "Goading Feint",
+          "One for All",
+          "Extravagant Parry"
+        ],
+        "2": [
+          "Tumble Behind (Swashbuckler)",
+          "Charmed Life",
+          "Finishing Follow-Through"
+        ]
+      },
+      "skillFeats": [
+        "Dirty Trick",
+        "Pickpocket",
+        "Assurance",
+        "Cat Fall"
+      ]
+    },
+    "Wit": {
+      "notes": "Bon Mot panache: debuff with Bon Mot, then finish; Cha helps skills.",
+      "classFeats": {
+        "1": [
+          "One for All",
+          "Extravagant Parry",
+          "Goading Feint"
+        ],
+        "2": [
+          "Tumble Behind (Swashbuckler)",
+          "Charmed Life",
+          "Finishing Follow-Through"
+        ]
+      },
+      "skillFeats": [
+        "Bon Mot",
+        "Assurance",
+        "Cat Fall"
+      ]
+    }
+  }
+}

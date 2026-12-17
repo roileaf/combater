@@ -1,0 +1,319 @@
+{
+ "class": "kineticist",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/kineticist/",
+  "https://rpgbot.net/p2/characters/classes/kineticist/class-feats/"
+ ],
+ "default": {
+  "weapons": [],
+  "armor": "Studded Leather Armor",
+  "keyAttribute": "con",
+  "classFeats": {
+   "1": [
+    "Versatile Blasts",
+    "Weapon Infusion",
+    "Extended Kinesis"
+   ],
+   "2": [
+    "Versatile Blasts",
+    "Weapon Infusion",
+    "Extended Kinesis",
+    "Kinetic Activation"
+   ],
+   "4": [
+    "Safe Elements",
+    "Kinetic Activation"
+   ],
+   "6": [
+    "Two-Element Infusion",
+    "Counter Element",
+    "Elemental Artillery"
+   ],
+   "8": [
+    "Elemental Overlap",
+    "Purify Element"
+   ],
+   "10": [
+    "Aura Shaping",
+    "Chain Infusion",
+    "Elemental Transformation"
+   ],
+   "12": [
+    "Effortless Impulse"
+   ],
+   "14": [
+    "Rapid Reattunement",
+    "Nourishing Gate"
+   ],
+   "16": [
+    "Imperious Aura"
+   ],
+   "18": [
+    "Elemental Apotheosis"
+   ],
+   "20": [
+    "Kinetic Pinnacle",
+    "Omnikinesis"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Natural Medicine",
+   "Trick Magic Item",
+   "Battle Medicine",
+   "Intimidating Glare",
+   "Quick Jump",
+   "Cat Fall",
+   "Titan Wrestler"
+  ],
+  "generalFeats": [
+   "Canny Acumen",
+   "Incredible Initiative",
+   "Shield Block",
+   "Toughness",
+   "Fleet",
+   "Armor Proficiency",
+   "Fast Recovery",
+   "Diehard",
+   "Robust Health"
+  ],
+  "ancestryFeats": [
+   "Adapted Cantrip",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Cooperative Soul",
+   "Group Aid",
+   "Incredible Improvisation",
+   "Unconventional Expertise",
+   "Heroic Presence"
+  ],
+  "notes": "RPGBOT: never use a weapon; Elemental Blast every turn plus an impulse. Armor options: Studded Leather, or impulse armor (Metal Carapace / Hardwood Armor) at 14 Str. Second source for kineticist could not be fetched (BoLS 403, Google PDF redirect not followed)."
+ },
+ "subclasses": {
+  "Air Gate": {
+   "classFeats": {
+    "1": [
+     "Aerial Boomerang",
+     "Whisper on the Wind",
+     "Versatile Blasts",
+     "Weapon Infusion"
+    ],
+    "4": [
+     "Lightning Dash",
+     "Safe Elements"
+    ],
+    "6": [
+     "Clear as Air",
+     "Two-Element Infusion",
+     "Counter Element"
+    ],
+    "8": [
+     "Cyclonic Ascent",
+     "Elemental Overlap"
+    ],
+    "12": [
+     "Ghosts in the Storm",
+     "Effortless Impulse"
+    ],
+    "14": [
+     "Body of Air",
+     "Rapid Reattunement",
+     "Nourishing Gate"
+    ],
+    "18": [
+     "Crowned in Tempest's Fury",
+     "Elemental Apotheosis"
+    ]
+   },
+   "notes": "Air blast: good range, small die."
+  },
+  "Earth Gate": {
+   "classFeats": {
+    "1": [
+     "Armor in Earth",
+     "Stepping Stones",
+     "Versatile Blasts",
+     "Weapon Infusion"
+    ],
+    "4": [
+     "Calcifying Sand",
+     "Safe Elements"
+    ],
+    "6": [
+     "Sand Snatcher",
+     "Two-Element Infusion",
+     "Counter Element"
+    ],
+    "8": [
+     "Spike Skin",
+     "Elemental Overlap"
+    ],
+    "12": [
+     "Rattle the Earth",
+     "Effortless Impulse"
+    ],
+    "14": [
+     "Assume Earth's Mantle",
+     "Rapid Reattunement",
+     "Nourishing Gate"
+    ],
+    "18": [
+     "The Shattered Mountain Weeps",
+     "Elemental Apotheosis"
+    ]
+   },
+   "notes": "Earth blast: short range, two physical types."
+  },
+  "Fire Gate": {
+   "classFeats": {
+    "1": [
+     "Flying Flame",
+     "Burning Jet",
+     "Versatile Blasts",
+     "Weapon Infusion"
+    ],
+    "4": [
+     "Thermal Nimbus",
+     "Safe Elements"
+    ],
+    "6": [
+     "Crawling Fire",
+     "Two-Element Infusion",
+     "Counter Element"
+    ],
+    "8": [
+     "Solar Detonation",
+     "Elemental Overlap"
+    ],
+    "12": [
+     "Furnace Form",
+     "Effortless Impulse"
+    ],
+    "14": [
+     "Walk Through the Conflagration",
+     "Rapid Reattunement",
+     "Nourishing Gate"
+    ],
+    "18": [
+     "All Shall End in Flames",
+     "Elemental Apotheosis"
+    ]
+   },
+   "notes": "Fire blast: good range, aura junction praised."
+  },
+  "Metal Gate": {
+   "classFeats": {
+    "1": [
+     "Metal Carapace",
+     "Shard Strike",
+     "Versatile Blasts",
+     "Weapon Infusion"
+    ],
+    "4": [
+     "Rain of Rust",
+     "Safe Elements"
+    ],
+    "6": [
+     "Consume Power",
+     "Two-Element Infusion",
+     "Counter Element"
+    ],
+    "8": [
+     "Retch Rust",
+     "Elemental Overlap"
+    ],
+    "12": [
+     "Shattershields",
+     "Effortless Impulse"
+    ],
+    "14": [
+     "Alloy Flesh and Steel",
+     "Rapid Reattunement",
+     "Nourishing Gate"
+    ],
+    "18": [
+     "Hell of 1,000,000 Needles",
+     "Elemental Apotheosis"
+    ]
+   },
+   "notes": "Metal blast: short range; melee-friendly gate."
+  },
+  "Water Gate": {
+   "classFeats": {
+    "1": [
+     "Deflecting Wave",
+     "Tidal Hands",
+     "Versatile Blasts",
+     "Weapon Infusion"
+    ],
+    "4": [
+     "Winter Sleet",
+     "Safe Elements"
+    ],
+    "6": [
+     "Torrent in the Blood",
+     "Two-Element Infusion",
+     "Counter Element"
+    ],
+    "8": [
+     "Call the Hurricane",
+     "Elemental Overlap"
+    ],
+    "12": [
+     "Glacial Prison",
+     "Effortless Impulse"
+    ],
+    "14": [
+     "Barrier of Boreal Frost",
+     "Rapid Reattunement",
+     "Nourishing Gate"
+    ],
+    "18": [
+     "Ride the Tsunami",
+     "Elemental Apotheosis"
+    ]
+   },
+   "notes": "Water blast: shorter range than air, bigger die."
+  },
+  "Wood Gate": {
+   "classFeats": {
+    "1": [
+     "Hail of Splinters",
+     "Hardwood Armor",
+     "Versatile Blasts",
+     "Weapon Infusion"
+    ],
+    "4": [
+     "Ravel of Thorns",
+     "Safe Elements"
+    ],
+    "6": [
+     "Dash of Herbs",
+     "Two-Element Infusion",
+     "Counter Element"
+    ],
+    "8": [
+     "Drifting Pollen",
+     "Elemental Overlap"
+    ],
+    "12": [
+     "Witchwood Seed",
+     "Effortless Impulse"
+    ],
+    "14": [
+     "Orchard's Endurance",
+     "Rapid Reattunement",
+     "Nourishing Gate"
+    ],
+    "18": [
+     "Rouse the Forest's Fury",
+     "Elemental Apotheosis"
+    ]
+   },
+   "notes": "Wood blast: vitality damage only hurts undead, larger die."
+  }
+ }
+}

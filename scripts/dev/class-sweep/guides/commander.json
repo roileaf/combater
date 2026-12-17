@@ -1,0 +1,111 @@
+{
+ "class": "commander",
+ "sources": [
+  "https://2e.aonprd.com/ClassSamples.aspx?Class=66",
+  "https://2e.aonprd.com/ClassSamples.aspx?ID=96",
+  "https://docs.google.com/document/d/1Qntxk1RtJYWVdjG8ZPf8nNFqLfOE2tpy/mobilebasic"
+ ],
+ "default": {
+  "weapons": [
+   [
+    "Shortbow",
+    2
+   ]
+  ],
+  "armor": "Breastplate",
+  "keyAttribute": "int",
+  "classFeats": {
+   "1": [
+    "Combat Assessment",
+    "Armored Regiment Training",
+    "Plant Banner",
+    "Deceptive Tactics"
+   ],
+   "2": [
+    "Rapid Assessment",
+    "Set-Up Strike",
+    "Guiding Shot",
+    "Defensive Swap"
+   ],
+   "4": [
+    "Banner Twirl",
+    "Observational Analysis",
+    "Banner's Inspiration",
+    "Unsteadying Strike"
+   ],
+   "6": [
+    "Efficient Preparation",
+    "Claim the Field"
+   ],
+   "8": [
+    "Defiant Banner",
+    "Officer's Education",
+    "Rallying Banner",
+    "Unrivaled Analysis"
+   ],
+   "10": [
+    "Standard-Bearer's Sacrifice",
+    "Targeting Strike",
+    "Drilled Reflexes"
+   ],
+   "12": [
+    "Fortunate Blow",
+    "Reactive Interference",
+    "Perfected Evaluations"
+   ],
+   "14": [
+    "Quickening Banner",
+    "Contact With the Enemy"
+   ],
+   "16": [
+    "Confusing Commands"
+   ],
+   "18": [
+    "Demand Surrender",
+    "Practiced Reflexes"
+   ],
+   "20": [
+    "Glorious Banner",
+    "Pennant of Victory"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Battle Medicine",
+   "Intimidating Glare",
+   "Quick Identification",
+   "Battle Planner",
+   "Recognize Spell",
+   "Titan Wrestler",
+   "Dubious Knowledge"
+  ],
+  "generalFeats": [
+   "Toughness",
+   "Canny Acumen",
+   "Incredible Initiative",
+   "Fleet",
+   "Shield Block",
+   "Armor Proficiency",
+   "Diehard",
+   "Fast Recovery",
+   "Weapon Proficiency"
+  ],
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Multitalented",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Natural Skill",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Group Aid",
+   "Incredible Improvisation"
+  ],
+  "spells": [],
+  "notes": "From AoN sample builds (fetched): Officer (Combat Assessment, Set-up Strike, Observational Analysis, Efficient Preparation, Officer's Education, Targeting Strike) and Standard-Bearer (Armor Regiment Training, Rapid Assessment, Banner Twirl, Defiant Banner, Standard-Bearer's Sacrifice); samples also use Reactive Strike, which is not in the commander feat index. Community Definitive Commander guide (Google doc) was fetched but only the ancestry portion was readable: mentions Adaptive Stratagem, Combat/Rapid Assessment, Assurance, heavy armor, composite shortbow/arbalest ranged builds. No RPGBOT commander guide exists (404). Levels 12+, weapon and armor are judgment. No spells."
+ },
+ "subclasses": {
+  "null": {}
+ }
+}

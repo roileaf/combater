@@ -1,0 +1,213 @@
+{
+ "class": "psychic",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/psychic",
+  "https://rpgbot.net/p2/characters/classes/psychic/conscious-minds",
+  "https://docs.google.com/document/d/1bM79znsVHOmv0RhsOGul2SHe53m-MS9f3WT_cDB8hbU/mobilebasic"
+ ],
+ "default": {
+  "weapons": [],
+  "armor": "Explorer's Clothing",
+  "keyAttribute": "int",
+  "classFeats": {
+   "1": [
+    "Ancestral Mind",
+    "Mental Buffer",
+    "Counter Thought",
+    "Psychic Rapport"
+   ],
+   "2": [
+    "Psi Burst",
+    "Mental Balm",
+    "Warp Space"
+   ],
+   "4": [
+    "Thoughtform Summoning",
+    "Violent Unleash",
+    "Homing Beacon"
+   ],
+   "6": [
+    "Parallel Breakthrough",
+    "Strain Mind",
+    "Inertial Barrier",
+    "Sixth Sense"
+   ],
+   "8": [
+    "Brain Drain",
+    "Mental Static",
+    "Whispering Steps"
+   ],
+   "10": [
+    "Emotional Surge",
+    "Signature Spell Expansion (Psychic)",
+    "Scour the Library"
+   ],
+   "12": [
+    "Psi Catastrophe",
+    "Foreseen Failure",
+    "Amp Focus",
+    "No!!!"
+   ],
+   "14": [
+    "Conscious Spell Specialization",
+    "Shatter Space",
+    "Deep Roots"
+   ],
+   "16": [
+    "Target of Psychic Ire",
+    "Constant Levitation"
+   ],
+   "18": [
+    "Cranial Detonation",
+    "Twin Psyche",
+    "All in Your Head"
+   ],
+   "20": [
+    "Mind Over Matter",
+    "Unlimited Potential",
+    "Become Thought"
+   ]
+  },
+  "skillFeats": [
+   "Recognize Spell",
+   "Quick Identification",
+   "Assurance",
+   "Trick Magic Item",
+   "Oddity Identification",
+   "Bon Mot",
+   "Intimidating Glare",
+   "Battle Medicine",
+   "Cat Fall",
+   "Quick Recognition"
+  ],
+  "generalFeats": [
+   "Armor Proficiency",
+   "Toughness",
+   "Incredible Initiative",
+   "Fast Recovery",
+   "Canny Acumen",
+   "Steel Your Resolve",
+   "Fleet",
+   "Diehard",
+   "Robust Health"
+  ],
+  "ancestryFeats": [
+   "Adapted Cantrip",
+   "Clever Improviser",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Sense Allies",
+   "Adaptive Adept",
+   "Cooperative Soul",
+   "Group Aid",
+   "Incredible Improvisation",
+   "Unconventional Expertise",
+   "Heroic Presence"
+  ],
+  "spells": [
+   "Telekinetic Projectile",
+   "Void Warp",
+   "Force Barrage",
+   "Phantom Pain",
+   "Fear",
+   "Sleep",
+   "Haste",
+   "Slow",
+   "Hypnotize",
+   "Paralyze",
+   "Synaptic Pulse",
+   "Phantasmal Killer",
+   "Warp Mind",
+   "Uncontrollable Dance",
+   "Visions of Danger",
+   "Confusion"
+  ],
+  "notes": "RPGBOT: do not use weapons, cast spells. Unleash Psyche on turn 2, Amp cantrips, Psi Catastrophe/Cranial Detonation late. Blammit guide read only for ancestries (Adapted Cantrip 5-star for Human); class sections not reached."
+ },
+ "subclasses": {
+  "The Distant Grasp": {
+   "spells": [
+    "Telekinetic Projectile",
+    "Kinetic Ram",
+    "Telekinetic Bombardment",
+    "Falling Sky",
+    "Fly",
+    "Force Barrage",
+    "Hypnotize",
+    "Haste",
+    "Slow"
+   ],
+   "notes": "Telekinetic Projectile + Telekinetic Bombardment/Falling Sky."
+  },
+  "The Infinite Eye": {
+   "spells": [
+    "Guidance",
+    "Foresight",
+    "Augury",
+    "Detect Magic",
+    "Force Barrage",
+    "Synaptic Pulse",
+    "Haste",
+    "Heroism"
+   ],
+   "notes": "Mostly support; Foresight buffs the defender."
+  },
+  "The Oscillating Wave": {
+   "spells": [
+    "Ray of Frost",
+    "Fireball",
+    "Polar Ray",
+    "Force Barrage",
+    "Haste",
+    "Slow",
+    "Synaptic Pulse"
+   ],
+   "notes": "Ranged fire/cold blaster; Fireball as signature spell.",
+   "classFeats": {
+    "4": [
+     "Psi Strikes",
+     "Thoughtform Summoning",
+     "Violent Unleash"
+    ]
+   }
+  },
+  "The Silent Whisper": {
+   "spells": [
+    "Message",
+    "Daze",
+    "Synaptic Pulse",
+    "Uncontrollable Dance",
+    "Visions of Danger",
+    "Heroism",
+    "Fear",
+    "Sleep",
+    "Phantom Pain"
+   ],
+   "notes": "Control/mind caster; Synaptic Pulse vs groups."
+  },
+  "The Tangible Dream": {
+   "spells": [
+    "Shield",
+    "Mirror Image",
+    "Scintillating Safeguard",
+    "Dizzying Colors",
+    "Fear",
+    "Haste",
+    "Phantasmal Killer"
+   ],
+   "notes": "Area control via Dazzled; Blade Barrier/Resilient Sphere not in index."
+  },
+  "The Unbound Step": {
+   "spells": [
+    "Warp Step",
+    "Enlarge",
+    "Momentary Recovery",
+    "Haste",
+    "Slow",
+    "Force Barrage",
+    "Synaptic Pulse"
+   ],
+   "notes": "Mobility/positioning; Warp Step Amped."
+  }
+ }
+}

@@ -1,0 +1,526 @@
+{
+  "class": "witch",
+  "sources": [
+    "https://rpgbot.net/p2/characters/classes/witch",
+    "https://2e.aonprd.com/Patrons.aspx?Remaster=1",
+    "https://paizo.com/threads/rzs6ztsq"
+  ],
+  "default": {
+    "weapons": [
+      [
+        "Staff",
+        2
+      ]
+    ],
+    "armor": "Explorer's Clothing",
+    "keyAttribute": "int",
+    "classFeats": {
+      "1": [
+        "Cackle",
+        "Witch's Armaments",
+        "Counterspell (Prepared)",
+        "Cauldron"
+      ],
+      "2": [
+        "Basic Lesson",
+        "Scatter Swarm",
+        "Familiar's Language"
+      ],
+      "4": [
+        "Rites of Convocation",
+        "Sympathetic Strike",
+        "Portents of the Haruspex"
+      ],
+      "6": [
+        "Greater Lesson",
+        "Witch's Charge",
+        "Wild Witch's Armaments"
+      ],
+      "8": [
+        "Witch's Bottle",
+        "Murksight",
+        "Stitched Familiar"
+      ],
+      "10": [
+        "Major Lesson",
+        "Double, Double",
+        "Witch's Communion"
+      ],
+      "12": [
+        "Hex Focus",
+        "Coven Spell",
+        "Witch's Broom"
+      ],
+      "14": [
+        "Patron's Presence",
+        "Rites of Transfiguration"
+      ],
+      "16": [
+        "Siphon Power"
+      ],
+      "18": [
+        "Split Hex",
+        "Patron's Claim"
+      ],
+      "20": [
+        "Hex Master",
+        "Patron's Truth",
+        "Witch's Hut"
+      ]
+    },
+    "skillFeats": [
+      "Arcane Sense",
+      "Recognize Spell",
+      "Quick Identification",
+      "Trick Magic Item",
+      "Assurance",
+      "Battle Medicine",
+      "Magical Shorthand",
+      "Quick Recognition",
+      "Intimidating Glare",
+      "Dubious Knowledge"
+    ],
+    "generalFeats": [
+      "Toughness",
+      "Incredible Initiative",
+      "Canny Acumen",
+      "Fleet",
+      "Fast Recovery",
+      "Diehard",
+      "Armor Proficiency",
+      "Weapon Proficiency",
+      "Incredible Investiture",
+      "Prescient Planner"
+    ],
+    "ancestryFeats": [
+      "Adapted Cantrip",
+      "Cooperative Nature",
+      "Clever Improviser",
+      "Adaptive Adept",
+      "Haughty Obstinacy",
+      "Unconventional Weaponry",
+      "Cooperative Soul",
+      "Incredible Improvisation"
+    ],
+    "spells": [
+      "Electric Arc",
+      "Ray of Frost",
+      "Telekinetic Projectile",
+      "Needle Darts",
+      "Shield",
+      "Fear",
+      "Heal",
+      "Phantom Pain",
+      "Sleep",
+      "Slow",
+      "Haste",
+      "Paralyze",
+      "Fireball",
+      "Lightning Bolt",
+      "Blur",
+      "Mirror Image",
+      "Vampiric Feast",
+      "Heroism",
+      "Phantasmal Killer",
+      "Wall of Fire",
+      "Fly",
+      "Wall of Force",
+      "Chain Lightning",
+      "Disintegrate",
+      "Spirit Blast"
+    ],
+    "notes": "Sources: RPGBOT witch handbook (legacy; Reach/Widen Spell, Basic/Greater Lesson, Quickened Casting, Hex Focus, Split Hex, Hex Master mapped) + AoN patrons + Paizo remaster-witch thread. Gortle/reddit not fetched. Prepared INT caster focused on hexes (patron cantrip hex each turn) plus debuff spells: Slow, Paralyze, Fear, Phantom Pain; familiar is the patron's conduit so hex focus matters."
+  },
+  "subclasses": {
+    "Baba Yaga": {
+      "spells": [
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Weird"
+      ],
+      "notes": "occult tradition (AoN); hex cantrip Spirit Object; familiar spell(s) first then occult blast/control list."
+    },
+    "Choir Politic": {
+      "spells": [
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Breath of Life",
+        "Moment of Renewal"
+      ],
+      "notes": "divine tradition (AoN); hex cantrip Share Vision; familiar spell(s) first then divine blast/control list."
+    },
+    "Cobyslarni": {
+      "spells": [
+        "Déjà Vu",
+        "Hypnotize",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Weird"
+      ],
+      "notes": "occult tradition (AoN); hex cantrip Information Overload; familiar spell(s) first then occult blast/control list."
+    },
+    "Devourer of Decay": {
+      "spells": [
+        "Sudden Blight",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning"
+      ],
+      "notes": "primal tradition (AoN); hex cantrip Scrounger's Glee; familiar spell(s) first then primal blast/control list."
+    },
+    "Faith's Flamekeeper": {
+      "spells": [
+        "Command",
+        "Flame Strike",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Heal",
+        "Harm",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Breath of Life",
+        "Moment of Renewal"
+      ],
+      "notes": "divine tradition (AoN); hex cantrip Stoke the Heart; familiar spell(s) first then divine blast/control list."
+    },
+    "Mosquito Witch": {
+      "spells": [
+        "Pest Form",
+        "Acid Arrow",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning"
+      ],
+      "notes": "primal tradition (AoN); hex cantrip Buzzing Bites; familiar spell(s) first then primal blast/control list."
+    },
+    "Paradox of Opposites": {
+      "spells": [
+        "Heal",
+        "Harm",
+        "Divine Lance",
+        "Shield",
+        "Fear",
+        "Bless",
+        "Spiritual Weapon",
+        "Heroism",
+        "Vampiric Feast",
+        "Holy Light",
+        "Divine Wrath",
+        "Flame Strike",
+        "Spirit Blast",
+        "Blade Barrier",
+        "Breath of Life",
+        "Moment of Renewal"
+      ],
+      "notes": "divine tradition (AoN); hex cantrip Trade Death for Life; familiar spell(s) first then divine blast/control list."
+    },
+    "Ripple in the Deep": {
+      "spells": [
+        "Grease",
+        "Hydraulic Push",
+        "Briny Bolt",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning"
+      ],
+      "notes": "primal tradition (AoN); hex cantrip Sting of the Sea; familiar spell(s) first then primal blast/control list."
+    },
+    "Silence in Snow": {
+      "spells": [
+        "Gust of Wind",
+        "Ray of Frost",
+        "Chilling Spray",
+        "Ice Storm",
+        "Cone of Cold",
+        "Electric Arc",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Fly",
+        "Chain Lightning"
+      ],
+      "notes": "primal tradition (AoN); hex cantrip Clinging Ice; familiar spell(s) first then primal blast/control list."
+    },
+    "Spinner of Threads": {
+      "spells": [
+        "Sure Strike",
+        "Slow",
+        "Paralyze",
+        "Mirror Image",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Blur",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Weird"
+      ],
+      "notes": "occult tradition (AoN); hex cantrip Nudge Fate; familiar spell(s) first then occult blast/control list."
+    },
+    "Starless Shadow": {
+      "spells": [
+        "Fear",
+        "Phantom Pain",
+        "Phantasmal Killer",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Paralyze",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Weird"
+      ],
+      "notes": "occult tradition (AoN); hex cantrip Shroud of Night; familiar spell(s) first then occult blast/control list."
+    },
+    "The Inscribed One": {
+      "spells": [
+        "Runic Weapon",
+        "Force Barrage",
+        "Slow",
+        "Disintegrate",
+        "Electric Arc",
+        "Telekinetic Projectile",
+        "Ray of Frost",
+        "Shield",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Mirror Image",
+        "Blur",
+        "Fly",
+        "Wall of Fire",
+        "Phantasmal Killer",
+        "Cone of Cold",
+        "Wall of Force",
+        "Chain Lightning",
+        "Weird"
+      ],
+      "notes": "arcane tradition (AoN); hex cantrip Discern Secrets; familiar spell(s) first then arcane blast/control list."
+    },
+    "The Resentment": {
+      "spells": [
+        "Enfeeble",
+        "Phantom Pain",
+        "Paralyze",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Slow",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Weird"
+      ],
+      "notes": "occult tradition (AoN); hex cantrip Evil Eye; familiar spell(s) first then occult blast/control list."
+    },
+    "The Unseen Broker": {
+      "spells": [
+        "Command",
+        "Slow",
+        "Paralyze",
+        "Phase Bolt",
+        "Telekinetic Projectile",
+        "Shield",
+        "Force Barrage",
+        "Phantom Pain",
+        "Fear",
+        "Sleep",
+        "Mirror Image",
+        "Blur",
+        "Haste",
+        "Hypnotize",
+        "Phantasmal Killer",
+        "Confusion",
+        "Wall of Force",
+        "Synaptic Pulse",
+        "Warp Mind",
+        "Weird"
+      ],
+      "notes": "occult tradition (AoN); hex cantrip Pact Broker; familiar spell(s) first then occult blast/control list."
+    },
+    "Whisper of Wings": {
+      "spells": [
+        "Gentle Landing",
+        "Gust of Wind",
+        "Lightning Bolt",
+        "Fly",
+        "Electric Arc",
+        "Ray of Frost",
+        "Tangle Vine",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Heal",
+        "Summon Animal",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Wall of Fire",
+        "Ice Storm",
+        "Cone of Cold",
+        "Chain Lightning"
+      ],
+      "notes": "primal tradition (AoN); hex cantrip Murmuration; familiar spell(s) first then primal blast/control list."
+    },
+    "Wilding Steward": {
+      "spells": [
+        "Summon Animal",
+        "Tangle Vine",
+        "Heal",
+        "Electric Arc",
+        "Ray of Frost",
+        "Needle Darts",
+        "Fear",
+        "Thunderstrike",
+        "Acid Arrow",
+        "Blazing Bolt",
+        "Slow",
+        "Haste",
+        "Fireball",
+        "Lightning Bolt",
+        "Wall of Fire",
+        "Ice Storm",
+        "Fly",
+        "Cone of Cold",
+        "Chain Lightning"
+      ],
+      "notes": "primal tradition (AoN); hex cantrip Wilding Word; familiar spell(s) first then primal blast/control list."
+    }
+  }
+}

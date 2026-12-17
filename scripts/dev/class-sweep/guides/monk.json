@@ -1,0 +1,116 @@
+{
+ "class": "monk",
+ "sources": [
+  "https://rpgbot.net/p2/characters/classes/monk/ (legacy, ki names mapped to qi)",
+  "https://2e.aonprd.com/ClassSamples.aspx?Class=60",
+  "https://theroleplayersguild.com/articles/pf2e/feat-guides/monk"
+ ],
+ "default": {
+  "ancestryFeats": [
+   "Unconventional Weaponry",
+   "Cooperative Nature",
+   "Haughty Obstinacy",
+   "Clever Improviser",
+   "Adaptive Adept",
+   "Group Aid",
+   "Cooperative Soul",
+   "Incredible Improvisation",
+   "Multitalented"
+  ],
+  "weapons": [],
+  "keyAttribute": "dex",
+  "classFeats": {
+   "1": [
+    "Tiger Stance",
+    "Crane Stance",
+    "Mountain Stance",
+    "Gorilla Stance"
+   ],
+   "2": [
+    "Stunning Blows",
+    "Shooting Stars Stance",
+    "Brawling Focus",
+    "Elemental Fist"
+   ],
+   "4": [
+    "Stand Still",
+    "Guarded Movement",
+    "Flurry of Maneuvers",
+    "Cobra Stance",
+    "Peafowl Stance"
+   ],
+   "6": [
+    "Stumbling Feint",
+    "Crane Flutter",
+    "Mountain Stronghold",
+    "Whirling Throw",
+    "Tiger Slash"
+   ],
+   "8": [
+    "Ironblood Stance",
+    "Wild Winds Initiate",
+    "Clinging Shadows Initiate",
+    "Mixed Maneuver"
+   ],
+   "10": [
+    "Wind Jump",
+    "Prevailing Position",
+    "Cobra Envenom",
+    "Winding Flow",
+    "Knockback Strike"
+   ],
+   "12": [
+    "Meditative Focus",
+    "Dodging Roll",
+    "Improved Knockback",
+    "Diamond Soul"
+   ],
+   "14": [
+    "Wild Winds Gust",
+    "Mountain Quake",
+    "Timeless Body",
+    "Ironblood Surge"
+   ],
+   "16": [
+    "Enlightened Presence",
+    "Shattering Strike (Monk)",
+    "Master Qi Spells"
+   ],
+   "18": [
+    "Swift River",
+    "Qi Center",
+    "Triangle Shot",
+    "Diamond Fists"
+   ],
+   "20": [
+    "Impossible Technique",
+    "Deadly Strikes",
+    "Godbreaker"
+   ]
+  },
+  "skillFeats": [
+   "Assurance",
+   "Quick Jump",
+   "Cat Fall",
+   "Titan Wrestler",
+   "Intimidating Glare",
+   "Battle Medicine",
+   "Swift Sneak",
+   "Powerful Leap"
+  ],
+  "generalFeats": [
+   "Canny Acumen",
+   "Toughness",
+   "Untrained Improvisation",
+   "Incredible Initiative",
+   "Fleet",
+   "Fast Recovery"
+  ],
+  "notes": "RPGBOT stance ranking: Mountain, Tiger, Gorilla, Crane; Flurry of Blows every turn from a stance; Meditative Focus for qi spell users. Switch keyAttribute to str for Mountain/Gorilla builds."
+ },
+ "subclasses": {
+  "null": {
+   "notes": "No subclass."
+  }
+ }
+}
