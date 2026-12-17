@@ -321,7 +321,8 @@ function recallKnowledgeTactic(acc, { context, target }) {
   // What the party still doesn't know decides how much there is to learn (the party's own ledger
   // only: a GM sees everything, so nothing is unknown there).
   const playerView = context?.isGM !== true && isNpcIntelTarget(target);
-  const unknown = playerView ? RECALL_CATEGORIES.filter((category) => !canUseIntelCategory(context, target, category)).length : 0;
+  const unknownCategories = playerView ? RECALL_CATEGORIES.filter((category) => !canUseIntelCategory(context, target, category)) : [];
+  const unknown = unknownCategories.length;
   const learnable = playerView ? (unknown ? unknown * 3 : -10) : 0;
   // A foe about to drop: what it resists no longer matters, the action is better spent finishing it.
   const dying = hpPercent(target) < 0.4;
@@ -330,6 +331,18 @@ function recallKnowledgeTactic(acc, { context, target }) {
   acc.score += value;
   if (state.attempts > 0) {
     acc.reasons.push(t("ScoreReason.RecallKnowledgeRepeat", "Already recalled {count}x about {target}; less left to learn.", { count: state.attempts, target: target.name }));
+  }
+  // Name what is still unknown (Weaknesses already known: "saves, resistances, immunities, actions").
+  if (unknown > 0 && unknown < RECALL_CATEGORIES.length) {
+    const labels = {
+      saves: t("ScoreReason.RecallSaves", "saves"),
+      weaknesses: t("ScoreReason.RecallWeaknesses", "weaknesses"),
+      resistances: t("ScoreReason.RecallResistances", "resistances"),
+      immunities: t("ScoreReason.RecallImmunities", "immunities"),
+      actions: t("ScoreReason.RecallActions", "abilities"),
+    };
+    acc.reasons.push(t("ScoreReason.RecallStillUnknown", "Still unknown about {target}: {list}.", { target: target.name, list: unknownCategories.map((category) => labels[category]).join(", ") }));
+    return;
   }
   acc.reasons.push(t("ScoreReason.IdentifyDefenses", "Identify {target} defenses and weaknesses.", { target: target.name }));
 }
