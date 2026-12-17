@@ -242,7 +242,14 @@ export function readStrideMultiattackActivities(context, generatedActivities, re
   const actorReach = meleeReach(profile);
   const weaponReach = readyMeleeReach(readyStrikes, profile);
   return approachActivities.flatMap((action) => {
-    const reach = stationaryMeleeStrikeActivity(action) ? weaponReach : actorReach;
+    // Flurry of Blows strikes with the fist it is backed by: a Black Belt's 10-ft profile reach comes
+    // from its bo staff, and walking to 10 ft left the fists out of reach (the Flurry scored as nothing).
+    const backing = action.activityProfile?.backingStrike
+      ?? (action.activityProfile?.backingStrikeFilter === "unarmed"
+        ? (readyStrikes ?? []).find((strike) => (strike?.traits ?? []).includes("unarmed") && !isRangedStrike(strike))
+        : null);
+    const reach = stationaryMeleeStrikeActivity(action) ? weaponReach
+      : backing && !isRangedStrike(backing) ? strikeMeleeReach(backing) : actorReach;
     const abilityCost = Number(action.actionCost);
     const standCost = standFirst ? 1 : 0;
     const maxPrecedingStrides = Math.max(0, 3 - abilityCost - standCost);

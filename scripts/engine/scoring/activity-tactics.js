@@ -75,7 +75,8 @@ export function scoreActivityProfileTactics(context, action, {
 
   if (action.activityProfile?.includesStrike && action.activityProfile?.strideCount > 0 && target) {
     const speed = profileSpeed(profile);
-    const reach = profileReach(profile);
+    // The reach of the Strike the activity makes (Flurry's fist), not the longest the actor has.
+    const reach = activityStrikeReach(profile, action);
     const distance = Number(target.distance ?? Infinity);
     const moveReach = speed * Number(action.activityProfile.strideCount ?? 1) + activityStrikeReach(profile, action);
     const center = attackCenter(action);
