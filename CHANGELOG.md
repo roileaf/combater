@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.9.1]
+
+### Changed
+
+- **Starfinder 2e uses the new planning engine too.** The Planning engine setting was shown on Starfinder 2e worlds but had no effect there; it now works the same as in PF2e. Pick **Legacy** to go back. D&D 5e keeps the legacy engine.
+
 ## [3.9.0]
 
 ### Added
