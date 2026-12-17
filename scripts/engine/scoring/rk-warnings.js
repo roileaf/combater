@@ -240,6 +240,22 @@ export function reactiveStrikeKnown(context, entity) {
     || entity?.revealedReactiveStrike === true;
 }
 
+const MANIPULATE_EXECUTABLES = new Set(["draw-weapon", "reload-weapon", "swap-items"]);
+
+// Casting a spell with the manipulate trait, drawing, reloading, drinking: Reactive Strike triggers
+// on a manipulate action as it does on a move.
+export function manipulateActionMayProvoke(source) {
+  if (!source) return false;
+  const traits = [
+    ...(Array.isArray(source.traits) ? source.traits : []),
+    ...(Array.isArray(source.item?.system?.traits?.value) ? source.item.system.traits.value : []),
+  ].map((trait) => String(trait?.value ?? trait).toLowerCase());
+  if (traits.includes("manipulate")) return true;
+  if (MANIPULATE_EXECUTABLES.has(String(source.executable ?? "").toLowerCase())) return true;
+  if (source.activityProfile?.drawsWeapon === true || source.startsUnloaded === true) return true;
+  return /^(?:reload|draw)\b.*->/i.test(String(source.name ?? ""));
+}
+
 export function movingActionMayProvoke(source) {
   const slug = String(source?.slug ?? source?.action?.slug ?? "").toLowerCase();
   if (slug === "step" || slug === "crawl") return false;

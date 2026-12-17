@@ -1,4 +1,8 @@
 import { CLASS_TACTICS, SUBCLASS_TACTICS } from "./class-tactics-data/index.js";
+import { INVOKE_RUNE_PRICE_BONUS, invokeRuneAverageDamage } from "./class-tactics-data/runesmith.js";
+import { actorInBattleForm } from "./battle-forms.js";
+import { distanceFromCenterToEntity, entityThreatReach } from "./battlefield-analysis.js";
+import { strikeDamageScore } from "../engine/scoring/tactic-helpers.js";
 import { hasExploitVulnerabilityMark } from "./exploit-vulnerability.js";
 import { livingMarkedTarget, readTargetCombatState, targetHasMarkState, targetHasTokenMark } from "./combat-state.js";
 import { pf2eTrait, t } from "../i18n.js";
@@ -60,6 +64,34 @@ function subclassSlugs(profile) {
     ...values(profile?.specializationSlugs),
     profile?.specializationSlug,
   ].map(normalize).filter(Boolean))];
+}
+
+// A caster built to fight with a weapon (magus, Warpriest, Battle Creed, Warrior muse, Battle
+// oracle, Untamed druid): its weapon Strikes are a real option, not a fallback behind spells.
+export function isWeaponFocusedCaster(profile) {
+  const classes = classSlugs(profile);
+  if (classes.some((slug) => Number(CLASS_TACTICS[slug]?.meleeStrike) > 0 && Number(CLASS_TACTICS[slug]?.spell) > 0)) return true;
+  return subclassSlugs(profile).some((slug) => {
+    const tactic = SUBCLASS_TACTICS[slug];
+    if (!(Number(tactic?.meleeStrike) > 0)) return false;
+    const required = [...values(tactic.classSlug), ...values(tactic.classSlugs)].map(normalize).filter(Boolean);
+    return !required.length || required.some((entry) => classes.includes(entry));
+  });
+}
+
+// The actor's class or subclass names this action as its own routine (a Drifter's Reloading
+// Strike, a Pistolero's Raconteur's Reload): it is on-role whatever its weapon is.
+export function isClassSignatureAction(profile, action) {
+  const actionSlug = normalize(action?.tacticSlug ?? action?.activityProfile?.tacticSlug ?? action?.slug);
+  if (!actionSlug) return false;
+  const classes = classSlugs(profile);
+  if (classes.some((slug) => Number(CLASS_TACTICS[slug]?.signatureActions?.[actionSlug]) > 0)) return true;
+  return subclassSlugs(profile).some((slug) => {
+    const tactic = SUBCLASS_TACTICS[slug];
+    if (!(Number(tactic?.actions?.[actionSlug]) > 0)) return false;
+    const required = [...values(tactic.classSlug), ...values(tactic.classSlugs)].map(normalize).filter(Boolean);
+    return !required.length || required.some((entry) => classes.includes(entry));
+  });
 }
 
 function clampDelta(value) {
@@ -170,8 +202,14 @@ function hasInjuredAlly(signals, threshold = 0.75) {
   return contextAllies(signals).some((ally) => Number(ally?.hpPercent) < threshold);
 }
 
+// Conditions whose own text makes the creature off-guard (Player Core: prone, grabbed, restrained,
+// paralyzed, unconscious), so a Rogue's sneak attack applies against them too.
+const OFF_GUARD_CONDITIONS = ["off-guard", "flat-footed", "prone", "grabbed", "restrained", "paralyzed", "unconscious"];
+// Skill-check setups that inflict one of them on a success (as plan-state projects them).
+const OFF_GUARD_CHECK_SETUPS = ["trip", "grapple"];
+
 function targetIsOffGuard(target) {
-  return targetHasMark(target, ["off-guard", "flat-footed"]);
+  return targetHasMark(target, OFF_GUARD_CONDITIONS);
 }
 
 function targetMarked(target, patterns) {
@@ -239,8 +277,24 @@ function addSubclassDeltas(currentClassSlug, actorClasses, parts, profile, actio
 
     const label = tactic.reason
       ?? t("ClassTactic.Favors", "{label} favors {items}.", { label: tactic.label, items: [...new Set(entries.map((entry) => entry.label))].slice(0, 2).join(t("ClassTactic.And", " and ")) });
-    addPlaybookDelta(parts, Math.max(-36, Math.min(36, delta)), label);
+    const clamped = Math.max(-36, Math.min(36, delta));
+    addPlaybookDelta(parts, clamped, label);
+    // The subclass's own action (a way's deed, a doctrine's signature) is marked so the class cap
+    // cannot flatten it against the class's generic actions.
+    const own = Number(actionSpecificDelta);
+    if (Number.isFinite(own) && own > 0 && parts.length) parts[parts.length - 1].ownAction = Math.min(own, Math.max(0, clamped));
   }
+}
+
+// A healing elixir or potion is worth the push by its own patient's need: dying or at a quarter HP
+// in full, half HP some, a healthier ally who can act for herself nothing. Without a known patient,
+// any ally under 75% as before.
+function alchemistHealingDelta(signals) {
+  const patient = signals.target;
+  const percent = Number(patient?.hpPercent);
+  if (!patient || !Number.isFinite(percent)) return hasInjuredAlly(signals) ? 22 : 12;
+  if (targetHasMark(patient, ["dying"]) || percent <= 0.25) return 22;
+  return percent <= 0.5 ? 8 : 0;
 }
 
 function alchemistPlaybook(parts, profile, action, signals, actionSlug) {
@@ -257,7 +311,7 @@ function alchemistPlaybook(parts, profile, action, signals, actionSlug) {
     addPlaybookDelta(parts, mutagenActive ? -36 : 18, mutagenActive ? t("ClassTactic.MutagenEffectAlreadyActive", "Mutagen effect already active.") : t("ClassTactic.MutagenCanSetUpBetter", "Mutagen can set up better alchemical offense."));
   }
   if (signals.consumable) {
-    addPlaybookDelta(parts, signals.role === "healing" && hasInjuredAlly(signals) ? 22 : 12, t("ClassTactic.AlchemistWantsConsumablesAndAlchemical", "Alchemist wants consumables and alchemical tools online."));
+    addPlaybookDelta(parts, signals.role === "healing" ? alchemistHealingDelta(signals) : 12, t("ClassTactic.AlchemistWantsConsumablesAndAlchemical", "Alchemist wants consumables and alchemical tools online."));
   }
   if (signals.isMeleeStrike) {
     addPlaybookDelta(parts, -12, t("ClassTactic.AlchemistMeleeStrikeIsUsually", "Alchemist melee Strike is usually fallback damage."));
@@ -277,7 +331,9 @@ function animistPlaybook(parts, _profile, action, signals, actionSlug) {
 }
 
 function barbarianPlaybook(parts, profile, _action, signals, actionSlug) {
-  const raging = profile?.combatState?.rageActive === true || profileHasState(profile, ["rage"]);
+  // Whole word: "rage" is inside "courageous-anthem".
+  const raging = profile?.combatState?.rageActive === true
+    || values(profile?.effects).some((effect) => /(?:^|[^a-z0-9])rage(?:[^a-z0-9]|$)/.test(normalize(effect?.slug ?? effect?.name ?? effect)));
 
   if (actionSlug === "rage") {
     addPlaybookDelta(parts, raging ? -90 : 44, raging ? t("ClassTactic.RageIsAlreadyActive", "Rage is already active.") : t("ClassTactic.BarbarianWantsRageBeforeAttacking", "Barbarian wants Rage before attacking."));
@@ -363,7 +419,9 @@ function commanderPlaybook(parts, _profile, _action, signals, actionSlug) {
 }
 
 function druidPlaybook(parts, profile, _action, signals, actionSlug) {
-  const inForm = hasActiveStance(profile) || profileHasState(profile, ["wild-shape", "battle-form", "animal-form", "form"]);
+  // actorInBattleForm reads pf2e's battleForm flag first, then named battle-form effects; a bare "form"
+  // substring also matched Gaseous Form, Perform and Formation effects.
+  const inForm = actorInBattleForm(profile) || hasActiveStance(profile);
 
   if (actionSlug === "wild-shape") {
     addPlaybookDelta(parts, inForm ? -40 : 26, inForm ? t("ClassTactic.BattleFormIsAlreadyActive", "Battle form is already active.") : t("ClassTactic.WildShapeOpensDruidMartial", "Wild Shape opens Druid martial options."));
@@ -405,12 +463,40 @@ function fighterPlaybook(parts, _profile, action, signals, actionSlug) {
   }
 }
 
-function guardianPlaybook(parts, _profile, _action, signals, actionSlug) {
+// Taunt (AoN Actions 3304) draws the enemy's attacks off your allies: worth most when it is on the enemy
+// within a Step of its reach of a badly wounded ally. Positions are needed; without them, nothing extra.
+export function tauntProtectionValue(context, target) {
+  const targetCenter = target?.center ?? target?.token?.center;
+  if (!targetCenter) return 0;
+  const reach = entityThreatReach(target);
+  let lowest = 1;
+  for (const ally of context?.battlefield?.allies ?? context?.allies ?? []) {
+    const hpPercent = Number(ally?.hpPercent);
+    const center = ally?.center ?? ally?.token?.center;
+    if (!center || !Number.isFinite(hpPercent) || hpPercent <= 0) continue;
+    if (distanceFromCenterToEntity(context, center, target) <= reach + 5) lowest = Math.min(lowest, hpPercent);
+  }
+  return Math.round(Math.min(40, 60 * (1 - lowest)));
+}
+
+function tauntProtectionDelta(signals) {
+  return tauntProtectionValue(signals.context, signals.target);
+}
+
+function guardianPlaybook(parts, _profile, action, signals, actionSlug) {
   const target = signals.target;
   const taunted = targetMarked(target, ["taunt", "taunted"]);
+  const tauntAction = actionSlug === "taunt" || actionSlug === "shielding-taunt"
+    || normalize(action?.activityProfile?.targetMark ?? "") === "taunted";
 
-  if (actionSlug === "taunt") {
+  if (tauntAction) {
     addPlaybookDelta(parts, taunted ? -54 : 40, taunted ? t("ClassTactic.TargetIsAlreadyTaunted", "Target is already taunted.") : t("ClassTactic.GuardianWantsTauntBeforeDefensive", "Guardian wants Taunt before defensive payoffs."));
+    const protection = taunted ? 0 : tauntProtectionDelta(signals);
+    if (protection > 0) {
+      addPlaybookDelta(parts, protection, t("ClassTactic.TauntProtectsWoundedAlly", "Taunt draws this enemy off a badly wounded ally."));
+      // Rides above the class cap: who the Taunt protects is the point of it, not a generic class bonus.
+      parts[parts.length - 1].ownAction = protection;
+    }
   }
   if (signals.role === "defense" || actionSlug === "intercept-attack" || actionSlug === "raise-a-shield") {
     addPlaybookDelta(parts, 22, t("ClassTactic.GuardianDefenseProtectsAlliesAnd", "Guardian defense protects allies and controls enemy focus."));
@@ -489,8 +575,8 @@ function psychicPlaybook(parts, profile, _action, signals, actionSlug) {
 
 function roguePlaybook(parts, _profile, action, signals, actionSlug) {
   const offGuard = targetIsOffGuard(signals.target);
-  const createsOpening = actionIn(actionSlug, ["feint", "create-a-diversion", "twin-feint", "analyze-weakness"])
-    || action?.activityProfile?.appliesCondition === "off-guard"
+  const createsOpening = actionIn(actionSlug, ["feint", "create-a-diversion", "twin-feint", "analyze-weakness", ...OFF_GUARD_CHECK_SETUPS])
+    || OFF_GUARD_CONDITIONS.includes(normalize(action?.activityProfile?.appliesCondition ?? ""))
     || action?.activityProfile?.acPenalty;
 
   if (createsOpening) {
@@ -504,7 +590,7 @@ function roguePlaybook(parts, _profile, action, signals, actionSlug) {
   }
 }
 
-function runesmithPlaybook(parts, _profile, _action, signals, actionSlug) {
+function runesmithPlaybook(parts, profile, _action, signals, actionSlug) {
   const traced = targetMarked(signals.target, ["traced-rune", "trace-rune", "etched-rune", "rune"]);
 
   if (actionSlug === "trace-rune" || actionSlug === "etched-rune") {
@@ -512,6 +598,14 @@ function runesmithPlaybook(parts, _profile, _action, signals, actionSlug) {
   }
   if (actionSlug === "invoke-rune" || signals.role === "damage" || signals.role === "control") {
     addPlaybookDelta(parts, traced ? 26 : -12, traced ? t("ClassTactic.InvokeRunePaysOffA", "Invoke Rune pays off a traced rune.") : t("ClassTactic.InvokeRuneWantsATraced", "Invoke Rune wants a traced rune first."));
+  }
+  // The rune's own damage counts only once a rune is on the target: no free Invoke damage.
+  if (actionSlug === "invoke-rune" && traced) {
+    const average = invokeRuneAverageDamage(profile?.level);
+    // Rides above the class cap like a subclass action: the cap would otherwise swallow the damage the rune deals.
+    const damageDelta = Math.round(strikeDamageScore(average) + INVOKE_RUNE_PRICE_BONUS);
+    addPlaybookDelta(parts, damageDelta, t("ClassTactic.InvokeRuneDamage", "Invoke Rune deals about {amount} damage.", { amount: Math.round(average) }));
+    if (parts.length) parts[parts.length - 1].ownAction = damageDelta;
   }
 }
 
@@ -570,6 +664,11 @@ function wizardPlaybook(parts, _profile, action, signals, actionSlug) {
   }
 }
 
+function flankStrikeIsImpulse(action) {
+  const traits = values(action?.item?.system?.traits?.value ?? action?.traits).map(normalize);
+  return traits.includes("impulse");
+}
+
 function kineticistPlaybook(parts, profile, action, signals, actionSlug) {
   const state = profile?.combatState ?? {};
   const auraActive = state.kineticistAuraActive === true || state.channelElementsActive === true;
@@ -585,13 +684,27 @@ function kineticistPlaybook(parts, profile, action, signals, actionSlug) {
     }
   }
 
-  if (isImpulse && actionSlug !== "channel-elements") {
+  // A protective stance impulse (Air Shroud, Thermal Nimbus: nothing for your own attacks) is not
+  // this turn's offence: the impulse bonuses below must not lift it over a blast.
+  const protectiveStance = isImpulse && action?.activityProfile?.stance === true && action?.role === "defense";
+  if (protectiveStance) {
+    addPlaybookDelta(parts, -50, t("ClassTactic.ProtectiveStanceNotOffence", "A protective stance adds nothing to this turn's attacks."));
+  }
+
+  if (isImpulse && actionSlug !== "channel-elements" && !protectiveStance) {
     if (auraActive) {
       addPlaybookDelta(parts, 12, t("ClassTactic.KineticAuraActiveImpulsesAre", "Kinetic aura active; impulses are online."));
       if (overflow) addPlaybookDelta(parts, 18, t("ClassTactic.OverflowImpulseSpendsTheAura", "Overflow impulse spends the aura for a strong payoff."));
     } else if (state.kineticistAuraActive === false || state.channelElementsActive === false) {
       addPlaybookDelta(parts, -44, t("ClassTactic.ImpulseWantsChannelElementsActive", "Impulse wants Channel Elements active first."));
     }
+  }
+
+  // A Stride to Flank built on a Strike that isn't an impulse (the plain Unarmed Attack) sets up a
+  // fist the kineticist won't throw: its offence is the blast, which reaches from where it stands.
+  // Walking into melee for that off-guard trades safety for little.
+  if (action?.activityProfile?.setsUpFlank === true && !flankStrikeIsImpulse(action)) {
+    addPlaybookDelta(parts, -30, t("ClassTactic.KineticistFlankForFist", "A kineticist blasts from range; flanking for an Unarmed Attack isn't worth walking into melee."));
   }
 
   if (
@@ -828,6 +941,7 @@ export function classTacticAdjustment(profile, action, signals = {}) {
   const traits = new Set(values(signals.traits).map(normalize));
   const reasons = [];
   let total = 0;
+  let ownAction = 0;
 
   for (const slug of actorClasses) {
     const tactic = CLASS_TACTICS[slug];
@@ -854,6 +968,7 @@ export function classTacticAdjustment(profile, action, signals = {}) {
     if (!delta) continue;
 
     total += delta;
+    ownAction += parts.reduce((sum, part) => sum + (Number(part.ownAction) || 0), 0);
     const playbookReasons = [...new Set(parts.filter((part) => part.reason).map((part) => part.reason))];
     reasons.push(...playbookReasons.slice(0, 2));
     const reason = summarize(tactic.label, parts);
@@ -861,7 +976,9 @@ export function classTacticAdjustment(profile, action, signals = {}) {
   }
 
   return {
-    scoreDelta: clampDelta(total),
+    // A subclass's own action rides above the cap: two capped actions otherwise tie, and the way
+    // or doctrine's routine loses to the class's generic one.
+    scoreDelta: clampDelta(total - ownAction) + ownAction,
     reasons: reasons.slice(0, 3),
   };
 }

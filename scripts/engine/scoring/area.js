@@ -6,9 +6,8 @@ import {
 import { movementFootprintCentersForToken } from "../../rules/token-geometry.js";
 import { areaRegionDistance, areaRegionWidth, casterEdgeOrigin } from "../area/region.js";
 import { canUseTargetDefenses, damageAdjustment, saveScoreDelta } from "./facts.js";
+import { W } from "../planner/weights.js";
 
-const BASE_ENEMY_VALUE = 100;
-const ALLY_PENALTY = 140;
 const MAX_GRID_CANDIDATES = 4096;
 const DIRECTION_SWEEP_DEGREES = 5;
 
@@ -89,7 +88,7 @@ function clamp(value, minimum, maximum) {
 }
 
 function enemyPlacementValue(action, context, enemy) {
-  let value = BASE_ENEMY_VALUE;
+  let value = W.areaEnemyValue;
   const damage = damageAdjustment(context, action, enemy);
   if (damage) value += clamp(Math.round(damage.scoreDelta * 0.7), -50, 50);
 
@@ -103,8 +102,8 @@ function enemyPlacementValue(action, context, enemy) {
 
 function placementEvaluator(action, context, enemyValues) {
   const enemyWeights = new Map(enemyValues.map((enemy) => [enemy, enemyPlacementValue(action, context, enemy)]));
-  return (enemies, allies) => enemies.reduce((total, enemy) => total + (enemyWeights.get(enemy) ?? BASE_ENEMY_VALUE), 0)
-    - allies.length * ALLY_PENALTY;
+  return (enemies, allies) => enemies.reduce((total, enemy) => total + (enemyWeights.get(enemy) ?? W.areaEnemyValue), 0)
+    - allies.length * W.areaAllyPenalty;
 }
 
 function comparePlacements(left, right) {
@@ -132,6 +131,7 @@ function placementOption(action, placement, index) {
     index,
     score: placement.score,
     enemyCount: placement.enemies.length,
+    enemyIds: placement.enemies.map((enemy) => enemy?.id).filter(Boolean),
     allyCount: placement.allies.length,
     areaPlacementCenter: decorated.areaPlacementCenter,
     areaPlacementAimPoint: decorated.areaPlacementAimPoint,
@@ -457,7 +457,7 @@ function emptyPlacement(action, enemies = [], allies = []) {
     centerTarget: null,
     center: null,
     aimPoint: null,
-    score: enemies.length * BASE_ENEMY_VALUE - allies.length * ALLY_PENALTY,
+    score: enemies.length * W.areaEnemyValue - allies.length * W.areaAllyPenalty,
     areaPlacementOptions: [],
   });
 }

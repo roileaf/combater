@@ -1,9 +1,11 @@
-import { hasDemoralizeImmunity } from "../../rules/demoralize-immunity.js";
-import { buffAlreadyCoversEveryone } from "./buffs.js";
+import { canFreeHandForItem, canReleaseGrip } from "../../rules/grip-release.js";
+import { hasBattleMedicineImmunity, hasDemoralizeImmunity } from "../../rules/demoralize-immunity.js";
+import { buffAlreadyCoversEveryone, selfSpellEffectActive } from "./buffs.js";
 import { livingMarkedTarget, readCombatState, targetHasMarkState } from "../../rules/combat-state.js";
 import { hasExploitVulnerabilityMark, isExploitVulnerabilityAction } from "../../rules/exploit-vulnerability.js";
 import { resolveTacticPersonality } from "../../rules/tactic-personality.js";
 import { t } from "../../i18n.js";
+import { requiresWieldedShield } from "../action/raises-shield.js";
 import { contextEnemies, detectionState } from "../target-pool.js";
 import { slugify as slugText } from "../action/text.js";
 import {
@@ -14,14 +16,25 @@ import {
   inRange,
   isAreaAction,
   isAttackLikeAction,
+  isRangedStrike,
   requiresTargetableEnemy,
 } from "./facts.js";
+import { allyThreatensTarget, movementGridMetrics } from "../../readers/action/reach.js";
 import { isRangeBuffSetup, rangeBuffIsNeeded } from "./spells.js";
 import { attackableEnemies, isExtractElementAction } from "./targets.js";
 import { inActionReach } from "./tactic-helpers.js";
 import { contextAllies } from "../target-pool.js";
 import { HARD_BLOCK_SCORE } from "./weights.js";
 import { isSummonBuff, summonedRecipients } from "../../rules/summoned-creatures.js";
+
+// A squadmate in the banner's 30-ft aura that ends a 5-ft Step next to an opponent (gap 10 ft or less).
+function squadmateCanStepToFoe(context) {
+  const metrics = movementGridMetrics();
+  const enemies = contextEnemies(context);
+  return contextAllies(context)
+    .filter((ally) => Number(ally?.distance ?? Infinity) <= 30)
+    .some((ally) => enemies.some((enemy) => allyThreatensTarget({ ...ally, reach: 10 }, enemy, metrics)));
+}
 
 function blockedAction(action, reason, patch = {}) {
   return {
@@ -135,6 +148,7 @@ export function isEidolonOnlySpell(action) {
 
 export function healingRecipientAllowed(action, entity) {
   if (deadRecipient(entity)) return false;
+  if (/(?:^|-)battle-medicine$/.test(String(action?.slug ?? "").toLowerCase()) && hasBattleMedicineImmunity(entity)) return false;
   // Stabilize only does anything for a dying creature.
   if (/(?:^|-)stabilize$/.test(String(action?.slug ?? action?.id ?? "").toLowerCase())) return hasCondition(entity, "dying");
   if (!/heal-animal/.test(String(action?.slug ?? action?.id ?? "").toLowerCase())) return true;
@@ -149,6 +163,29 @@ function hasNeededHealingRecipient(context, profile, action, { ignoreRange = fal
     && entityNeedsHealing(ally, threshold)
     && (ignoreRange || !healingRangeKnown(action) || !Number.isFinite(Number(ally?.distance)) || inActionReach(profile, action, ally)),
   );
+}
+
+// A dying ally this heal can't reach from here, when nobody in reach needs it as much: a lightly
+// hurt creature next to you must not hide a dying ally across the room. The planner may Stride to
+// them, then heal. (A conscious ally below half HP keeps the normal heal gate: the experts split on
+// walking off for one.)
+export function outOfReachHealingPatient(context, profile, action) {
+  if (!healingRangeKnown(action)) return null;
+  const dying = (entity) => hasCondition(entity, "dying");
+  const hp = (entity) => hpPercent(entity);
+  const patient = contextAllies(context)
+    .filter((ally) => Number.isFinite(Number(ally?.distance)) && healingRecipientAllowed(action, ally)
+      && !hasCondition(ally, "healed") && dying(ally) && !inActionReach(profile, action, ally))
+    .toSorted((left, right) => Number(dying(right)) - Number(dying(left)) || hp(left) - hp(right))[0] ?? null;
+  if (!patient) return null;
+  const inReach = [
+    ...(healingRecipientAllowed(action, profile) && !hasCondition(profile, "healed") ? [profile] : []),
+    ...contextAllies(context).filter((ally) => healingRecipientAllowed(action, ally) && !hasCondition(ally, "healed")
+      && Number.isFinite(Number(ally?.distance)) && inActionReach(profile, action, ally)),
+  ];
+  const asNeedy = inReach.some((entity) => (dying(entity) || hp(entity) < 0.5)
+    && (dying(entity) || !dying(patient)) && (dying(entity) !== dying(patient) || hp(entity) <= hp(patient)));
+  return asNeedy ? null : patient;
 }
 
 // Someone in reach is hurt, just not badly (above half HP). Not worth a turn on its own, but the
@@ -181,13 +218,88 @@ function hasExplicitPlayerHealerPreference(context) {
   return resolveTacticPersonality(context)?.role === "healer";
 }
 
+// "or you are wielding a weapon with the grapple trait": a held weapon with that trait stands in for
+// the free hand.
+function heldWeaponHasTrait(context, trait) {
+  if (!trait) return false;
+  const actor = contextActorDocument(context);
+  return Array.from(actor?.itemTypes?.weapon ?? []).some((weapon) =>
+    weapon?.system?.equipped?.carryType === "held"
+      && (weapon?.system?.traits?.value ?? []).map((value) => String(value).toLowerCase()).includes(trait));
+}
+
+// A held weapon matching a parsed "you're wielding ..." requirement. Without an actor document (unit
+// contexts) the requirement can't be checked and is assumed met.
+// PF2e ammunition tracking: a reload weapon with nothing loaded. Untracked weapons count as loaded.
+function weaponLoaded(actor, weapon) {
+  const strike = Array.from(actor?.system?.actions ?? []).find((entry) => entry?.item?.id === weapon?.id);
+  const ammunition = strike?.ammunition;
+  if (ammunition?.requiresReload !== true || !Array.isArray(ammunition?.loaded)) return true;
+  return ammunition.loaded.some((round) => Number(round?.quantity ?? 1) > 0);
+}
+
+export function heldWeaponMeets(context, requirement) {
+  const actor = contextActorDocument(context);
+  const items = actor?.items?.contents ?? Array.from(actor?.items ?? []);
+  if (!actor || !items.length) return true;
+  const held = items.filter((item) => item?.system?.equipped?.carryType === "held");
+  const weapons = held.filter((item) => item?.type === "weapon");
+  const match = weapons.find((weapon) => {
+    const traits = (weapon?.system?.traits?.value ?? []).map((value) => String(value).toLowerCase());
+    const hands = Number(weapon?.system?.equipped?.handsHeld ?? weapon?.handsHeld ?? 1);
+    const ranged = Number(weapon?.system?.range) > 0 || weapon?.isRanged === true;
+    if (requirement.trait && !traits.includes(requirement.trait)) return false;
+    if (requirement.hands === 1 && hands > 1) return false;
+    if (requirement.kind === "ranged" && !ranged) return false;
+    if (requirement.kind === "melee" && ranged) return false;
+    if (requirement.groups && !requirement.groups.includes(String(weapon?.system?.group ?? "").toLowerCase())) return false;
+    if (requirement.loaded && !weaponLoaded(actor, weapon)) return false;
+    return true;
+  });
+  if (!match) return false;
+  return !requirement.nothingElse || held.length === 1;
+}
+
+// A stowed wand or scroll, both hands full: drawing it needs a hand let go of first.
+export function consumableNeedsHand(context, action, profile) {
+  const consumable = action?.consumableItem;
+  if (!consumable) return false;
+  // PF2e's handsFree leaves a held shield out; its "really" count is what a wand needs.
+  const reallyFree = Number(contextActorDocument(context)?.system?.hands?.free?.really);
+  const handsForItem = Number.isFinite(reallyFree) ? reallyFree : Number(profile?.handsFree);
+  return Number.isFinite(handsForItem) && handsForItem < 1
+    && consumable?.system?.equipped?.carryType !== "held"
+    && /held/.test(String(consumable?.system?.usage?.value ?? "held-in-one-hand"));
+}
+
 export function blockedCandidateResult(context, action, {
   role,
   target,
   profile,
   siblingSpells,
   backingStrikes,
+  siblingActions,
 } = {}) {
+  // "Make a melee Strike" (Combat Assessment) with only a bow in hand: no such Strike to make.
+  if (action?.activityProfile?.meleeStrikeOnly === true && Array.isArray(siblingActions)
+    && !siblingActions.some((sibling) => sibling?.source === "strike" && sibling.available !== false && !isRangedStrike(sibling))) {
+    return blockedAction(action, t("ScoreReason.NeedsMeleeStrike", "{name} needs a melee Strike.", { name: action.name }));
+  }
+  // Coordinating Maneuvers: the squadmate Steps and can Reposition only "if they end this movement next to an
+  // opponent". No squadmate within a Step of a foe (and in the banner's 30-ft aura): it does nothing.
+  if (/(?:^|-)coordinating-maneuvers$/.test(slugText(action?.slug ?? action?.name)) && !squadmateCanStepToFoe(context)) {
+    return blockedAction(action, t("ScoreReason.NoSquadmateNearFoe", "No squadmate can Step next to an opponent."));
+  }
+  // "Requirements You are wielding a shield" (Shields of the Spirit) with no shield equipped.
+  const hasShield = profile?.hasShield ?? context?.profile?.hasShield ?? context?.actor?.profile?.hasShield;
+  if (hasShield === false && requiresWieldedShield(action)) {
+    return blockedAction(action, t("ScoreReason.NeedsShield", "{name} needs a shield in hand.", { name: action.name }));
+  }
+  // Rage: "Requirements You aren't fatigued or raging."
+  if (slugText(action?.slug ?? "") === "rage") {
+    const state = profile?.combatState ?? readCombatState(contextActorDocument(context));
+    if (state?.rageActive === true) return blockedAction(action, t("ClassTactic.RageIsAlreadyActive", "Rage is already active."));
+  }
   // Both hands full (a crossbow, or rapier and dagger): a fist means letting go, and re-gripping a
   // two-handed weapon costs an action. Use the weapons in hand instead.
   const item = action?.item;
@@ -199,6 +311,15 @@ export function blockedCandidateResult(context, action, {
   if (action?.slug === "take-cover" && action.activityProfile?.requiresProneCover !== true
     && action.activityProfile?.towerShieldCover !== true) {
     return blockedAction(action, t("ScoreReason.NoVisibleCover", "No cover Auto-fill can see (prone or a tower shield)."));
+  }
+  // Covered Reload Takes Cover or Hides first, which needs the same cover (prone, a tower shield).
+  if (action?.slug === "covered-reload" && !hasCondition(profile, "prone") && profile?.hasTowerShield !== true) {
+    return blockedAction(action, t("ScoreReason.NoVisibleCover", "No cover Auto-fill can see (prone or a tower shield)."));
+  }
+  // A lasting self-only spell (Untamed Shift, 1 minute) whose own effect is still on the caster: casting it again
+  // only spends the slot or Focus Point.
+  if (role !== "buff" && selfSpellEffectActive(context, action, profile)) {
+    return blockedAction(action, t("ScoreReason.BuffAlreadyActive", "Everyone in reach already has {name}.", { name: action.name }));
   }
   if ((role === "buff" || action?.activityProfile?.spellBuff === true) && !isSummonBuff(action)
     && action?.activityProfile?.spellshape !== true && buffAlreadyCoversEveryone(context, action)) {
@@ -215,8 +336,35 @@ export function blockedCandidateResult(context, action, {
   }
 
   const handsFree = Number(profile?.handsFree);
-  if (action.activityProfile?.requiresFreeHand === true && Number.isFinite(handsFree) && handsFree < 1) {
+  if (action.activityProfile?.requiresFreeHand === true && Number.isFinite(handsFree) && handsFree < 1
+    && !heldWeaponHasTrait(context, action.activityProfile?.freeHandOrWeaponTrait) && !canReleaseGrip(profile, action)) {
     return blockedAction(action, t("Avail.NoFreeHand", "No free hand available."));
+  }
+  // A wand or scroll is activated from the hand: with both hands full (weapon and shield) and the
+  // item stowed, it can't be cast this turn -- unless a free Release (a two-handed grip, or a
+  // one-handed weapon dropped) frees the hand for it.
+  if (consumableNeedsHand(context, action, profile) && !canFreeHandForItem(profile)) {
+    return blockedAction(action, t("Avail.NoFreeHand", "No free hand available."));
+  }
+  // Unleash Psyche: "you Cast a Spell on your previous turn, and you aren't Stupefied" -- never in
+  // round 1, never while it's already unleashed or the stupefied backlash lasts.
+  if (/(?:^|-)unleash-psyche$/.test(slugText(action.slug ?? action.name))) {
+    const state = profile?.combatState ?? readCombatState(contextActorDocument(context));
+    const round = Number(context?.combat?.round ?? globalThis.game?.combat?.round);
+    if (state?.unleashPsycheActive === true || hasCondition(profile, "stupefied") || (Number.isFinite(round) && round <= 1)) {
+      return blockedAction(action, t("ScoreReason.PsycheNotReady", "Unleash Psyche needs a spell cast last turn and no stupefied backlash."));
+    }
+  }
+  // "Requirements You are grabbed or restrained" (Break Free): only while you are.
+  const selfConditions = action.activityProfile?.requiresSelfConditionAny;
+  if (Array.isArray(selfConditions) && selfConditions.length && !selfConditions.some((condition) => hasCondition(profile, condition))) {
+    return blockedAction(action, t("ScoreReason.RequiresSelfCondition", "Only while you are {conditions}.", { conditions: selfConditions.join(" or ") }));
+  }
+
+  // "Requirements You're wielding a combination weapon / a firearm in one hand ...": the weapon in hand decides.
+  const heldRequirement = action.activityProfile?.requiresHeldWeapon;
+  if (heldRequirement && !heldWeaponMeets(context, heldRequirement)) {
+    return blockedAction(action, t("ScoreReason.RequiresHeldWeapon", "{name} needs a different weapon in hand.", { name: action.name }));
   }
 
   if (action.slug === "demoralize" && !target && attackableEnemies(context).some(hasDemoralizeImmunity)) {
@@ -321,6 +469,14 @@ export function blockedCandidateResult(context, action, {
 
   if (isEidolonOnlySpell(action) && !context?.eidolons?.length) {
     return blockedAction(action, t("ScoreReason.NoEidolonOnBoard", "No eidolon on the board to take {spell}.", { spell: action.name }));
+  }
+  // The reader found no eidolon actor for this summoner (null, not just unread): manifesting brings nothing.
+  if (action.activityProfile?.manifestsCompanion && context?.unmanifestedEidolon === null && !context?.eidolons?.length) {
+    return blockedAction(action, t("ScoreReason.NoEidolonActorLinked", "No eidolon actor linked to this summoner."));
+  }
+  // Tandem actions (Act Together, Tandem Strike, Tandem Movement) are you and your eidolon acting as one.
+  if (action.activityProfile?.tandem && !context?.eidolons?.length && profile?.combatState?.eidolonManifested !== true) {
+    return blockedAction(action, t("ScoreReason.TandemNeedsEidolon", "{name} needs a manifested eidolon.", { name: action.name }));
   }
 
   if (action.source === "strike" && !target) {

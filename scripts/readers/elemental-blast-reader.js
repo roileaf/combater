@@ -3,7 +3,7 @@ import { collectionValues } from "../foundry-data.js";
 import { slugify } from "../engine/action/text.js";
 import { t } from "../i18n.js";
 import { readActionCost } from "./item-action-reader.js";
-import { uniqueTargets } from "./action/reader-helpers.js";
+import { uniqueTargets, userChosenTarget } from "./action/reader-helpers.js";
 import { actionCanReach, canStrikeTargetFromCurrentPosition } from "./action/reach.js";
 
 function availability(available, reason) {
@@ -46,21 +46,50 @@ function elementalBlastConfigs(actor) {
   return flagged.length ? flagged : systemElementalBlastConfigs(actor);
 }
 
-// The flag only exists once the kinetic aura is up; PF2e's own ElementalBlast knows the gates
-// before that, so Channel Elements -> Elemental Blast can be planned from a cold start.
+// PF2e's base blast per element (Player Core 2), for planning before the aura is up.
+const BASE_BLASTS = {
+  air: { dieFaces: 6, damageTypes: ["electricity", "slashing"], range: 60 },
+  earth: { dieFaces: 8, damageTypes: ["bludgeoning", "piercing"], range: 30 },
+  fire: { dieFaces: 6, damageTypes: ["fire"], range: 60 },
+  metal: { dieFaces: 8, damageTypes: ["piercing", "slashing"], range: 30 },
+  water: { dieFaces: 8, damageTypes: ["bludgeoning", "cold"], range: 30 },
+  wood: { dieFaces: 8, damageTypes: ["bludgeoning", "vitality"], range: 30 },
+};
+
+// The elements of the kineticist's gates (flags.pf2e.kineticist.gate: { one: "air", two: "earth" }).
+function gateElements(actor) {
+  const gate = systemFlags(actor)?.kineticist?.gate;
+  if (!gate || typeof gate !== "object") return [];
+  return [...new Set(Object.values(gate).map((value) => slugify(value)).filter((value) => BASE_BLASTS[value]))];
+}
+
+// The flag only exists once the kinetic aura is up, so Channel Elements -> Elemental Blast is planned
+// from a cold start too. PF2e's own ElementalBlast reports a lone Fire blast while the aura is down,
+// whatever the gates, so its configs count only for elements the kineticist has a gate in; the rest
+// come from the base blast table.
 function systemElementalBlastConfigs(actor) {
+  if (!elementalBlastItem(actor)) return [];
+  const elements = gateElements(actor);
+  const fromSystem = new Map();
   const ElementalBlast = globalThis.game?.pf2e?.ElementalBlast;
-  if (typeof ElementalBlast !== "function" || !elementalBlastItem(actor)) return [];
-  try {
-    return (new ElementalBlast(actor).configs ?? []).map((config) => ({
-      element: String(config?.element ?? ""),
-      dieFaces: Number(config?.dieFaces),
-      damageTypes: (config?.damageTypes ?? []).map((entry) => entry?.value ?? entry).filter(Boolean),
-      range: Number(config?.range?.max ?? config?.range?.increment ?? config?.range) || 30,
-    })).filter((config) => config.element);
-  } catch (_error) {
-    return [];
+  if (typeof ElementalBlast === "function") {
+    try {
+      for (const config of new ElementalBlast(actor).configs ?? []) {
+        const element = slugify(config?.element ?? "");
+        if (!element) continue;
+        fromSystem.set(element, {
+          element,
+          dieFaces: Number(config?.dieFaces),
+          damageTypes: (config?.damageTypes ?? []).map((entry) => entry?.value ?? entry).filter(Boolean),
+          range: Number(config?.range?.max ?? config?.range?.increment ?? config?.range) || 30,
+        });
+      }
+    } catch (_error) {
+      // Fall back to the gates below.
+    }
   }
+  if (!elements.length) return [...fromSystem.values()];
+  return elements.map((element) => fromSystem.get(element) ?? { element, ...BASE_BLASTS[element], damageTypes: [...BASE_BLASTS[element].damageTypes] });
 }
 
 export function actorHasElementalBlastConfigs(actor) {
@@ -97,7 +126,9 @@ function elementalBlastAverage(actor, config, actionCost) {
 
   // Coarse ordering estimate only. PF2e still executes exact blast damage.
   const dice = Math.max(1, Math.ceil(actorLevel(actor) / 4));
-  const actionBonus = actionCost >= 2 ? dice : 0;
+  // A 2-action blast: "a status bonus to the damage roll equal to your Constitution modifier" (AoN).
+  const con = Number(actor?.system?.abilities?.con?.mod);
+  const actionBonus = actionCost >= 2 ? (Number.isFinite(con) ? Math.max(0, con) : dice) : 0;
   return dice * ((dieFaces + 1) / 2) + actionBonus;
 }
 
@@ -216,7 +247,7 @@ export function readElementalBlastActions(actor, context) {
           ...action,
           available: availability.available,
           unavailableReason: availability.reason,
-          preferredTarget: availability.target,
+          preferredTarget: userChosenTarget(context, availability.target),
         };
       });
     });

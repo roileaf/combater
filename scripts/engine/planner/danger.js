@@ -1,18 +1,20 @@
 import { advancePlanState, projectContextFromPlanState } from "../plan-state.js";
 import { contextEnemies } from "../target-pool.js";
 import { hpPercent as entityHpPercent } from "../scoring/facts.js";
-import { movingActionMayProvoke, reactiveStrikeKnown } from "../scoring/rk-warnings.js";
+import { manipulateActionMayProvoke, movingActionMayProvoke, reactiveStrikeKnown } from "../scoring/rk-warnings.js";
+import { W } from "./weights.js";
 
 // The enemy's turn: where does this plan leave you? Each enemy that can reach you at the end of the
 // turn (its melee reach, 5 ft by default) will likely attack. Plans are compared on the *change*
 // against where you start, so a plan that doesn't move is unaffected, walking into a crowd costs,
 // and stepping out of reach is worth something. Low HP and a cautious temperament weigh it more.
 
-const POINTS_PER_THREAT = 6;
+// A certain free enemy Strike, weighed against a Strike of your own (~120-180 points): about a
+// half of one. At 18 a plan would happily trade a Reactive Strike for a Demoralize; at 50 NPC
+// casters still cast next to a Fighter the pilot experts stepped away from.
 const TEMPERAMENT_FACTOR = { cautious: 1.5, coward: 2, opportunist: 1, aggressive: 0.6, berserker: 0.3 };
 // Casters and supports have the AC and HP of the back line, and ranged options to fight from there.
 const BACK_LINE_ROLES = new Set(["spell-damage", "artillery", "healer", "buffer", "debuffer", "support"]);
-const BACK_LINE_FACTOR = 1.6;
 
 // Below a quarter HP the next hit may drop you: staying in reach costs far more than an attack gains.
 function lowHpFactor(hp) {
@@ -32,6 +34,37 @@ function threatsAt(context) {
   }).length;
 }
 
+// The longest range increment among a foe's ranged Strikes, read off its sheet (GM only); 0 when
+// unknown or it has none.
+function knownRangedIncrement(enemy) {
+  const actions = enemy?.actor?.document?.system?.actions;
+  if (!Array.isArray(actions)) return 0;
+  let best = 0;
+  for (const action of actions) {
+    const item = action?.item ?? action?.weapon;
+    if (!item?.isRanged) continue;
+    const range = Number(item?.range?.increment ?? item?.range?.max ?? (typeof item?.range === "number" ? item.range : 0));
+    if (Number.isFinite(range) && range > best) best = range;
+  }
+  return best;
+}
+
+// Outcome scoring: which enemies can hit you where you stand, and how surely. In reach, or within
+// two range increments of a known ranged Strike (one -2 penalty): a full round of attacks (closing on a gunner
+// costs nothing extra); within a Stride of reach: about half (one action spent moving).
+export function threatsWithShare(context) {
+  return contextEnemies(context).flatMap((enemy) => {
+    const distance = Number(enemy?.distance);
+    if (!Number.isFinite(distance) || enemy?.hpPercent === 0) return [];
+    const conditions = enemy?.conditions?.slugs ?? [];
+    if (["unconscious", "paralyzed", "petrified", "stunned"].some((slug) => conditions.includes(slug))) return [];
+    const reach = Number(enemy?.meleeReach ?? enemy?.reach ?? 5) || 5;
+    if (distance <= reach || distance <= 2 * knownRangedIncrement(enemy)) return [{ enemy, share: 1 }];
+    const speed = Number(enemy?.speed ?? enemy?.landSpeed ?? 25) || 25;
+    return distance <= reach + speed ? [{ enemy, share: 0.5 }] : [];
+  });
+}
+
 function hpPercent(context) {
   const value = Number(entityHpPercent(context?.profile ?? context?.actor?.profile ?? {}));
   return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
@@ -47,18 +80,25 @@ export function planEndState(context, initialState, steps) {
 }
 
 // Striding away from (or past) an enemy with Reactive Strike gives it a free attack: count each
-// Stride that starts inside such an enemy's reach. A Step doesn't provoke.
+// Stride that starts inside such an enemy's reach. A Step doesn't provoke. Casting a manipulate
+// spell, drawing or reloading inside its reach provokes too. Only a Reactive Strike the planner
+// knows of counts (a GM's, or one the party has learned through Intel).
+const mayProvoke = (step) => movingActionMayProvoke(step) || manipulateActionMayProvoke(step);
 function reactiveStrikesProvoked(context, initialState, steps) {
-  if (!steps.some(movingActionMayProvoke)) return 0;
+  return provokingEnemies(context, initialState, steps).length;
+}
+
+export function provokingEnemies(context, initialState, steps) {
+  if (!initialState || !steps?.some?.(mayProvoke)) return [];
   let state = initialState;
-  let provoked = 0;
+  const provoked = [];
   for (const step of steps) {
-    if (movingActionMayProvoke(step)) {
-      provoked += contextEnemies(projectContextFromPlanState(context, state)).filter((enemy) => {
+    if (mayProvoke(step)) {
+      provoked.push(...contextEnemies(projectContextFromPlanState(context, state)).filter((enemy) => {
         const distance = Number(enemy?.distance);
         const reach = Number(enemy?.meleeReach ?? enemy?.reach ?? 5) || 5;
         return Number.isFinite(distance) && distance <= reach && enemy?.hpPercent !== 0 && reactiveStrikeKnown(context, enemy);
-      }).length;
+      }));
     }
     state = advancePlanState(context, state, step);
   }
@@ -68,20 +108,26 @@ function reactiveStrikesProvoked(context, initialState, steps) {
 export function endPositionDanger(context, initialState, steps, temperament = "auto", endState = null, role = null) {
   if (!initialState || !Array.isArray(steps) || !steps.length) return { delta: 0, scoreDelta: 0 };
   const state = endState ?? planEndState(context, initialState, steps);
-  if (!state.positionChanged && !(state.approaches?.size > 0)) return { delta: 0, scoreDelta: 0 };
-  if (!beforeCache.has(initialState)) beforeCache.set(initialState, threatsAt(projectContextFromPlanState(context, initialState)));
-  const before = beforeCache.get(initialState);
-  const after = threatsAt(projectContextFromPlanState(context, state));
-  const delta = after - before;
   const provoked = reactiveStrikesProvoked(context, initialState, steps);
+  const moved = state.positionChanged || state.approaches?.size > 0;
+  if (!moved && !provoked) return { delta: 0, scoreDelta: 0 };
+  let before = 0;
+  let after = 0;
+  if (moved) {
+    if (!beforeCache.has(initialState)) beforeCache.set(initialState, threatsAt(projectContextFromPlanState(context, initialState)));
+    before = beforeCache.get(initialState);
+    after = threatsAt(projectContextFromPlanState(context, state));
+  }
+  const delta = after - before;
   if (!delta && !provoked) return { delta: 0, scoreDelta: 0, before, after };
   const hp = hpPercent(context);
   // Near death, a PC (or a cautious NPC) gets out; most monsters fight on.
   const flees = context?.actor?.document?.type === "character" || context?.profile?.actorType === "character"
     || ["cautious", "coward"].includes(temperament);
-  const weight = POINTS_PER_THREAT * (1 + 2 * (1 - hp)) * (flees ? lowHpFactor(hp) : 1)
-    * (TEMPERAMENT_FACTOR[temperament] ?? 1) * (BACK_LINE_ROLES.has(role) ? BACK_LINE_FACTOR : 1);
-  return { delta, before, after, provoked, scoreDelta: -Math.round((delta + provoked) * weight) };
+  const weight = (flees ? lowHpFactor(hp) : 1) * (1 + 2 * (1 - hp))
+    * (TEMPERAMENT_FACTOR[temperament] ?? 1) * (BACK_LINE_ROLES.has(role) ? W.backLineFactor : 1);
+  // A provoked Reactive Strike is a certain free attack now, not a maybe on the enemy's turn.
+  return { delta, before, after, provoked, scoreDelta: -Math.round((delta * W.pointsPerThreat + provoked * W.pointsPerProvokedStrike) * weight) };
 }
 
 // Near death, what matters is not the change but the absolute exposure: every enemy that can reach
@@ -89,8 +135,30 @@ export function endPositionDanger(context, initialState, steps, temperament = "a
 // Only for those who would flee (PCs, cautious or cowardly NPCs); most monsters fight on.
 const NEAR_DEATH_HP = 0.25;
 // At a sliver of HP the next hit ends your turns: that outweighs any attack this turn could make.
-const POINTS_PER_EXPOSED_THREAT = 200;
-const MAX_NEAR_DEATH_PENALTY = 320;
+
+// "3d8+10" -> 23.5.
+function averageFormula(formula) {
+  const text = String(formula ?? "").replace(/\s+/g, "");
+  if (!text) return 0;
+  let total = 0;
+  let rest = text;
+  for (const [match, count, faces] of text.matchAll(/(\d*)d(\d+)/gi)) {
+    total += (Number(count) || 1) * (Number(faces) + 1) / 2;
+    rest = rest.replace(match, "");
+  }
+  for (const [, sign, value] of rest.matchAll(/([+-])(\d+)/g)) total += sign === "-" ? -Number(value) : Number(value);
+  return Math.max(0, total);
+}
+
+// A potion or elixir carries its healing roll on the item ("3d8+10"); spells and feats carry an
+// average. Unknown: a small guess.
+function healingAverage(step) {
+  const known = Number(step?.damageProfile?.average ?? step?.averageDamage ?? step?.activityProfile?.averageHealing);
+  if (known > 0) return known;
+  const damage = step?.item?.system?.damage;
+  const formula = typeof damage === "string" ? damage : damage?.formula ?? damage?.value;
+  return averageFormula(formula) || 10;
+}
 
 function selfHealing(context, steps) {
   const selfId = context?.token?.id ?? context?.actor?.token?.id ?? null;
@@ -99,7 +167,7 @@ function selfHealing(context, steps) {
     const targetId = step?.suggestedTarget?.id ?? step?.preferredTarget?.id ?? null;
     const onSelf = !targetId || targetId === selfId || step?.suggestedTarget?.type === "self";
     if (!onSelf) return total;
-    return total + (Number(step?.damageProfile?.average ?? step?.averageDamage) || 10);
+    return total + healingAverage(step);
   }, 0);
 }
 
@@ -113,12 +181,18 @@ export function nearDeathExposure(context, initialState, steps, temperament = "a
   const maxHp = Number(context?.actor?.document?.system?.attributes?.hp?.max ?? context?.profile?.hp?.max) || 0;
   const healed = maxHp > 0 ? selfHealing(context, steps) / maxHp : 0;
   const hpAfter = Math.min(1, hp + healed);
-  if (hpAfter >= NEAR_DEATH_HP) return { scoreDelta: 0, hpAfter };
+  // Healing yourself out of one-hit range is worth its own credit, whoever can reach you: a ranged
+  // enemy or a caster drops you as surely as one in melee. Without it a 2-action potion, counted
+  // once, loses to three middling actions.
+  const enemiesLeft = contextEnemies(context).some((enemy) => enemy?.hpPercent !== 0);
+  const urgencyBefore = (NEAR_DEATH_HP - hp) / NEAR_DEATH_HP;
+  const urgencyAfter = Math.max(0, (NEAR_DEATH_HP - hpAfter) / NEAR_DEATH_HP);
+  const healCredit = enemiesLeft && healed > 0 ? Math.round(W.healOutOfDangerCredit * (urgencyBefore - urgencyAfter)) : 0;
+  if (hpAfter >= NEAR_DEATH_HP) return { scoreDelta: healCredit, hpAfter, healCredit };
   const state = endState ?? planEndState(context, initialState, steps);
   const threats = threatsAt(projectContextFromPlanState(context, state));
-  if (!threats) return { scoreDelta: 0, threats, hpAfter };
-  const urgency = (NEAR_DEATH_HP - hpAfter) / NEAR_DEATH_HP;
-  return { threats, hpAfter, scoreDelta: -Math.min(MAX_NEAR_DEATH_PENALTY, Math.round(threats * POINTS_PER_EXPOSED_THREAT * urgency)) };
+  if (!threats) return { scoreDelta: healCredit, threats, hpAfter, healCredit };
+  return { threats, hpAfter, healCredit, scoreDelta: healCredit - Math.min(W.maxNearDeathPenalty, Math.round(threats * W.pointsPerExposedThreat * urgencyAfter)) };
 }
 
 // Defenders (champions, guardians, Defender-role creatures) protect by position: their reactions
@@ -126,7 +200,6 @@ export function nearDeathExposure(context, initialState, steps, temperament = "a
 // the attacker. Count the threatened allies a position covers; plans are compared on the change.
 const DEFENDER_CLASSES = new Set(["champion", "guardian"]);
 const COVER_RANGE_FEET = 15;
-const POINTS_PER_COVERED_ALLY = 80;
 const BACK_LINE_CLASSES = new Set(["wizard", "sorcerer", "witch", "psychic", "bard", "cleric", "druid", "oracle", "summoner", "animist", "necromancer"]);
 
 // A caster in melee or an ally already hurt is the one a defender is for.
@@ -178,5 +251,5 @@ export function defenderCoverage(context, initialState, steps, role = null, endS
   if (!coverBeforeCache.has(initialState)) coverBeforeCache.set(initialState, coveredAllies(projectContextFromPlanState(context, initialState)));
   const before = coverBeforeCache.get(initialState);
   const after = coveredAllies(projectContextFromPlanState(context, state));
-  return { before, after, scoreDelta: Math.round((after - before) * POINTS_PER_COVERED_ALLY) };
+  return { before, after, scoreDelta: Math.round((after - before) * W.pointsPerCoveredAlly) };
 }

@@ -1,11 +1,12 @@
 import { hazardDisableTactic } from "./hazard.js";
+import { isWeaponFocusedCaster } from "../../rules/class-tactics.js";
 import { battlefieldPressure } from "../../rules/battlefield-analysis.js";
 import { targetHasMarkState } from "../../rules/combat-state.js";
 import { planMinionSubturn } from "../../rules/minion-planner.js";
 import { isSelfCenteredAreaAction } from "../action/requirements.js";
 import { bestBuffRecipient } from "./buffs.js";
 import { scoreActivityProfileTactics } from "./activity-tactics.js";
-import { scoreCuratedRoleTactics } from "./role-tactics.js";
+import { healingPatient, scoreCuratedRoleTactics } from "./role-tactics.js";
 import { attackableEnemies } from "./targets.js";
 import {
   contextAllies,
@@ -46,12 +47,46 @@ import {
   strikeDamageScore,
 } from "./tactic-helpers.js";
 import { t } from "../../i18n.js";
+import { BATTLE_FORM_TEMP_HP_VALUE, actorInBattleForm, battleFormForStep } from "../../rules/battle-forms.js";
 import { backsOffWhenHurt } from "./retreat.js";
 import { HARD_BLOCK_SCORE } from "./weights.js";
 import { healingRecipientAllowed, isEidolonOnlySpell } from "./gates.js";
 import { recallKnowledgeAttemptState } from "../../rules/recall-knowledge.js";
 import { canUseIntelCategory, isNpcIntelTarget } from "../../rules/intel-ledger.js";
 import { contextActorDocument } from "../actor-context.js";
+import { hasExploitVulnerabilityMark, isExploitVulnerabilityAction } from "../../rules/exploit-vulnerability.js";
+import { W } from "../planner/weights.js";
+
+// Rage lasts the fight: its damage bonus rides on every later Strike, which this turn's plan
+// alone never counts (so a second Strike always beat Rage). About six more Strikes at ~2 score per
+// damage point, with the bonus growing at 7th and 15th level (instinct specialization), plus a
+// little for the temporary HP. No enemies left: nothing to rage at.
+function rageLastingValue(context, profile) {
+  if (!contextEnemies(context).some((enemy) => !(Number(enemy?.hpPercent) <= 0))) return 0;
+  const actor = contextActorDocument(context);
+  const level = Number(actor?.level ?? actor?.system?.details?.level?.value ?? profile?.level) || 1;
+  const bonus = level >= 15 ? 6 : level >= 7 ? 4 : 2;
+  return bonus * 2 * 6 + Math.min(10, Math.ceil(level / 2));
+}
+
+// Exploit Vulnerability lasts until you use it again (AoN Actions 3545); its personal antithesis gives the
+// target weakness 2 + half your level against your Strikes (AoN Actions 3545), so like Rage it pays on the
+// Strikes of later turns too. Same six-Strike horizon and ~2 score per damage point as Rage, shortened for a
+// target already worn down, and weighted by the Esoteric Lore check that has to land (no DC is guessed).
+const EXPLOIT_CHECK_SUCCESS = 0.6;
+// A nearly-down target (the same < 30% line target scoring uses) is likely finished this turn or the next,
+// so there are no later Strikes for the antithesis to pay on: the action is better spent on a Strike.
+const EXPLOIT_NO_LASTING_BELOW_HP = 0.3;
+function exploitLastingValue(context, profile, target) {
+  const hpPercent = Number(target?.hpPercent);
+  if (!target || hpPercent <= 0 || hasExploitVulnerabilityMark(target)) return 0;
+  if (Number.isFinite(hpPercent) && hpPercent < EXPLOIT_NO_LASTING_BELOW_HP) return 0;
+  const actor = contextActorDocument(context);
+  const level = Number(actor?.level ?? actor?.system?.details?.level?.value ?? profile?.level) || 1;
+  const perHit = 2 + Math.floor(level / 2);
+  const horizon = 6 * (Number.isFinite(hpPercent) ? Math.min(1, Math.max(0.25, hpPercent)) : 1);
+  return Math.round(perHit * 2 * horizon * EXPLOIT_CHECK_SUCCESS);
+}
 
 export { baseScore, defaultReason, includesStand } from "./tactic-helpers.js";
 
@@ -106,17 +141,14 @@ export function targetAcPenalty(target) {
   return offGuard + status + targetConditionValue(target, "clumsy");
 }
 
-// Hit chance at MAP 0: the target's AC when it's known, else a moderate-AC creature of your own level
-// (GM Core creature table, roughly 13 + 1.5 x level) -- never the hidden real level or AC.
-function strikeHitChance(action, target, profile) {
+// Hit chance at MAP 0 against the target's AC when it's known. Ruling (user): no estimated AC or saves for
+// unknown targets: an unknown AC is the attacker's modifier + 10, the same odds for every Strike, so it
+// leaves the score alone (null) -- never the hidden real AC or a level guess.
+function strikeHitChance(action, target) {
   const bonus = strikeAttackBonus(action);
   if (bonus === null) return null;
-  const knownAc = Number(target?.ac);
-  const level = Number(profile?.level);
-  const ac = Number.isFinite(knownAc) && knownAc > 0
-    ? knownAc
-    : Number.isFinite(level) ? Math.round(13 + 1.5 * Math.max(-1, level)) : null;
-  if (ac === null) return null;
+  const ac = Number(target?.ac);
+  if (!(Number.isFinite(ac) && ac > 0)) return null;
   return Math.min(0.95, Math.max(0.05, (21 - (ac - targetAcPenalty(target) - bonus)) / 20));
 }
 
@@ -145,7 +177,6 @@ function selfDefenseValue(profile, threats, points) {
 
 // Re-applying a condition the target already has wastes the action: enough to outweigh any role
 // bonus (a Debuffer's +36) so it never leads a plan.
-const REDUNDANT_DEBUFF_PENALTY = 45;
 
 function conditionLevel(target, slug) {
   const conditions = target?.conditions ?? {};
@@ -160,7 +191,7 @@ function demoralizeTactic(acc, { context, target }) {
   const frightened = conditionLevel(target, "frightened");
   if (frightened >= 2) {
     // A success gives frightened 1, a critical success 2: nothing to gain.
-    acc.score -= REDUNDANT_DEBUFF_PENALTY;
+    acc.score -= W.redundantDebuffPenalty;
     acc.reasons.push(t("ScoreReason.AlreadyFrightened", "{name} is already frightened {value}.", { name: target.name, value: frightened }));
     return;
   }
@@ -184,7 +215,7 @@ function tripTactic(acc, { context, target }) {
 function grappleTactic(acc, { context, target }) {
   if (!target) return;
   if (hasCondition(target, "grabbed") || hasCondition(target, "restrained")) {
-    acc.score -= REDUNDANT_DEBUFF_PENALTY;
+    acc.score -= W.redundantDebuffPenalty;
     acc.reasons.push(t("ScoreReason.AlreadyGrabbed", "{name} is already grabbed.", { name: target.name }));
     return;
   }
@@ -268,8 +299,11 @@ function recallKnowledgeTactic(acc, { context, target }) {
   // only: a GM sees everything, so nothing is unknown there).
   const playerView = context?.isGM !== true && isNpcIntelTarget(target);
   const unknown = playerView ? RECALL_CATEGORIES.filter((category) => !canUseIntelCategory(context, target, category)).length : 0;
-  const learnable = playerView ? (unknown ? unknown * 7 : -10) : 0;
-  const value = Math.max(2, 16 + learnable - state.attempts * 7);
+  const learnable = playerView ? (unknown ? unknown * 3 : -10) : 0;
+  // A foe about to drop: what it resists no longer matters, the action is better spent finishing it.
+  const dying = hpPercent(target) < 0.4;
+  const value = dying ? 2 : Math.max(1, 6 + learnable - state.attempts * 7);
+  if (dying) acc.reasons.push(t("ScoreReason.RecallKnowledgeFoeNearlyDown", "{target} is nearly down; no time to study it.", { target: target.name }));
   acc.score += value;
   if (state.attempts > 0) {
     acc.reasons.push(t("ScoreReason.RecallKnowledgeRepeat", "Already recalled {count}x about {target}; less left to learn.", { count: state.attempts, target: target.name }));
@@ -291,6 +325,15 @@ function raiseAShieldTactic(acc, { context, profile, pressure }) {
   acc.score += selfDefenseValue(profile, threats, 2);
   acc.reasons.push(t("ScoreReason.ShieldEquipped", "Shield equipped."));
   if (threats > 0) acc.reasons.push(t("ScoreReason.EnemiesHaveAClear", "Enemies have a clear attack line."));
+}
+
+// The Shield cantrip's +1 circumstance bonus doesn't stack with a raised shield's +2: with a shield
+// in hand, Raise a Shield is the same action for more AC.
+function shieldSpellTactic(acc, { action, profile }) {
+  if (!isSpellAction(action) || !profile.hasShield) return;
+  // Its +1 doesn't stack with the raised shield's +2, and the real shield Blocks too: never better.
+  acc.score -= 80;
+  acc.reasons.push(t("ScoreReason.ShieldSpellWithShield", "Holding a shield: Raise a Shield gives more AC than the Shield spell."));
 }
 
 function takeCoverTactic(acc, { action, context, profile, pressure }) {
@@ -390,6 +433,7 @@ const SLUG_TACTICS = {
   "sense-motive": senseMotiveTactic,
   "recall-knowledge": recallKnowledgeTactic,
   "raise-a-shield": raiseAShieldTactic,
+  shield: shieldSpellTactic,
   "take-cover": takeCoverTactic,
   escape: escapeTactic,
   hide: hideTactic,
@@ -438,30 +482,8 @@ export function suggestedTargetFor(context, action, role, preferredTarget = firs
   }
 
   if (role === "healing") {
-    const profile = context?.profile ?? context?.actor?.profile ?? {};
-    const rangeKnown = action?.targetingProfile?.reach === true || Number(action?.targetingProfile?.maxRange) > 0
-      || String(action?.skill ?? action?.statistic ?? "").toLowerCase() === "medicine";
-    // In range, and not already healed earlier in this plan: spread heals across the party.
-    const healingAllies = contextAllies(context)
-      .filter((ally) => !rangeKnown || !Number.isFinite(Number(ally?.distance)) || inActionReach(profile, action, ally))
-      .filter((ally) => !hasCondition(ally, "healed"))
-      .filter((ally) => healingRecipientAllowed(action, ally));
-    const dying = healingAllies.find((ally) => hasCondition(ally, "dying"));
-    if (dying) return targetReference(dying, "ally");
-    // Stabilize has no one else to go to: name the dying ally even out of reach (a Stride comes first).
-    if (/(?:^|-)stabilize$/.test(String(action?.slug ?? action?.id ?? "").toLowerCase())) {
-      const farDying = contextAllies(context).filter((ally) => hasCondition(ally, "dying") && healingRecipientAllowed(action, ally))
-        .toSorted((left, right) => (Number(left?.distance) || Infinity) - (Number(right?.distance) || Infinity))[0];
-      if (farDying) return targetReference(farDying, "ally");
-    }
-    const bleeding = healingAllies.find((ally) => hasCondition(ally, "persistent-bleed"));
-    if (bleeding) return targetReference(bleeding, "ally");
-    const injuredAlly = healingAllies
-      .filter((ally) => hpPercent(ally) < 0.75)
-      .toSorted((left, right) => hpPercent(left) - hpPercent(right))[0];
-    const selfHurt = hpPercent(profile) < 0.75 && !hasCondition(profile, "healed");
-    if (injuredAlly && (!selfHurt || hpPercent(injuredAlly) < hpPercent(profile))) return targetReference(injuredAlly, "ally");
-    return selfReference(context);
+    const patient = healingPatient(context, action);
+    return patient.type === "ally" ? targetReference(patient.entity, "ally") : selfReference(context);
   }
 
   if (["buff", "stealth-defense", "setup", "summon", "utility", "combat-utility", "exploration-utility", "sustain-control", "transformation", "mobility", "recovery"].includes(role)) {
@@ -494,9 +516,6 @@ export function suggestedTargetFor(context, action, role, preferredTarget = firs
   if (target && inRange(action, target)) return targetReference(target, "enemy");
   return null;
 }
-
-const UNARMED_WITH_WEAPON_PENALTY = 60;
-const DRAW_ARMS_LATER_TURNS_BONUS = 25;
 
 // Any real (non-unarmed) weapon already in hand.
 function hasHeldWeapon(context) {
@@ -541,14 +560,14 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
   // Same for a Sudden Charge or Power Attack that would land with the fist.
   if ((isBasicUnarmed(action.item) || (action.activityProfile?.requiresBackingStrike && isBasicUnarmed(backingStrike?.item)))
     && hasDrawableWeapon(context)) {
-    score -= UNARMED_WITH_WEAPON_PENALTY;
+    score -= W.unarmedWithWeaponPenalty;
     reasons.push(t("ScoreReason.DrawWeaponInstead", "A weapon is a Draw away; a fist is the fallback."));
   }
   // Drawing a real weapon when only fists are ready also arms every later turn, not just this Strike.
   if (action.activityProfile?.drawsWeapon === true && action.activityProfile?.includesStrike === true
     && !isBasicUnarmed(action.item) && !hasHeldWeapon(context)
     && !actionTraitSlugs(action).includes("bomb")) {
-    score += DRAW_ARMS_LATER_TURNS_BONUS;
+    score += W.drawArmsLaterTurnsBonus;
     reasons.push(t("ScoreReason.DrawArmsLaterTurns", "The drawn weapon stays ready for later turns."));
   }
   // Draw -> Strike hits with the drawn weapon: weigh its damage like a ready Strike's, so the rapier
@@ -559,6 +578,20 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
       score += strikeDamageScore(average);
       reasons.push(t("ScoreReason.AverageDamage", "Average damage about {amount}.", { amount: Math.round(average) }));
     }
+    // Its Strike takes the drawn weapon's range-increment penalty like a ready Strike does.
+    const drawnRangePenalty = rangeIncrementPenalty(action, target);
+    if (drawnRangePenalty > 0) {
+      score -= drawnRangePenalty;
+      reasons.push(t("ScoreReason.RangeIncrementPenalty", "Beyond the first range increment: -{amount} to hit.", { amount: drawnRangePenalty / 3 }));
+    }
+  }
+
+  // A battle form is worth its temp HP as survival (modest; AC is not modeled). Not when one is already worn.
+  const formStep = battleFormForStep(action, profile?.level);
+  if (formStep && !actorInBattleForm(profile) && !profile?.combatState?.plannedBattleForm) {
+    const credit = Math.round(formStep.tempHp * BATTLE_FORM_TEMP_HP_VALUE);
+    score += credit;
+    reasons.push(t("ScoreReason.BattleFormTempHp", "Battle form grants {amount} temporary HP.", { amount: formStep.tempHp }));
   }
 
   if (action.source === "strike" && inRange(action, target)) {
@@ -567,14 +600,17 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
 
     // Prefer harder-hitting strikes strongly enough that a real weapon can beat
     // an agile unarmed fallback even after one prior attack.
-    const average = Number(action.averageDamage);
+    // After a battle form earlier in the plan the form's unarmed (melee only) Strike replaces this one: its fixed damage and attack modifier.
+    const plannedForm = action.isRanged === true || Number(action.range?.increment) > 0 ? null : (profile ?? context?.profile)?.combatState?.plannedBattleForm;
+    const average = plannedForm ? plannedForm.averageDamage : Number(action.averageDamage);
     if (Number.isFinite(average) && average > 0) {
       const damageScore = strikeDamageScore(average);
+      if (plannedForm) reasons.push(t("ScoreReason.BattleFormStrike", "Battle form Strike: +{attack} for about {amount} damage.", { attack: plannedForm.attack, amount: Math.round(average) }));
       score += damageScore;
       reasons.push(t("ScoreReason.AverageDamage", "Average damage about {amount}.", { amount: Math.round(average) }));
       // Without the native roll preflight, weigh the damage by the chance to hit, so a +15 rapier
       // beats a +11 pistol with the same damage. Centered on a typical 60% so scales stay comparable.
-      const hitChance = criticalChance === null || criticalChance === undefined ? strikeHitChance(action, target, profile) : null;
+      const hitChance = criticalChance === null || criticalChance === undefined ? strikeHitChance(plannedForm ? { attackBonus: plannedForm.attack } : action, target) : null;
       if (hitChance !== null) {
         const delta = Math.round(Math.max(-15, Math.min(10, damageScore * (hitChance / 0.6 - 1))));
         if (delta) {
@@ -754,6 +790,19 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
   if (action.slug === "rage" && !hasCondition(profile, "rage") && !hasCondition(profile, "raging")) {
     score += 46;
     reasons.push(t("ScoreReason.RageSetsUpThis", "Rage sets up this turn's attack."));
+    const lasting = rageLastingValue(context, profile);
+    if (lasting > 0) {
+      score += lasting;
+      reasons.push(t("ScoreReason.RageLastsTheFight", "Rage adds damage to every Strike for the rest of the fight."));
+    }
+  }
+
+  if (isExploitVulnerabilityAction(action)) {
+    const lasting = exploitLastingValue(context, profile, target);
+    if (lasting > 0) {
+      score += lasting;
+      reasons.push(t("ScoreReason.ExploitLastsTheFight", "Exploit Vulnerability adds damage to every later Strike at this target."));
+    }
   }
 
   const activityProfileTactics = scoreActivityProfileTactics(context, action, {
@@ -774,7 +823,7 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
   }
 
   // An eidolon's Strike is the eidolon fighting, not the summoner falling back to a weapon.
-  if (hasSpellcastingCapability(context) && action.activityProfile?.eidolonStrike !== true) {
+  if (hasSpellcastingCapability(context) && action.activityProfile?.eidolonStrike !== true && !isWeaponFocusedCaster(profile)) {
     if (isSpellAction(action)) {
       score += 18;
       reasons.push(t("ScoreReason.SpellcasterSpellOptionIs", "Spellcaster spell option is preferred over melee fallback."));

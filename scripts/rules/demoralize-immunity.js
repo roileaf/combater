@@ -43,3 +43,9 @@ function isDemoralizeImmunityEffect(effect) {
 export function hasDemoralizeImmunity(entity) {
   return effectValues(entity).some(isDemoralizeImmunityEffect);
 }
+
+// Battle Medicine: the patient is immune to that healer's Battle Medicine for a day.
+export function hasBattleMedicineImmunity(entity) {
+  return effectValues(entity).some((effect) => effectTokens(effect).some((token) =>
+    token.includes("battle-medicine") && IMMUNITY_TERMS.some((term) => token.includes(term))));
+}

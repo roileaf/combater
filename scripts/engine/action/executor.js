@@ -39,6 +39,7 @@ import {
 } from "../execution/targets.js";
 import { canAttackTarget, contextEnemies } from "../target-pool.js";
 import { inActionReach } from "../scoring/tactic-helpers.js";
+import { targetFullyImmuneToDamage, targetImmuneToActionTraits } from "../scoring/facts.js";
 import { attachRevertOp, executionPatch } from "../execution/results.js";
 import { adoptStepChat } from "../execution/chat-revert.js";
 import { executionAction, executionReadinessForStep } from "../execution/state.js";
@@ -59,6 +60,12 @@ export function actorDocument(context) {
 }
 
 // The nearest living, attackable enemy this action reaches from where the step runs.
+function actionTraitList(action) {
+  const item = action?.effectiveItem ?? action?.item;
+  const traits = action?.traits ?? item?.system?.traits?.value ?? [];
+  return Array.isArray(traits) ? traits : [];
+}
+
 function livingTargetInReach(context, action, downed) {
   const profile = context?.profile ?? context?.actor?.profile ?? {};
   const downedId = downed?.id ?? null;
@@ -66,6 +73,9 @@ function livingTargetInReach(context, action, downed) {
     .filter((entry) => canAttackTarget(entry) && !(Number(entry?.hpPercent) <= 0))
     .filter((entry) => (entry?.token?.id ?? entry?.id) !== downedId && entry?.id !== downedId)
     .filter((entry) => inActionReach(profile, action, entry))
+    // Never hand the spell to a foe it can't affect (fire on a fire elemental, mental on a mindless).
+    .filter((entry) => !targetFullyImmuneToDamage(context, action, entry)
+      && !targetImmuneToActionTraits(context, entry, actionTraitList(action)))
     .toSorted((left, right) => (Number(left?.distance) || Infinity) - (Number(right?.distance) || Infinity))[0];
   const token = enemy ? canvasTokenById(enemy.token?.id ?? enemy.id) : null;
   if (!token) return null;

@@ -14,7 +14,7 @@ import { readRetreatMoveActivities } from "./retreat-move-reader.js";
 export function readPositionalMovementActions(context, readyStrikes, generatedActivities, spells = []) {
   const actions = [
     ...readStrideStrikeActivities(context, readyStrikes),
-    ...readStrideMultiattackActivities(context, generatedActivities),
+    ...readStrideMultiattackActivities(context, generatedActivities, readyStrikes),
     ...readRangedRetreatStrikeActivities(context, readyStrikes),
     ...readSkirmishStrikeActivities(context, readyStrikes),
     ...readSkirmishKiteActivities(context, readyStrikes, spells),

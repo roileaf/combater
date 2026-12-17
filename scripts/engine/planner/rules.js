@@ -5,10 +5,11 @@ import { contextTriggerEvents } from "../../rules/event-context.js";
 import { scoreCandidate } from "../scoring.js";
 import { readCombatState, targetHasMarkState, targetHasTokenMark } from "../../rules/combat-state.js";
 import { contextActorDocument } from "../actor-context.js";
+import { hpPercent as entityHpPercent } from "../scoring/facts.js";
+import { restoresHitPoints } from "../scoring/role-tactics.js";
 import { grabbedBySelf } from "../own-grab.js";
-
-const TARGET_CONDITION_CHAIN_BONUS = 36;
-const GRAB_RIDER_CHAIN_BONUS = 24;
+import { actionReloadCost } from "../npc-reload-state.js";
+import { W } from "./weights.js";
 
 export function actionKey(candidate) {
   return candidate.id ?? candidate.slug ?? candidate.name;
@@ -115,6 +116,154 @@ export function requiresPreviousAction(candidate) {
 }
 
 
+function isChannelElementsStep(step) {
+  return [step?.slug, step?.tacticSlug, step?.item?.slug, step?.item?.system?.slug, step?.name]
+    .some((value) => normalizeSlug(value ?? "") === "channel-elements");
+}
+
+// PF2e: a kineticist's impulses (Elemental Blast and the rest) need the kinetic gate open -- the
+// kinetic aura active now, or Channel Elements earlier in this turn. PF2e refuses the blast otherwise.
+export function kineticGateSatisfied(context, candidate, steps = []) {
+  if (isChannelElementsStep(candidate)) return true;
+  const traits = [...candidateTraitSlugs(candidate), ...values(candidate?.item?.system?.traits?.value).map((trait) => normalizeSlug(trait))];
+  if (!traits.includes("impulse") && candidate?.tacticSlug !== "elemental-blast") return true;
+  const actor = contextActorDocument(context);
+  const actorType = actor?.type ?? context?.profile?.actorType ?? context?.actor?.profile?.actorType;
+  if (actorType && actorType !== "character") return true;
+  const state = context?.profile?.combatState ?? context?.actor?.profile?.combatState ?? readCombatState(actor);
+  if (state?.kineticistAuraActive !== false) return true;
+  return steps.some(isChannelElementsStep);
+}
+
+// An activity that includes a 1-action follow-up "as a part of this action" (Channel Elements: a
+// 1-action Elemental Blast or stance impulse; read by readFoldedFollowUps). The step right after it
+// that matches costs no extra action.
+export function foldsIntoPrevious(previous, candidate) {
+  const folds = previous?.activityProfile?.foldsFollowUp;
+  if (!Array.isArray(folds) || !folds.length || !candidate) return false;
+  if (Number(candidate.actionCost) !== 1 || candidate.foldedInto) return false;
+  const slugs = [candidate.tacticSlug, candidate.slug, candidate.item?.slug, candidate.item?.system?.slug]
+    .filter(Boolean).map((value) => normalizeSlug(value));
+  const traits = new Set([...candidateTraitSlugs(candidate), ...values(candidate?.item?.system?.traits?.value).map((trait) => normalizeSlug(trait))]);
+  return folds.some((fold) => (fold.slug ? slugs.includes(fold.slug) : true)
+    && (Array.isArray(fold.traits) ? fold.traits.length > 0 && fold.traits.every((trait) => traits.has(trait)) : true)
+    && (fold.slug || Array.isArray(fold.traits)));
+}
+
+
+// Steps that turn a self state on within the turn: Unleash Psyche, drinking a mutagen.
+const SELF_STATE_OPENERS = {
+  unleashPsycheActive: (step) => normalizeSlug(step?.slug ?? step?.name ?? "") === "unleash-psyche",
+  mutagenActive: (step) => /mutagen/i.test(String(step?.name ?? "")) && (step?.item?.type === "consumable" || /\binteract\b|\bdrink\b/i.test(String(step?.name ?? ""))),
+};
+
+// "Requirements You are under the effect of a mutagen" / "your psyche is unleashed": the state is
+// on now, or an earlier step this turn turns it on. A step that ends the state (Revivifying and
+// Regurgitate Mutagen both end the mutagen) closes it for the rest of the turn.
+export function selfStateSatisfied(context, candidate, steps = []) {
+  const key = candidate?.activityProfile?.requiresSelfState;
+  if (!key) return true;
+  const actor = contextActorDocument(context);
+  const state = context?.profile?.combatState ?? context?.actor?.profile?.combatState ?? readCombatState(actor);
+  let active = state?.[key] === true;
+  for (const step of steps) {
+    if (SELF_STATE_OPENERS[key]?.(step)) active = true;
+    if (step?.activityProfile?.endsSelfState === key) active = false;
+  }
+  return active;
+}
+
+// A free setup (Unleash Psyche, a free-action stance or buff) costs nothing, so it belongs in
+// almost every plan. Narrowing keeps the top 12 by score and would drop it; it leads instead.
+export function withFreeSetupsKept(candidates, eligible = candidates) {
+  const isFreeSetup = (candidate) => Number(candidate?.actionCost) === 0 && Number(candidate?.score) > 0
+    && (["setup", "buff"].includes(candidate?.role) || (candidate?.activityProfile?.recoversSpellResource === true && candidate?.activityProfile?.npcFamily !== "recharge")) && candidate?.source !== "strike"
+    && !requiresPreviousAction(candidate);
+  const free = eligible.filter(isFreeSetup);
+  if (!free.length) return candidates;
+  const keys = new Set(free);
+  return [...free, ...candidates.filter((candidate) => !keys.has(candidate) && !free.some((entry) => entry.id && entry.id === candidate.id))];
+}
+
+// Running Reload "Stride, Step, or Sneak, then Interact to reload": with no reload weapon among the
+// actor's Strikes (a ranger's reload-0 longbow) the reload does nothing and the action is a Stride
+// that only looks like more. Drop reload-only feats then; a Strike that also reloads stays.
+export function withoutPointlessReloads(candidates) {
+  const strikes = candidates.filter((candidate) => candidate?.source === "strike");
+  if (!strikes.length || candidates.some((candidate) => candidate?.startsUnloaded === true)) return candidates;
+  if (strikes.some((strike) => Number(actionReloadCost(strike)) > 0)) return candidates;
+  const reloadOnly = (candidate) => candidate?.source !== "strike" && candidate?.executable !== "reload-weapon"
+    && candidate?.activityProfile?.reload === true && candidate?.activityProfile?.includesStrike !== true
+    && !(candidate?.activityProfile?.includes ?? []).includes("strike");
+  return candidates.some(reloadOnly) ? candidates.filter((candidate) => !reloadOnly(candidate)) : candidates;
+}
+
+// A reload feat (Raconteur's Reload, Covered Reload, Thoughtful Reload) loads the gun for the
+// turn's Strike. The search only adds candidates after the ones already in the turn, so with the
+// Strike first it would pay its own Reload and the feat would reload a loaded gun.
+export function withReloadFeatsFirst(candidates) {
+  const isReloadFeat = (candidate) => candidate?.activityProfile?.reload === true
+    && candidate?.executable !== "reload-weapon" && candidate?.source !== "strike";
+  if (!candidates.some((candidate) => candidate?.source === "strike" && candidate?.startsUnloaded === true)) return candidates;
+  const feats = candidates.filter(isReloadFeat);
+  if (!feats.length) return candidates;
+  return [...feats, ...candidates.filter((candidate) => !isReloadFeat(candidate))];
+}
+
+// Like Channel Elements: a step that needs a state that's off can only follow its opener, and the
+// search only adds candidates after the ones already in the turn. Openers lead while it's needed.
+export function withSelfStateOpenersFirst(context, candidates) {
+  const needed = new Set(candidates.map((candidate) => candidate?.activityProfile?.requiresSelfState).filter(Boolean));
+  if (!needed.size) return candidates;
+  const actor = contextActorDocument(context);
+  const state = context?.profile?.combatState ?? context?.actor?.profile?.combatState ?? readCombatState(actor);
+  const openers = [...needed].filter((key) => state?.[key] !== true && SELF_STATE_OPENERS[key]).map((key) => SELF_STATE_OPENERS[key]);
+  if (!openers.length) return candidates;
+  const isOpener = (candidate) => openers.some((test) => test(candidate));
+  return [...candidates.filter(isOpener), ...candidates.filter((candidate) => !isOpener(candidate))];
+}
+
+// The search only adds candidates after the ones already in the turn, in candidate order. A blast
+// scores above Channel Elements, so with the gate closed it would only ever be tried before Channel
+// (and refused): Channel Elements leads the candidate list until the aura is up.
+export function withChannelElementsFirst(context, candidates, eligibleCandidates = []) {
+  const actor = contextActorDocument(context);
+  const actorType = actor?.type ?? context?.profile?.actorType ?? context?.actor?.profile?.actorType;
+  if (actorType && actorType !== "character") return candidates;
+  const state = context?.profile?.combatState ?? context?.actor?.profile?.combatState ?? readCombatState(actor);
+  if (state?.kineticistAuraActive !== false) return candidates;
+  // An impulse in the searched pool is unplannable without Channel Elements: bring it in from the
+  // eligible list when the top-12 narrowing left it out.
+  const needsChannel = candidates.some((candidate) => !isChannelElementsStep(candidate) && !kineticGateSatisfied(context, candidate, []));
+  const missing = needsChannel && !candidates.some(isChannelElementsStep)
+    ? (eligibleCandidates ?? []).filter(isChannelElementsStep).slice(0, 1)
+    : [];
+  const channel = [...missing, ...candidates.filter(isChannelElementsStep)];
+  if (!channel.length) return candidates;
+  return [...channel, ...candidates.filter((candidate) => !isChannelElementsStep(candidate))];
+}
+
+// A PC one hit from dropping: its best heal on itself must survive candidate narrowing (spell
+// variants crowd a potion out) and lead the search, so "heal + one more action" is always tried.
+export function withSelfHealFirstNearDeath(context, candidates, eligible = candidates) {
+  const actor = contextActorDocument(context);
+  const actorType = actor?.type ?? context?.profile?.actorType ?? context?.actor?.profile?.actorType;
+  if (actorType !== "character") return candidates;
+  const hp = Number(entityHpPercent(context?.profile ?? context?.actor?.profile ?? {}));
+  if (!(hp > 0 && hp < 0.25)) return candidates;
+  const selfId = context?.token?.id ?? context?.actor?.token?.id ?? null;
+  const onSelf = (candidate) => {
+    const target = candidate?.suggestedTarget;
+    return !target || target.type === "self" || (selfId && target.id === selfId) || (actor && target.id === actor.id);
+  };
+  const heal = eligible
+    .filter((candidate) => candidate?.role === "healing" && onSelf(candidate) && Number(candidate?.actionCost) <= 2 && restoresHitPoints(candidate))
+    .toSorted((left, right) => right.score - left.score)[0];
+  if (!heal) return candidates;
+  const key = (candidate) => `${candidate?.id}|${candidate?.actionCost}`;
+  return [heal, ...candidates.filter((candidate) => key(candidate) !== key(heal))];
+}
+
 export function isNonCantripSpell(candidate) {
   return normalizedActionFacts(candidate).resolution.nonCantripSpell;
 }
@@ -139,6 +288,7 @@ export function stepSatisfiesPreviousRequirement(step, requirement) {
   if (key === "previous-action") return true;
   if (key === "spell" || key === "spell-cast") return isSpellAction(step);
   if (key === "non-cantrip-spell") return isNonCantripSpell(step);
+  if (key === "damaging-spell") return isSpellAction(step) && /damage/.test(String(step.role ?? ""));
   if (key === "strike" || key === "after-strike") return isStrikeLikeCandidate(step);
   if (key.startsWith("strike-with-")) return isStrikeLikeCandidate(step) && strikeListsAttackEffect(step, key.slice("strike-with-".length));
   if (key === "attack") return isAttackAction(step);
@@ -162,7 +312,8 @@ export function contextSatisfiesPreviousRequirements(context, requirements) {
   if (!meaningful.length) return events.has("previous-action");
   return meaningful.every((requirement) => {
     const key = normalizeSlug(requirement);
-    if (key === "non-cantrip-spell") return events.has("non-cantrip-spell");
+    // The turn-start event doesn't say whether that spell dealt damage: the non-cantrip event stands in.
+    if (key === "non-cantrip-spell" || key === "damaging-spell") return events.has("non-cantrip-spell");
     if (key === "spell" || key === "spell-cast") return events.has("spell-cast");
     if (key === "strike" || key === "after-strike" || key.startsWith("strike-with-")) return events.has("after-strike");
     return events.has(key);
@@ -353,7 +504,10 @@ export function grabbedSetupTargetSourceStep(candidate, steps) {
 
 
 // Class marks (Hunt Prey) live on the actor's state or the target's effects, not its conditions.
-const TOKEN_MARK_STATE_KEYS = { "hunted-prey": "huntedPreyTokenUuids", aim: "aimTokenUuids" };
+const TOKEN_MARK_STATE_KEYS = { "hunted-prey": "huntedPreyTokenUuids", aim: "aimTokenUuids", "traced-rune": "tracedRuneTokenUuids" };
+
+// Runes are not exclusive: several creatures carry a traced rune at once (unlike the single hunted prey).
+const NON_EXCLUSIVE_MARKS = new Set(["traced-rune"]);
 
 function targetHasRequiredState(context, target, requirement, candidate = null) {
   if (targetHasCondition(target, requirement)) {
@@ -435,7 +589,7 @@ export function targetConditionSatisfied(context, candidate, steps) {
 
   const target = targetForCandidate(context, candidate);
   // There is only one hunted prey: Hunt Prey on someone else earlier in the plan moves the mark.
-  const markMoved = (requirement) => Boolean(TOKEN_MARK_STATE_KEYS[requirement]) && steps.some((step) =>
+  const markMoved = (requirement) => Boolean(TOKEN_MARK_STATE_KEYS[requirement]) && !NON_EXCLUSIVE_MARKS.has(requirement) && steps.some((step) =>
     candidateAppliedConditions(step).has(requirement) && !samePlannedTarget(context, candidate, step));
   return optionGroups.every((group) =>
     group.some((requirement) => targetHasRequiredState(context, target, requirement, candidate) && !markMoved(requirement))
@@ -478,8 +632,8 @@ export function targetConditionChainBonus(context, steps) {
     );
     if (!source) continue;
 
-    bonus += TARGET_CONDITION_CHAIN_BONUS;
-    if (isGrabRider(source)) bonus += GRAB_RIDER_CHAIN_BONUS;
+    bonus += W.targetConditionChainBonus;
+    if (isGrabRider(source)) bonus += W.grabRiderChainBonus;
   }
 
   return bonus;

@@ -55,7 +55,8 @@ function syntheticReloadAction(action, reloadCost) {
     detected: true,
     available: true,
     executable: "reload-weapon",
-    item: action?.item ?? null,
+    // A melee+ranged pair's Reload loads the gun it shoots, not the feat.
+    item: action?.activityProfile?.reloadItem ?? action?.item ?? null,
     activityProfile: {
       includes: ["reload"],
       reload: true,
@@ -79,9 +80,10 @@ function reloadBeforeStrikeAtoms(action) {
   }
 
   const strikeName = String(action?.name ?? "").replace(/^Reload\s*->\s*/i, "").trim() || action?.name;
+  // A composite that fires (Stride Away -> Crossbow) still breaks into its own atoms after the Reload.
   return [
     syntheticReloadAction(action, reloadCost),
-    {
+    ...builderAtomicActionsForStep({
       ...action,
       id: `${action?.id ?? action?.slug ?? "strike"}-strike`,
       name: strikeName,
@@ -93,7 +95,7 @@ function reloadBeforeStrikeAtoms(action) {
         reloadBeforeStrike: false,
         reloadCost: 0,
       },
-    },
+    }),
   ];
 }
 
@@ -434,6 +436,8 @@ export function builderAtomicActionsForStep(action) {
     }
     if (normalized === "draw" || normalized === "interact") return [syntheticInteractAction()];
     if (normalized === "strike") {
+      // A chain that needs a new foe per Strike ends when the foes in reach run out.
+      if (action.activityProfile?.chainUntilMiss === true && distinctTargets && strikeOccurrence >= distinctTargets.length) return [];
       const occurrenceIndex = strikeOccurrence;
       const targetOverride = distinctTargets ? distinctTargets[strikeOccurrence] : undefined;
       const costOverride = action.activityProfile?.requiresDistinctTargets

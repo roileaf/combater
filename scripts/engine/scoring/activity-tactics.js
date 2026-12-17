@@ -17,6 +17,7 @@ import {
   strikeDamageScore,
 } from "./tactic-helpers.js";
 import { t } from "../../i18n.js";
+import { W } from "../planner/weights.js";
 
 function attackCenter(action) {
   const center = action?.activityProfile?.attackCenter;
@@ -40,6 +41,13 @@ function routeBudgetUse(profile, action) {
   const budget = profileSpeed(profile) * strideCount;
   if (!Number.isFinite(budget) || budget <= 0) return null;
   return { cost, budget, remaining: budget - cost };
+}
+
+// Its rules text asks for a melee weapon or a melee Strike and never a ranged one (Brutal Finish):
+// with no backing weapon resolved, its reach is still melee reach.
+function meleeOnlyActivity(action) {
+  const text = String(action?.item?.system?.description?.value ?? action?.description ?? "").toLowerCase();
+  return /melee (weapon|strike)/.test(text) && !/ranged|firearm|crossbow|thrown/.test(text);
 }
 
 export function scoreActivityProfileTactics(context, action, {
@@ -74,15 +82,19 @@ export function scoreActivityProfileTactics(context, action, {
     const destinationThreatCount = center ? threatsAtCenter(context, center).length : null;
     const routeUse = routeBudgetUse(profile, action);
 
-    if (action.activityProfile?.retreatBeforeStrike) {
-      nextScore += 66;
+    // Stepping back first only pays when something is in melee with you; otherwise it's a spent Stride.
+    if (action.activityProfile?.retreatBeforeStrike && !(pressure?.meleeThreats?.length > 0)) {
+      nextScore -= W.retreatWithoutThreatPenalty;
+      nextReasons.push(t("ScoreReason.RetreatWithoutThreat", "Nothing is in melee; the Stride before attacking is wasted."));
+    } else if (action.activityProfile?.retreatBeforeStrike) {
+      nextScore += W.retreatBeforeStrikeBonus;
       nextReasons.unshift(t("ScoreReason.MovesOutOfMeleeBefore", "Moves out of melee before attacking {p0}.", { p0: target.name }));
       if (destinationThreatCount !== null && destinationThreatCount < pressure.meleeThreats.length) {
         nextScore += 20;
         nextReasons.push(t("ScoreReason.AttackSquareReducesMelee", "Attack square reduces melee exposure."));
       }
     } else if (distance > reach && distance <= moveReach) {
-      nextScore += 60;
+      nextScore += W.walkInAttackBonus;
       nextReasons.unshift(t("ScoreReason.MovesIntoReachAndAttacks", "Moves into reach and attacks {p0}.", { p0: target.name }));
       // The backing weapon matters: Stride -> Greatsword should beat Stride -> Fist.
       const average = Number(action.averageDamage);
@@ -91,7 +103,7 @@ export function scoreActivityProfileTactics(context, action, {
         nextReasons.push(t("ScoreReason.AverageDamage", "Average damage about {amount}.", { amount: Math.round(average) }));
       }
     } else if (distance <= reach) {
-      nextScore += 18;
+      nextScore += W.alreadyInReachBonus;
       nextReasons.unshift(t("ScoreReason.IsAlreadyInReachFor", "{p0} is already in reach for the attack.", { p0: target.name }));
     } else {
       nextScore -= 30;
@@ -101,7 +113,7 @@ export function scoreActivityProfileTactics(context, action, {
 
     if (destinationThreatCount !== null && !action.activityProfile?.retreatBeforeStrike) {
       if (destinationThreatCount > Math.max(1, pressure.meleeThreats.length)) {
-        nextScore -= 18 + destinationThreatCount * 4;
+        nextScore -= W.crowdedAttackSquarePenalty + destinationThreatCount * 4;
         nextReasons.push(t("ScoreReason.AttackSquareEndsIn", "Attack square ends in heavy enemy reach."));
       } else if (action.activityProfile?.retreatAfterStrike && action.activityProfile?.defensiveCoverState) {
         nextScore += 18;
@@ -129,7 +141,7 @@ export function scoreActivityProfileTactics(context, action, {
   // button). GM-NPC preference and the ally-naming reason still apply the same as any other tactic.
   if (action.activityProfile?.setsUpFlank === true && canUseTargetDefenses(context)) {
     // Off-guard to every Strike left this turn (usually two), not just the next one.
-    nextScore += 40;
+    nextScore += W.setsUpFlankBonus;
     const allyName = action.activityProfile.flankAllyName ?? t("Reason.AnAlly", "an ally");
     const flankReach = activityStrikeReach(profile, action);
     nextReasons.unshift(t("ScoreReason.FlanksForAnOffGuard", "Strides within {p2}-foot reach to flank {p0} with {p1} for an off-guard Strike.", { p0: target?.name ?? "the target", p1: allyName, p2: flankReach }));
@@ -163,9 +175,12 @@ export function scoreActivityProfileTactics(context, action, {
     }
   }
 
-  if (action.activityProfile?.focusedStrike && target && !action.activityProfile?.strideCount) {
-    if (inActionReach(profile, action, target)) {
-      nextScore += 72;
+  // Step/Stride -> Spellstrike: the composite was built only where its move ends in reach of that foe.
+  const movedIntoReach = action.activityProfile?.movesIntoStrikeReach === true
+    && (action.targetingProfile?.preferredTargetId ?? null) === (target?.id ?? null);
+  if (action.activityProfile?.focusedStrike && target && (!action.activityProfile?.strideCount || movedIntoReach)) {
+    if (movedIntoReach || inActionReach(profile, action, target)) {
+      nextScore += W.focusedStrikeBonus;
       nextReasons.unshift(t("ScoreReason.FocusesAttacksOn", "{p0} focuses attacks on {p1}.", { p0: action.name, p1: target.name }));
       if (action.activityProfile?.appliesConditions?.includes("doomed") && !hasCondition(target, "doomed")) {
         nextScore += 18;
@@ -176,8 +191,11 @@ export function scoreActivityProfileTactics(context, action, {
         nextReasons.push(t("ScoreReason.StrikeCausesBleed", "Strike can cause persistent bleed damage."));
       }
     } else {
+      // A Vicious Swing at a foe 30 ft away is not a smaller Strike, it is no Strike: block it here
+      // and let the approach pool Stride first when that Stride really brings the foe into reach.
       nextScore -= 40;
       nextReasons.unshift(t("ScoreReason.TargetIsOutOfRange", "{p0} target is out of range.", { p0: action.name }));
+      if (!attackableEnemies(context).some((enemy) => inActionReach(profile, action, enemy))) outOfReach = true;
     }
   }
 
@@ -202,16 +220,16 @@ export function scoreActivityProfileTactics(context, action, {
         count: Number(action.activityProfile?.countedStrikes) || (action.activityProfile?.includes ?? []).filter((atom) => atom === "strike").length,
       }));
     } else if (reachableEnemies.length >= 2) {
-      nextScore += 76;
+      nextScore += W.multiStrikeSpreadBonus;
       nextReasons.unshift(t("ScoreReason.EnemiesAreInReachFor", "{p0} enemies are in reach for separate Strikes.", { p0: reachableEnemies.length }));
     } else if (inReach(target)) {
-      nextScore += 36;
+      nextScore += W.multiStrikeSingleBonus;
       nextReasons.unshift(t("ScoreReason.OnlyOneEnemyIsIn", "Only one enemy is in reach; focused offense is usually better."));
     } else {
       nextScore -= 40;
       // Only when its reach is actually known (a backing Strike or its own movement); a multi-Strike
       // with no backing weapon resolved yet may well be a bow volley.
-      outOfReach = Boolean(backingStrike) || strideCount > 0;
+      outOfReach = Boolean(backingStrike) || strideCount > 0 || meleeOnlyActivity(action);
       nextReasons.unshift(t("ScoreReason.NoEnemyIsInReach", "No enemy is in reach for {p0}.", { p0: action.name }));
     }
   }

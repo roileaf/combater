@@ -165,6 +165,7 @@ export function readSkirmishKiteActivities(context, readyStrikes, spells) {
     detected: true,
     available: true,
     item: finisher.ref.item ?? null,
+    ...(finisher.kind === "strike" && finisher.ref.startsUnloaded ? { startsUnloaded: true } : {}),
     preferredTarget: target,
     role: "mobility-attack",
     activityProfile: {

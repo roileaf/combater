@@ -33,6 +33,18 @@ function descriptionText(step) {
   return plainDescription(text);
 }
 
+// "Requirements You are wielding a shield." (Shields of the Spirit): the item's requirements field,
+// or the Requirements line of its description.
+const WIELDS_SHIELD_REQUIREMENT = /\bwielding a shield\b/;
+export function requiresWieldedShield(step) {
+  const action = step?.action ?? step ?? {};
+  const item = action?.effectiveItem ?? action?.item ?? step?.item;
+  const field = [textOf(item?.system?.requirements), textOf(action?.system?.requirements)].join(" ").toLowerCase();
+  if (WIELDS_SHIELD_REQUIREMENT.test(field)) return true;
+  const line = descriptionText(step).match(/\brequirements?\b(.+?)(?:\.\s|\beffect\b|\btrigger\b|$)/)?.[1] ?? "";
+  return WIELDS_SHIELD_REQUIREMENT.test(line);
+}
+
 export function isRaiseAShieldStep(step) {
   const action = step?.action ?? step ?? {};
   return [step?.slug, step?.actionKey, action?.slug, action?.id].includes(RAISE_SHIELD_SLUG);

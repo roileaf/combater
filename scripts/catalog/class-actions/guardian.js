@@ -16,6 +16,23 @@ export const GUARDIAN_ACTIONS = [
     confidence: 'high',
   },
   {
+    // "Raise a Shield, and then Taunt a creature": the Taunt half needs an enemy within 30 feet.
+    slug: 'shielding-taunt',
+    role: 'debuff',
+    activityProfile: {
+      includes: ['defense', 'debuff'],
+      targetMark: 'taunted',
+      raisesShield: true,
+    },
+    targetingProfile: {
+      enemy: true,
+      maxRange: 30,
+    },
+    setupFor: ['defense', 'control'],
+    executable: 'open-item',
+    confidence: 'high',
+  },
+  {
     slug: 'intercept-attack',
     role: 'defense',
     executable: 'open-item',

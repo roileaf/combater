@@ -8,7 +8,7 @@ import { createGuidance } from "./guidance.js";
 import { attachRevertOp, executionPatch } from "./results.js";
 import { setTarget, setTokenTargets } from "./targets.js";
 import { pf2eRuntime } from "../../runtime/pf2e-runtime.js";
-import { parseActionText } from "../action/text.js";
+import { spellOverrideVariants } from "../spell/variants.js";
 import { executeCommanderTactic } from "../../integrations/commanderer.js";
 import { castThroughBarrageWindow, marksModsAsksForBarrage } from "../../integrations/marks-mods.js";
 import { summonsAssistantHandlesSpell } from "../../integrations/summons-assistant.js";
@@ -168,14 +168,6 @@ function isCantripSpell(item) {
   return Array.isArray(traits) && traits.includes("cantrip");
 }
 
-function spellOverrideVariants(item, actionCost) {
-  const overlays = item?.overlays?.entries?.() ?? Object.entries(item?.system?.overlays ?? {});
-  return Array.from(overlays)
-    .filter(([, overlay]) => overlay?.overlayType === "override"
-      && parseActionText(systemValue(overlay?.system?.time)) === actionCost)
-    .map(([id, overlay]) => ({ id, overlay }));
-}
-
 function spellVariantFit(overlay, action) {
   const kinds = Object.values(overlay?.system?.damage ?? {})
     .flatMap((damage) => damage?.kinds ?? []);
@@ -202,7 +194,7 @@ function spellForPlannedActions(item, action) {
     const variant = item.loadVariant({ castRank: action?.castRank ?? action?.rank, overlayIds: [plannedVariant] });
     if (variant) return variant;
   }
-  const actionCost = Number(action?.actionCost);
+  const actionCost = Number(action?.activationActionCost ?? action?.actionCost);
   if (!Number.isInteger(actionCost) || actionCost < 1 || actionCost > 3) return item;
   const variants = spellOverrideVariants(item, actionCost);
   if (!variants.length) return action?.variableActionCost === true && item?.hasVariants === true ? null : item;
@@ -410,7 +402,7 @@ async function castSpellFromEntry({ actor, action, event, entry, item }) {
   if (resourceOk !== false && marksModsAsksForBarrage(item)) {
     const asked = await castThroughBarrageWindow({
       actor,
-      actions: action?.actionCost,
+      actions: action?.activationActionCost ?? action?.actionCost,
       cast: () => pf2eRuntime.castSpell(entry, spell, {
         event,
         rank: action?.castRank ?? action?.rank,
@@ -462,7 +454,7 @@ async function executeNonSpellItem({ actor, action, event, item }) {
     const before = consumableUseSnapshot(item);
     let asked = null;
     if (marksModsAsksForBarrage(item)) {
-      asked = barrageResult(await castThroughBarrageWindow({ actor, actions: action?.actionCost, cast: () => item.consume() }));
+      asked = barrageResult(await castThroughBarrageWindow({ actor, actions: action?.activationActionCost ?? action?.actionCost, cast: () => item.consume() }));
       if (asked.cancelled) return asked;
     } else await item.consume();
     const consumableRevertOp = before ? await consumableRevertOpAfterUse(before, actor) : null;
@@ -621,6 +613,7 @@ export async function executeNativeAction({ actor, action, event, target = null,
     target,
     after: Number.isFinite(cardTimestamp) ? cardTimestamp : null,
     cardMessage,
+    event,
   });
   let result = {
     status: "done",

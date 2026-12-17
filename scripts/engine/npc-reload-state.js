@@ -52,6 +52,9 @@ export function actionReloadCost(action) {
   // erase the backing weapon's actual reload trait, because firing still empties an NPC weapon.
   const profileReload = numericReload(action?.activityProfile?.reloadCost);
   if (profileReload !== null && profileReload > 0) return profileReload;
+  // A melee+ranged pair (Triggerbrand Salvo) pays its gun's reload through pairedReload.
+  const pairedReload = numericReload(action?.activityProfile?.pairedReload);
+  if (pairedReload !== null && pairedReload > 0) return pairedReload;
 
   const traits = [
     ...values(action?.traits),

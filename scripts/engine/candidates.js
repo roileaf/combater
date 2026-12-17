@@ -1,4 +1,5 @@
 import { outOfRangeBuffRecipient } from "./scoring/buffs.js";
+import { outOfReachHealingPatient } from "./scoring/gates.js";
 import { readActionSources } from "../readers/action/reader.js";
 import { readConsumableSpellActions, readSpellActions } from "../readers/spell-reader.js";
 import { npcTacticRejection } from "../rules/npc-tactics.js";
@@ -11,7 +12,7 @@ import { actionExclusionKey, readActionExclusions } from "../state/action-exclus
 import { isDnd5e } from "../system.js";
 import { buildDnd5eCandidates } from "../systems/dnd5e/actions.js";
 
-const REJECTED_SCORE = -900;
+export const REJECTED_SCORE = -900;
 
 function sourcePriority(action, includeUnknown) {
   if (action.source === "spell-curated") return 50;
@@ -74,6 +75,58 @@ function outOfReachPatient(context) {
     .toSorted((left, right) => Number(dying(right)) - Number(dying(left)) || hp(left) - hp(right))[0] ?? null;
 }
 
+// A heal offered as Stride-then-heal for a dying ally, scored as it lands: with the patient next to
+// you. Scored from here it is "no one in reach" (-999), so an unhurt potion carrier never priced the
+// potion that brings the dying ally back up. Null when it is blocked even there.
+// A Medicine check (Battle Medicine, Treat Wounds) or a 0-HP Stabilize can fail or leave them dying:
+// not priced as a sure rescue, it keeps the price it has from here.
+export function scoredNextToDyingPatient(context, action, patient, spells = [], detected = []) {
+  if (!(patient?.conditions?.slugs ?? []).includes("dying")) return null;
+  if (CHECK_OR_ZERO_HP_HEAL.test(String(action?.slug ?? action?.id ?? "").toLowerCase())) return null;
+  const near = (list) => (Array.isArray(list) ? list.map((ally) => (ally === patient || (patient.id != null && ally?.id === patient.id) ? { ...ally, distance: 5 } : ally)) : list);
+  const projected = {
+    ...context,
+    ...(Array.isArray(context?.allies) ? { allies: near(context.allies) } : {}),
+    ...(context?.battlefield ? { battlefield: { ...context.battlefield, allies: near(context.battlefield.allies) } } : {}),
+  };
+  const scored = scoreCandidate(projected, action, spells, detected);
+  return scored.score > REJECTED_SCORE ? { ...scored, pricedAtPatient: true, patientPrice: scored.score } : null;
+}
+
+// A dying ally your own heal (a Heal spell, Lay on Hands) can reach after a Stride: that goes first,
+// and a potion or elixir for the same patient is priced just below it, kept for when nothing else
+// can. A Medicine check can fail, so it doesn't push the potion back.
+const CHECK_OR_ZERO_HP_HEAL = /(?:^|-)(?:battle-medicine|treat-wounds|stabilize|administer-first-aid)$/;
+export function ownHealBeforeConsumable(approachable) {
+  const patientOf = (candidate) => String(candidate?.suggestedTarget?.id ?? "");
+  const best = new Map();
+  for (const candidate of approachable) {
+    if (candidate?.pricedAtPatient !== true || candidate?.activityProfile?.consumable === true) continue;
+    if (CHECK_OR_ZERO_HP_HEAL.test(String(candidate?.slug ?? candidate?.id ?? "").toLowerCase())) continue;
+    const id = patientOf(candidate);
+    if (id && Number(candidate.score) > Number(best.get(id) ?? -Infinity)) best.set(id, Number(candidate.score));
+  }
+  if (!best.size) return approachable;
+  return approachable.map((candidate) => {
+    const own = best.get(patientOf(candidate));
+    return candidate?.pricedAtPatient === true && candidate?.activityProfile?.consumable === true && own !== undefined && Number(candidate.score) >= own
+      ? { ...candidate, score: own - 1 }
+      : candidate;
+  });
+}
+
+// An enemy-targeted action with a set range (Taunt, 30 ft) that has no foe in range yet: the planner may
+// Stride first. The nearest foe beyond that range, or null.
+export function rangedTargetApproachTarget(context, scored) {
+  if (scored?.reason !== t("ScoreReason.NoAttackableEnemyTarget", "No attackable enemy target.")) return null;
+  const targeting = scored?.targetingProfile ?? {};
+  const range = Number(targeting.maxRange);
+  if (targeting.enemy !== true || targeting.area === true || !(range > 0) || scored?.activityProfile?.includesStrike === true) return null;
+  const nearest = contextEnemies(context).filter((entry) => Number.isFinite(Number(entry?.distance)))
+    .toSorted((left, right) => Number(left.distance) - Number(right.distance))[0];
+  return nearest && Number(nearest.distance) > range ? nearest : null;
+}
+
 function preferAction(left, right, includeUnknown) {
   const priorityDelta = sourcePriority(right, includeUnknown) - sourcePriority(left, includeUnknown);
   if (priorityDelta !== 0) return priorityDelta > 0 ? right : left;
@@ -101,6 +154,17 @@ function dedupeDetected(detected, includeUnknown) {
   }
 
   return { detected: [...byKey.values()], duplicates };
+}
+
+// An area attack that catches no enemy from here: worth offering as Stride-then-re-aim. Enemy-
+// flagged areas, and damaging areas with no target flags at all (NPC breath weapons, cones).
+export function areaApproachEligible(action) {
+  const targeting = action?.targetingProfile ?? {};
+  if (targeting.area !== true || action?.activityProfile?.areaHitCount !== 0) return false;
+  if (targeting.enemy === true) return true;
+  if (targeting.ally === true || targeting.self === true) return false;
+  const includes = action?.activityProfile?.includes ?? [];
+  return action?.role === "area-damage" || (Array.isArray(includes) && includes.includes("damage"));
 }
 
 export function buildCandidates(context) {
@@ -153,11 +217,12 @@ export function buildCandidates(context) {
         ? outOfReachPatient(context) : null;
       if (patient) {
         const reference = { id: patient.id, name: patient.name, type: "ally" };
-        approachable.push({ ...scored, available: true, needsApproach: true, suggestedTarget: reference, preferredTarget: reference });
+        const priced = scoredNextToDyingPatient(context, action, patient, spells, detected) ?? scored;
+        approachable.push({ ...priced, available: true, needsApproach: true, suggestedTarget: reference, preferredTarget: reference });
       }
       // An area attack that catches nobody from here (a 15-foot cone with everyone 25 feet away):
       // the planner may Stride into position and re-aim it.
-      if (scored.targetingProfile?.area === true && scored.targetingProfile?.enemy === true && scored.activityProfile?.areaHitCount === 0) {
+      if (areaApproachEligible(scored)) {
         const enemy = contextEnemies(context).filter((entry) => Number.isFinite(Number(entry?.distance)))
           .toSorted((left, right) => Number(left.distance) - Number(right.distance))[0];
         if (enemy) {
@@ -165,8 +230,16 @@ export function buildCandidates(context) {
           approachable.push({ ...scored, available: true, needsApproach: true, suggestedTarget: reference, preferredTarget: reference });
         }
       }
-      // A move-and-Strike or multi-Strike that can't reach yet: a Stride first may bring it in.
-      if (scored.reasons?.[0] === t("ScoreReason.OutOfReachThisTurn", "{name} can't reach an enemy from here.", { name: action.name })) {
+      const rangedApproach = !String(action.source ?? "").endsWith("-unknown") ? rangedTargetApproachTarget(context, scored) : null;
+      if (rangedApproach) {
+        const reference = { id: rangedApproach.id, name: rangedApproach.name, type: "enemy" };
+        approachable.push({ ...scored, available: true, needsApproach: true, suggestedTarget: reference, preferredTarget: reference });
+      }
+      // A move-and-Strike or multi-Strike that can't reach yet: a Stride first may bring it in. So may a
+      // melee Strike activity (Reloading Strike) with nobody in reach.
+      const meleeActivityOutOfReach = scored.reason === t("ScoreReason.NoAttackableEnemyTarget", "No attackable enemy target.")
+        && action.source !== "strike" && action.activityProfile?.includesStrike === true && !(Number(action.range?.max) > 10);
+      if (meleeActivityOutOfReach || scored.reasons?.[0] === t("ScoreReason.OutOfReachThisTurn", "{name} can't reach an enemy from here.", { name: action.name })) {
         const enemy = contextEnemies(context).filter((entry) => Number.isFinite(Number(entry?.distance)))
           .toSorted((left, right) => Number(left.distance) - Number(right.distance))[0];
         if (enemy) {
@@ -177,6 +250,14 @@ export function buildCandidates(context) {
       continue;
     }
     candidates.push(scored);
+    // A heal kept for a lightly hurt creature in reach can still go to a dying ally out of reach.
+    const farPatient = scored.role === "healing" && !scored.needsApproach
+      ? outOfReachHealingPatient(context, context?.profile ?? context?.actor?.profile ?? {}, scored) : null;
+    if (farPatient) {
+      const reference = { id: farPatient.id, name: farPatient.name, type: "ally" };
+      const priced = scoredNextToDyingPatient(context, action, farPatient, spells, detected) ?? scored;
+      approachable.push({ ...priced, available: true, needsApproach: true, suggestedTarget: reference, preferredTarget: reference });
+    }
     // A buff whose best recipient is out of range (Haste on the fighter 40 ft away): also offer it
     // as an approach, so the planner can Stride toward them or add Reach Spell first.
     const farAlly = scored.role === "buff" ? outOfRangeBuffRecipient(context, scored) : null;
@@ -204,5 +285,5 @@ export function buildCandidates(context) {
     const reason = t("Reject.Unconscious", "Unconscious: can't act.");
     return { candidates: [], rejected: [...rejected, ...candidates.map((action) => ({ action, reason }))], detected, approachable: [] };
   }
-  return { candidates, rejected, detected, approachable };
+  return { candidates, rejected, detected, approachable: ownHealBeforeConsumable(approachable) };
 }

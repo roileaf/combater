@@ -117,14 +117,162 @@ function readSaveProfile(action) {
   };
 }
 
-function readDamageProfile(action) {
+// The body of the first @Damage[...] tag, nested brackets kept whole, options ("|...") dropped.
+function firstDamageTagBody(raw) {
+  const start = raw.search(/@Damage\[/i);
+  if (start < 0) return null;
+  let depth = 0;
+  for (let index = start + "@Damage".length; index < raw.length; index += 1) {
+    if (raw[index] === "[") depth += 1;
+    else if (raw[index] === "]" && --depth === 0) return topLevelOptionsCut(raw.slice(start + "@Damage[".length, index));
+  }
+  return null;
+}
+
+// Cut the tag's own "|options" only: a nested "[slashing|options:area-damage]" stays whole.
+function topLevelOptionsCut(body) {
+  let depth = 0;
+  for (let index = 0; index < body.length; index += 1) {
+    if (body[index] === "[" || body[index] === "(") depth += 1;
+    else if (body[index] === "]" || body[index] === ")") depth -= 1;
+    else if (body[index] === "|" && depth === 0) return body.slice(0, index);
+  }
+  return body;
+}
+
+function damageActorLevel(action) {
+  const actor = action?.actor ?? action?.parent ?? null;
+  const level = Number(actor?.level ?? actor?.system?.details?.level?.value);
+  return Number.isFinite(level) && level > 0 ? level : null;
+}
+
+// The expected value of a roll formula with level arithmetic: "(floor((@actor.level -1)/2)+2)d4" at
+// level 5 -> 4d4 -> 10. Null when it names anything but the actor's level, or the level is unknown.
+function levelFormulaAverage(formula, level) {
+  const text = String(formula ?? "")
+    .replace(/@(?:actor\.level|item\.level|actor\.system\.details\.level\.value)\b/g, level == null ? "@" : String(level))
+    .replace(/\s+/g, "");
+  if (/[@[\]{}]/.test(text)) return null;
+  let index = 0;
+  const peek = () => text[index];
+  const FUNCS = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs };
+  function primary() {
+    if (peek() === "(") {
+      index += 1;
+      const value = sum();
+      if (peek() !== ")") throw new Error("paren");
+      index += 1;
+      return value;
+    }
+    const name = text.slice(index).match(/^[a-z]+/)?.[0];
+    if (name && FUNCS[name] && text[index + name.length] === "(") {
+      index += name.length + 1;
+      const args = [sum()];
+      while (peek() === ",") { index += 1; args.push(sum()); }
+      if (peek() !== ")") throw new Error("call");
+      index += 1;
+      return FUNCS[name](...args);
+    }
+    const number = text.slice(index).match(/^\d+(?:\.\d+)?/)?.[0];
+    if (!number) throw new Error("token");
+    index += number.length;
+    return Number(number);
+  }
+  function dice() {
+    let value = primary();
+    while (peek() === "d") {
+      index += 1;
+      const faces = primary();
+      value = Math.max(0, Math.floor(value)) * (faces + 1) / 2;
+    }
+    return value;
+  }
+  function unary() {
+    if (peek() === "-") { index += 1; return -unary(); }
+    if (peek() === "+") { index += 1; return unary(); }
+    return dice();
+  }
+  function product() {
+    let value = unary();
+    while (peek() === "*" || peek() === "/") {
+      const op = text[index++];
+      const right = unary();
+      value = op === "*" ? value * right : value / right;
+    }
+    return value;
+  }
+  function sum() {
+    let value = product();
+    while (peek() === "+" || peek() === "-") {
+      const op = text[index++];
+      const right = product();
+      value = op === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+  try {
+    const value = sum();
+    return index === text.length && Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+// "5d6[fire],(2d6+4)[slashing]" -> [{ formula, types }] split on top-level commas.
+function damageTagParts(body) {
+  const parts = [];
+  let depth = 0;
+  let current = "";
+  for (const char of body) {
+    if (char === "[" || char === "(") depth += 1;
+    if (char === "]" || char === ")") depth -= 1;
+    if (char === "," && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else current += char;
+  }
+  parts.push(current);
+  return parts.map((part) => {
+    const match = part.trim().match(/^(.*?)(?:\[([^\]]*)\])?$/);
+    const formula = String(match?.[1] ?? "").trim().replace(/^\((.*)\)$/, "$1");
+    const types = String(match?.[2] ?? "").split("|")[0].split(",").map((type) => type.trim()).filter((type) => type && type !== "persistent");
+    return { formula, types };
+  }).filter((part) => /\d/.test(part.formula));
+}
+
+function partAverage(formula) {
+  let total = 0;
+  for (const [, sign, count, faces, flat] of String(formula).replace(/\s+/g, "").matchAll(/([+-]?)(?:(\d+)d(\d+)|(\d+))/g)) {
+    const value = faces ? Number(count) * (Number(faces) + 1) / 2 : Number(flat);
+    total += sign === "-" ? -value : value;
+  }
+  return total;
+}
+
+export function readDamageProfile(action) {
   const raw = rawDescription(action);
-  const match = raw.match(/@Damage\[([^\][]+)(?:\[([^\]]+)\])?/i);
-  if (match) {
-    return {
-      formula: String(match[1] ?? "").trim(),
-      type: String(match[2] ?? "").trim() || null,
-    };
+  const body = firstDamageTagBody(raw);
+  const parts = body ? damageTagParts(body) : [];
+  if (parts.length) {
+    const profile = { formula: parts[0].formula, type: parts[0].types.at(-1) ?? null };
+    // A level-scaled formula ("(floor((@actor.level -1)/2)+2)d4"): averaged at the actor's level,
+    // or no average at all when the level is unknown (adding up its integers is meaningless).
+    const scaled = parts.some((part) => /@|[a-z]{3,}\(/i.test(part.formula));
+    const level = scaled ? damageActorLevel(action) : null;
+    const averageOf = (part) => (scaled ? levelFormulaAverage(part.formula, level) : partAverage(part.formula));
+    if (scaled) {
+      const averages = parts.map(averageOf);
+      if (averages.every((value) => value != null)) profile.average = averages.reduce((sum, value) => sum + value, 0);
+      if (parts.length > 1) profile.types = [...new Set(parts.flatMap((part) => part.types))];
+      return profile;
+    }
+    // Several parts (5d6 fire + 5d6 slashing): the first stays the formula; the average and types
+    // cover them all.
+    if (parts.length > 1) {
+      profile.average = parts.reduce((sum, part) => sum + averageOf(part), 0);
+      profile.types = [...new Set(parts.flatMap((part) => part.types))];
+    }
+    return profile;
   }
 
   const text = normalizeText(raw);
@@ -286,9 +434,11 @@ function readEventProfile(text, actionCost) {
   const previousActionRequirements = [];
   const requiresPreviousAction = /\b(?:previous|last|most recent) action\b/.test(text);
   if (requiresPreviousAction) {
-    if (/\bnon-cantrip spell\b/.test(text)) previousActionRequirements.push("non-cantrip-spell");
+    if (/\bnon-?cantrip spell\b/.test(text)) previousActionRequirements.push("non-cantrip-spell");
     else if (/\bcast(?:s|ing)?\b.{0,60}\bspell\b|\bspell\b.{0,30}\bcast\b/.test(text)) previousActionRequirements.push("spell-cast");
     if (/\bstrike\b/.test(text)) previousActionRequirements.push("after-strike");
+    // Foretell Harm: "Cast a non-cantrip Spell that dealt damage" -- a Heal or a Fear doesn't qualify.
+    if (/\bspell that (?:dealt|deals) damage\b/.test(text)) previousActionRequirements.push("damaging-spell");
   }
 
   return {
@@ -296,6 +446,13 @@ function readEventProfile(text, actionCost) {
     eventTriggerOnly: actionCost === "reaction" || (actionCost === 0 && triggers.length > 0) || /\btrigger\b/.test(text),
     previousActionRequirements,
   };
+}
+
+// The "your previous action was ..." requirement read straight from an action's rules text, for actions
+// the classifier can't otherwise classify (Foretell Harm deals its damage next turn).
+export function readPreviousActionGate(action) {
+  const { eventTriggers, previousActionRequirements } = readEventProfile(normalizeText(rawDescription(action)), 0);
+  return previousActionRequirements.length ? { eventTriggers, previousActionRequirements } : null;
 }
 
 function textHasAny(text, values) {
@@ -387,6 +544,12 @@ function readTargetConditionRequirement(action) {
   const requirements = readRequirementsText(action);
   // Maul has no Requirements line: "two claw Strikes against a creature it has Grabbed".
   if (!requirements) return requiresOwnGrab(action) ? { requiresTargetCondition: "grabbed" } : null;
+
+  // "adjacent to a @UUID[...]{Prone} enemy" (Belly Flop): only the Requirements sentence, never the effect.
+  const firstRequirement = requirements.replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1").split(/\.(?:\s|$)/)[0];
+  if (/\bprone (?:creature|target|enemy|foe|opponent)\b|\b(?:creature|target|enemy|foe|opponent) (?:that|who) is prone\b/.test(firstRequirement)) {
+    return { requiresTargetCondition: "prone" };
+  }
 
   const mentionsTarget = /\b(?:creature|target|enemy|foe|opponent|victim)\b/.test(requirements);
   const grabbed = /\bgrabbed\b/.test(requirements);
@@ -571,9 +734,207 @@ function decorateClassificationResult(action, result) {
 
 // Preserve template targeting regardless of which classifier branch produced the result. Multiple
 // templates retain their picker choices; a single template still needs its shape and placement.
+// The actor's own Requirements: a free hand (Dueling Parry, Grapple), being grabbed or restrained
+// (Break Free), an active mutagen (Revivifying Mutagen), an unleashed psyche (Psi Burst). The
+// planner checks them against the actor's state and the earlier steps of the turn.
+// The whole Requirements paragraph: up to the rule line or the paragraph's end (the generic reader
+// stops at the first "effect", which cuts "under the effect of a mutagen" short).
+function readRequirementsParagraph(action) {
+  const raw = rawDescription(action);
+  const html = raw.match(/requirements?\s*<\/strong>([\s\S]*?)(?:<hr|<\/p>)/i)?.[1];
+  return html ? normalizeText(html) : readRequirementsText(action);
+}
+
+function readSelfRequirement(action) {
+  const requirements = readRequirementsParagraph(action);
+  const text = normalizeText(rawDescription(action));
+  const profile = {};
+  if (requirements) {
+    const freeHand = /\b(?:a|one|at least one) (?:free hand|hand free)\b|\bother hands? (?:is |are )?free\b|\bhave your other hand\b|\bhand free\b/.test(requirements);
+    if (freeHand) {
+      profile.requiresFreeHand = true;
+      const trait = requirements.match(/\bweapon with the ([a-z-]+) trait\b/)?.[1];
+      if (trait && /\bor\b/.test(requirements)) profile.freeHandOrWeaponTrait = trait;
+    }
+    const aboutYou = /^\s*you(?:'re| are)\b/.test(requirements);
+    const selfConditions = aboutYou ? ["grabbed", "restrained", "immobilized"].filter((condition) => new RegExp(`\\b${condition}\\b`).test(requirements)) : [];
+    if (selfConditions.length) profile.requiresSelfConditionAny = selfConditions;
+    // "You're wielding a combination weapon" (Touch and Go), "a firearm or crossbow in one hand"
+    // (Reloading Strike), "a loaded one-handed ranged weapon" (Pistol Twirl), "a single one-handed
+    // melee weapon and hold nothing else" (Dueling Parry).
+    const held = {};
+    const trait = requirements.match(/\bwielding an? ([a-z-]+) weapon\b/)?.[1];
+    if (trait === "combination") held.trait = "combination";
+    const oneHanded = requirements.match(/\bwielding an? (?:single |loaded )*one-handed (melee|ranged) weapon\b/);
+    if (oneHanded) { held.hands = 1; held.kind = oneHanded[1]; }
+    if (/\bwielding a firearm or crossbow in one hand\b/.test(requirements)) { held.hands = 1; held.groups = ["firearm", "crossbow"]; }
+    // "You're wielding a loaded firearm" (Black Powder Boost): the shot is part of the action.
+    if (/\bwielding a loaded (firearm|crossbow|ranged weapon)\b/.test(requirements)) {
+      held.loaded = true;
+      const kind = requirements.match(/\bwielding a loaded (firearm|crossbow)\b/)?.[1];
+      if (kind) held.groups = [kind];
+    }
+    if (held.hands && /\bhold nothing else\b/.test(requirements)) held.nothingElse = true;
+    if (Object.keys(held).length) profile.requiresHeldWeapon = held;
+    if (/\bmutagen\b/.test(requirements)) profile.requiresSelfState = "mutagenActive";
+    if (/\bunleash(?:ed)? (?:your )?psyche\b|\bpsyche is unleashed\b|\bunleash psyche\b/.test(requirements)) profile.requiresSelfState = "unleashPsycheActive";
+  }
+  if (profile.requiresSelfState === "mutagenActive" && /\bmutagen(?:'s)? (?:duration )?(?:ends|end)\b|\bends? (?:the|your) mutagen\b|\bmutagen'?s? effects? end|\bending (?:its|the mutagen's|your mutagen's) (?:duration|effects?)\b|\bduration (?:immediately )?ends\b/.test(text)) {
+    profile.endsSelfState = "mutagenActive";
+  }
+  return Object.keys(profile).length ? profile : null;
+}
+
+function targetsEnemyByText(action) {
+  const text = normalizeText(rawDescription(action).replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1"));
+  return /\bagainst (?:an?|the|one|that) (?:adjacent |single |nearby )?(?:enemy|foe|opponent)(?:'s|’s)? [^.]{0,40}\bdc\b/.test(text)
+    || /\bagainst (?:the )?(?:will|fortitude|reflex|perception|deception|stealth)[a-z ]{0,30} dc of an? (?:adjacent )?(?:enemy|foe)\b/.test(text)
+    || /\b(?:an?|one) (?:enemy|foe) of your choice\b/.test(text);
+}
+
+// "then Interact to reload", "Interact to reload a firearm, then make a Strike": the action itself
+// reloads the actor's gun. Not when someone else reloads ("each can Interact to reload"), when it is
+// an either/or ("a ranged Strike or Interact to Reload"), or when only one cost variant reloads.
+function readSelfReload(action) {
+  const text = normalizeText(rawDescription(action).replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1"));
+  if (!/\binteract to reload\b/.test(text)) return false;
+  if (/\b(?:can|may|to) (?:immediately )?interact to reload\b|\bor interact to reload\b/.test(text)) return false;
+  if (/\bif you spent (?:one|two) actions?\b/.test(text)) return false;
+  // A conditional reload ("If you hold a crossbow, Interact to reload") may not happen, and a
+  // reload named as a precondition ("you must Interact to reload", a Requirements line) is not
+  // something the action does.
+  if (/\bif\b[^.]*?,\s*(?:you )?interact to reload\b/.test(text)) return false;
+  if (/\bmust interact to reload\b|\brequirements?\b[^.]*\binteract to reload\b/.test(text)) return false;
+  // Reload THEN the actor's own Strike (Risky Reload, Final Shot, Reloading Trick) leaves the gun
+  // empty, unlike Strike-then-reload (Reloading Strike), which ends loaded.
+  const reloadAt = text.search(/\binteract to reload\b/);
+  const strikeBefore = /\bstrike\b/.test(text.slice(0, reloadAt));
+  if (!strikeBefore && /\b(?:then|and)\b[^.]{0,30}\b(?:make|attempt)s? (?:an? |the )?(?:[a-z]+ ){0,3}?strike\b/.test(text.slice(reloadAt))) return "before";
+  return true;
+}
+
+// "Make a ranged Strike", "make a thrown ranged Strike", "This is a ranged Strike": the actor's own
+// Strike is ranged. Not when it is melee too (melee then ranged, melee-or-ranged), when someone
+// else makes it (the enemy, a squadmate, the eidolon), when it is only a trigger, or when negated.
+const RANGED_STRIKE_PHRASE = /\b(?:(?:make|attempt) (?:an? |the )?(?:[a-z]+ ){0,2}?ranged (?:weapon )?strikes?|this is a ranged strike)\b/g;
+function readsAsRangedStrike(action) {
+  const text = normalizeText(rawDescription(action).replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1"));
+  if (/\bmelee (?:weapon )?strikes?\b|\bmelee or ranged\b|\branged or melee\b/.test(text)) return false;
+  for (const match of text.matchAll(RANGED_STRIKE_PHRASE)) {
+    const sentenceStart = text.lastIndexOf(".", match.index) + 1;
+    const prefix = text.slice(sentenceStart, match.index);
+    // Who makes it, or whether it is negated, is the words right before the verb.
+    if (/\b(?:enemy|enemies|foe|foes|creature|target|attacker|opponent|they|ally|allies|squadmates?|eidolon|animal companion|companion)(?: (?:can|may|will|must))?(?: (?:each|then|also|immediately))*\s*$|\b(?:can'?t|cannot|don'?t|unable to|instead of|without|not|never)\s*$/.test(prefix)) continue;
+    return true;
+  }
+  return false;
+}
+
+// One melee Strike AND one ranged Strike by the actor in a single action (Break Them Down, Triggerbrand
+// Salvo, Stab and Blast, Drifter's Juke). "melee then ranged", "if it succeeds, immediately make a
+// ranged Strike", "one must be ranged and the other melee". Not melee-or-ranged, not someone else's.
+const MELEE_STRIKE = "(?:an? |the )?(?:[a-z]+ ){0,2}?melee (?:weapon )?strikes?";
+const RANGED_STRIKE = "(?:an? |the )?(?:[a-z]+ ){0,2}?ranged (?:weapon )?strikes?";
+const MIXED_PAIR_PATTERNS = [
+  new RegExp(`\\bmake ${MELEE_STRIKE}\\b[^.;]*?\\b(?:and )?then (?:make )?${RANGED_STRIKE}\\b`),
+  new RegExp(`\\bmake ${MELEE_STRIKE}\\b.{0,240}?\\b(?:you can )?immediately make ${RANGED_STRIKE}\\b`),
+  new RegExp(`\\b(?:one|the other) (?:strike )?must be ${RANGED_STRIKE}\\b.{0,160}?\\b(?:the other|one) (?:strike )?must be ${MELEE_STRIKE}\\b`),
+  new RegExp(`\\b(?:one|the other) (?:strike )?must be ${MELEE_STRIKE}\\b.{0,160}?\\b(?:the other|one) (?:strike )?must be ${RANGED_STRIKE}\\b`),
+];
+const SQUAD_STRIKER = /\b(?:enemy|enemies|foe|foes|creature|target|attacker|opponent|they|ally|allies|squadmates?|eidolon|animal companion|companion)(?: (?:can|may|will|must))?(?: (?:each|then|also|immediately))*\s*$/;
+function readMixedStrikePair(action) {
+  const text = normalizeText(rawDescription(action).replace(/@\w+\[[^\]]*\](?:\{([^}]*)\})?/g, "$1"));
+  if (/\bmelee or ranged\b|\branged or melee\b/.test(text)) return null;
+  for (const [patternIndex, pattern] of MIXED_PAIR_PATTERNS.entries()) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const sentenceStart = text.lastIndexOf(".", match.index) + 1;
+    if (SQUAD_STRIKER.test(text.slice(sentenceStart, match.index))) continue;
+    // "If the Strike is successful, you can immediately make a ranged Strike": no hit, no second shot.
+    const secondStrikeNeedsHit = /\bif the (?:melee )?strike (?:is successful|hits|succeeds)\b[^.]*?\b(?:you can )?immediately make an? (?:[a-z]+ ){0,2}?ranged\b/.test(text);
+    // "melee, then ranged" / "if it hits, immediately make a ranged Strike" are one weapon (a combination
+    // weapon); "one must be ranged using your firearm, the other melee using your melee weapon" are two.
+    // "a firearm with an attached bayonet or reinforced stock" (Stab and Blast): the melee Strike may be
+    // the attachment, its own item attached to the gun.
+    const attachedMelee = /\bwith an? attached (?:bayonet|\w+ stock|melee|weapon)\b/.test(text);
+    return { secondStrikeNeedsHit, sameWeapon: patternIndex < 2, attachedMelee };
+  }
+  return null;
+}
+
+// The action's text without its Trigger (see the end rule below).
+function textWithoutTrigger(action) {
+  const marked = rawDescription(action)
+    .replace(/<\/p>|<br\s*\/?>/gi, " \u00b6 ")
+    .replace(/<strong>\s*(?:requirements?|effect|frequency|special|critical|success|failure)\b/gi, " \u00b6 $&");
+  // Ends at the first of: a sentence end (not an abbreviation such as "5 ft."), a paragraph
+  // boundary, or a Requirements/Effect/Frequency label (plain text or <strong>).
+  const body = normalizeText(marked).replace(
+    /\btrigger\b.*?(?:(?<!\b(?:ft|min|rd|rds|etc|vs|ex|approx))\.(?=\s|$)|\u00b6|(?=\b(?:requirements?|effect|frequency)\b)|$)/g,
+    " ",
+  );
+  return `${normalizeText([action?.name, action?.label, action?.slug].filter(Boolean).join(" "))} ${body}`;
+}
+
 export function classifySystemAction(action, parsedCost) {
   const result = decorateClassificationResult(action, classifySystemActionBase(action, parsedCost));
   if (!result) return result;
+  const selfRequirement = readSelfRequirement(action);
+  if (selfRequirement) result.activityProfile = { ...(result.activityProfile ?? {}), ...selfRequirement };
+  // Guardian feats that Taunt as part of the action (Taunting Strike, AoN Feats 7843: "you Taunt the target"):
+  // the target is taunted, and a Guardian keeps one Taunt at a time (AoN Actions 3304).
+  if (!result.activityProfile?.targetMark && /\byou taunt (?:the|that|a|an|one) (?:target|creature|enemy|foe)\b/.test(normalizeText(rawDescription(action)))) {
+    result.activityProfile = { ...(result.activityProfile ?? {}), targetMark: "taunted" };
+  }
+  const mixedPair = result.activityProfile?.includesStrike === true ? readMixedStrikePair(action) : null;
+  if (mixedPair) {
+    // Two Strikes in one action, one melee and one ranged. It runs as itself (never split into backing
+    // Strikes), is priced as both Strikes, and its ranged half fires the held gun: it needs one loaded
+    // and leaves it empty. Drifter's Juke's Steps are optional and not modelled.
+    const { requiresBackingStrike, strideCount, fixedDistance, safeMovement, ...profile } = result.activityProfile;
+    const textForMap = normalizeText(rawDescription(action));
+    const sharedMap = /\bdoesn.t increase until you.ve made both|counts? as two attacks|each attack counts toward/.test(textForMap);
+    result.activityProfile = {
+      ...profile,
+      includes: ["strike", "strike"],
+      mixedStrikePair: true,
+      firesHeldGun: true,
+      ...(mixedPair.secondStrikeNeedsHit ? { secondStrikeNeedsHit: true } : {}),
+      ...(mixedPair.sameWeapon ? { pairsSameWeapon: true } : {}),
+      ...(mixedPair.attachedMelee ? { pairsAttachedMelee: true } : {}),
+      ...(sharedMap ? { mapAttacks: 2 } : { mapAppliesPerStrike: true }),
+    };
+    if (result.role === "mobility-attack") {
+      result.role = "damage";
+      result.targetingProfile = { enemy: true, reach: true };
+    }
+  } else if (result.activityProfile?.includesStrike === true && !result.activityProfile.backingStrikeFilter
+    && /\bmake a fist strike\b/.test(actionText(action))) {
+    // "Make a fist Strike" (Shoulder Check): valued as the fist, never the best weapon in hand.
+    result.activityProfile = { ...result.activityProfile, backingStrikeFilter: "unarmed", requiresBackingStrike: true };
+  } else if (result.activityProfile?.includesStrike === true && !result.activityProfile.backingStrikeFilter && readsAsRangedStrike(action)) {
+    // Only a marker for "this Strike is ranged" (personality, approach); it asks for no backing Strike.
+    result.activityProfile = { ...result.activityProfile, backingStrikeFilter: "ranged" };
+  } else if (result.activityProfile?.includesStrike === true && !result.activityProfile.backingStrikeFilter
+    && /\bmake a melee strike\b/.test(actionText(action))) {
+    // "Make a melee Strike" (Combat Assessment): never with a bow. A marker only; it asks for no backing Strike.
+    result.activityProfile = { ...result.activityProfile, meleeStrikeOnly: true };
+  }
+  const selfReload = result.activityProfile?.reload !== true ? readSelfReload(action) : false;
+  if (selfReload) {
+    const includes = Array.isArray(result.activityProfile?.includes) ? result.activityProfile.includes : [];
+    result.activityProfile = {
+      ...(result.activityProfile ?? {}),
+      includes: includes.includes("reload") ? includes : [...includes, "reload"],
+      ...(selfReload === "before" ? { reloadsBeforeOwnStrike: true } : { reload: true }),
+    };
+  }
+  // "a check against an enemy's Will DC", "an enemy of your choice": the target is an enemy, never
+  // the actor (Battle Assessment, Leading Dance were aimed at their own user).
+  const targeting = result.targetingProfile ?? {};
+  if (!targeting.enemy && !targeting.ally && targetsEnemyByText(action)) {
+    result.targetingProfile = { ...targeting, enemy: true, self: false };
+  }
   const templateProfile = readTemplateProfile(action);
   if (templateProfile) {
     result.targetingProfile = {
@@ -588,7 +949,9 @@ function classifySystemActionBase(action, parsedCost) {
   const actionCost = parsedCost?.actionCost;
   if (parsedCost?.passive || actionCost === null || actionCost === undefined) return null;
 
-  const text = actionText(action);
+  // "If your last action or activity this round included a ranged Strike ..., use the same multiple
+  // attack penalty" (Clear a Path) names a Strike only to set the MAP; the action makes none.
+  const text = actionText(action).replace(/\bif your last action or activity this round included an? (?:[a-z]+ )?strikes?\b[^.]*\./g, " ");
   const traits = actionTraits(action);
   const category = actionCategory(action);
   const saveProfile = readSaveProfile(action);
@@ -609,7 +972,9 @@ function classifySystemActionBase(action, parsedCost) {
 
   const isReaction = actionCost === "reaction";
   const isFree = actionCost === 0;
-  const mentionsStrike = /\bstrikes?\b/.test(text);
+  // A reaction's Trigger often names an enemy's Strike ("target of a physical ranged Strike"); that
+  // Strike is not the actor's. Only a Strike named outside the Trigger makes it an attack.
+  const mentionsStrike = /\bstrikes?\b/.test(isReaction ? textWithoutTrigger(action) : text);
   const offensive = category === "offensive" || traits.includes("attack") || mentionsStrike || Boolean(saveProfile || damageProfile);
 
   // "Summons two Medium undead entities": a summon, even when the text goes on to describe what the
@@ -842,6 +1207,25 @@ function classifySystemActionBase(action, parsedCost) {
   }
 
   if (traits.includes("stance") || /\benter (?:the |a )?stance\b/.test(text)) {
+    // A stance impulse that gives your own attacks nothing (Air Shroud's -1 to ranged attacks through
+    // the aura, Thermal Nimbus) protects rather than sets up this turn's attacks. Impulses only: other
+    // stances (an NPC's Broadcast Stance) can set up spells and saves this text test doesn't read.
+    const helpsOwnAttacks = !traits.includes("impulse")
+      || /\b(?:bonus|additional|extra)\b[^.]{0,60}\b(?:attacks?|strikes?|damage)\b/.test(text)
+      || /\bcan make\b[^.]{0,60}\b(?:attacks?|strikes?)\b/.test(text)
+      || /\byour (?:unarmed |melee |ranged )?(?:strikes?|attacks?)\b/.test(text);
+    if (!helpsOwnAttacks) {
+      return inferred("defense", {
+        activityProfile: {
+          ...baseProfile(["defense"]),
+          stance: true,
+        },
+        targetingProfile: { self: true },
+        gatingProfile,
+        confidence: "medium",
+        reasons: [t("ActReason.StanceProtects", "Stance protects rather than sets up attacks.")],
+      });
+    }
     return inferred("setup", {
       activityProfile: {
         ...baseProfile(["setup"]),
@@ -1038,7 +1422,8 @@ function classifySystemActionBase(action, parsedCost) {
         consumable: true,
         interactDraw: Number(parsedCost?.interactDrawCost) > 0,
       },
-      targetingProfile: { ally: true, self: true },
+      // Feeding a potion or elixir to someone else means being adjacent to them.
+      targetingProfile: { ally: true, self: true, reach: true, maxRange: 5 },
       damageProfile,
       gatingProfile,
       confidence: damageProfile ? "high" : "medium",
@@ -1473,6 +1858,8 @@ function classifySystemActionBase(action, parsedCost) {
         delayedMap: mentionsDelayedMap,
         ...(mapAttacks !== null ? { mapAttacks } : {}),
         ...(distinctStrikeCount ? { includes: Array(distinctStrikeCount).fill("strike"), requiresDistinctTargets: true, distinctStrikeCount } : {}),
+        // "each against a different target, until ... you miss": every Strike needs a new foe.
+        ...(distinctStrikeCount && /\buntil\b.{0,80}\bmiss/.test(text) ? { chainUntilMiss: true } : {}),
         ...backingStrikeProfile,
       },
       targetingProfile: {

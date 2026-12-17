@@ -66,6 +66,9 @@ export const GUNSLINGER_SUBCLASS_TACTICS = {
   "way-of-the-spellshot": {
     "label": "Way of the Spellshot",
     "classSlug": "gunslinger",
+    "actions": {
+      "thoughtful-reload": 24
+    },
     "spell": 6,
     "rangedStrike": 12,
     "roles": {
@@ -78,6 +81,9 @@ export const GUNSLINGER_SUBCLASS_TACTICS = {
   "way-of-the-triggerbrand": {
     "label": "Way of the Triggerbrand",
     "classSlug": "gunslinger",
+    "actions": {
+      "touch-and-go": 24
+    },
     "meleeStrike": 6,
     "rangedStrike": 10,
     "roles": {

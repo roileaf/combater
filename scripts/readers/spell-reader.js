@@ -1,6 +1,7 @@
 import { findCuratedSpell } from "../catalog/spells/index.js";
 import { heightenedSpellForRank, spellBaseRank, spellNameForRank } from "../engine/spell/heightening.js";
-import { classifySpell } from "../engine/spell/classifier.js";
+import { classifySpell, readDamageProfile } from "../engine/spell/classifier.js";
+import { spellOverrideVariants, spellWithOverlay } from "../engine/spell/variants.js";
 import { parseActionText, slugify } from "../engine/action/text.js";
 import { contextActorDocument } from "../engine/actor-context.js";
 import { hasEnemyWithinRange } from "../engine/target-pool.js";
@@ -25,6 +26,22 @@ function targetingForSpellActionCost(slug, actionCost, profile) {
   return profile;
 }
 
+// Heal and Harm, 2 actions: "increase the Hit Points restored by 8", heightened (+1) by 8 more (AoN).
+// Only the healing (Heal on the living, Harm on undead); not the damage, not the 1- or 3-action version.
+function withTwoActionHealBonus(action) {
+  if (!["heal", "harm"].includes(action?.slug) || action.role !== "healing") return action;
+  if (Number(action.activationActionCost ?? action.actionCost) !== 2) return action;
+  const rank = Number(action.castRank ?? action.rank);
+  const base = Number(action.damageProfile?.average ?? action.activityProfile?.averageDamage);
+  if (!Number.isFinite(rank) || rank < 1 || !Number.isFinite(base)) return action;
+  const average = base + 8 * rank;
+  return {
+    ...action,
+    ...(action.damageProfile ? { damageProfile: { ...action.damageProfile, average, formula: `${action.damageProfile.formula ?? ""}+${8 * rank}` } } : {}),
+    ...(action.activityProfile ? { activityProfile: { ...action.activityProfile, averageDamage: average } } : {}),
+  };
+}
+
 // The spell's own range ("30 feet", "touch") when the tactic didn't record one, so Stabilize and
 // Spirit Link aren't planned on an ally 55 ft away.
 function withSpellRange(profile, item) {
@@ -33,6 +50,29 @@ function withSpellRange(profile, item) {
   const feet = /touch/.test(text) ? 5 : Number(text.match(/(\d+)\s*(?:feet|foot|ft)/)?.[1]);
   if (!Number.isFinite(feet) || feet <= 0) return profile;
   return { ...(profile ?? {}), maxRange: feet, ...(feet === 5 && /touch/.test(text) ? { touch: true } : {}) };
+}
+
+// Blazing Bolt keeps its damage only in its action-cost overlays (1 action 2d6; 2 or 3 actions 4d6
+// per ray), so the base item reads as no damage. Read the overlay this cast uses, heightened to the
+// cast rank. Only when the base spell carries no damage of its own: Heal and Harm keep theirs.
+function overlayDamageForActionCost(item, castRank, actionCost) {
+  if (!Number.isInteger(actionCost)) return null;
+  const variants = spellOverrideVariants(item, actionCost)
+    .filter(({ overlay }) => Object.keys(overlay?.system?.damage ?? {}).length)
+    .toSorted((left, right) => Number(left.overlay?.sort ?? 0) - Number(right.overlay?.sort ?? 0));
+  if (!variants.length) return null;
+  const variantItem = heightenedSpellForRank(spellWithOverlay(item, variants[0].overlay), castRank);
+  const profile = readDamageProfile(variantItem);
+  return Number(profile?.average) > 0 ? profile : null;
+}
+
+// "For each additional action ... an additional ray at a different target" (Blazing Bolt): a cast
+// for N actions hits up to N different creatures, each for the overlay's per-ray damage.
+function withPerRayTargets(profile, variant, item, tactic, actionCost) {
+  if (!variant || !(actionCost > 1) || tactic?.activityProfile?.damageScalesWithActions !== true) return profile;
+  const text = String(systemValue(item?.system?.description) ?? item?.system?.description?.value ?? "").replace(/<[^>]+>/g, " ").toLowerCase();
+  if (!/\b(?:a|each) (?:different|separate) target\b|\bdifferent targets\b/.test(text)) return profile;
+  return { ...(profile ?? {}), maxTargets: actionCost };
 }
 
 export function readSpellActions(context) {
@@ -66,12 +106,14 @@ export function readSpellActions(context) {
       const rankSuffix = Number.isFinite(castRank) && castRank !== rank ? `-r${castRank}` : "";
       const actionIdBase = `${variantGroup}${rankSuffix}`;
 
+      const baseDamageAverage = Number(tactic?.damageProfile?.average ?? readDamageProfile(effectiveItem)?.average);
       return actionCosts.map((actionCost) => {
-        const targetingProfile = withPsiRange(
+        const variant = baseDamageAverage > 0 ? null : overlayDamageForActionCost(item, castRank, actionCost);
+        const targetingProfile = withPerRayTargets(withPsiRange(
           targetingForSpellActionCost(slug, actionCost, withSpellRange(tactic?.targetingProfile ?? null, effectiveItem)),
           item,
           slug,
-        );
+        ), variant, effectiveItem, tactic, actionCost);
         const maxRange = Number(targetingProfile?.maxRange ?? targetingProfile?.range);
         const enemyInRange = targetingProfile?.enemy !== true || hasEnemyWithinRange(context, maxRange);
         return {
@@ -102,10 +144,12 @@ export function readSpellActions(context) {
         variantGroup,
         variableActionCost: actionCosts.length > 1,
         role: tactic?.role ?? "unknown",
-        activityProfile: tactic?.activityProfile ?? null,
+        activityProfile: variant
+          ? { ...(tactic?.activityProfile ?? {}), averageDamage: variant.average, damageScalesWithActions: false }
+          : tactic?.activityProfile ?? null,
         targetingProfile,
         saveProfile: tactic?.saveProfile ?? null,
-        damageProfile: tactic?.damageProfile ?? null,
+        damageProfile: variant ?? tactic?.damageProfile ?? null,
         setupFor: tactic?.setupFor ?? [],
         reasons: tactic?.reasons ?? [],
         rank,
@@ -124,7 +168,7 @@ export function readSpellActions(context) {
         location: systemValue(item.system?.location),
         time: systemValue(effectiveItem.system?.time) ?? "2",
         };
-      }).flatMap(expandSpellTacticalActions);
+      }).flatMap(expandSpellTacticalActions).map(withTwoActionHealBonus);
     });
   });
 }
@@ -214,6 +258,8 @@ export function readConsumableSpellActions(context) {
     const availability = readConsumableSpellAvailability(item, bestEntry);
     const itemUses = consumableUses(item);
     const variantGroup = `consumable-spell-${item.id ?? item._id ?? slug}`;
+    // A stowed wand or scroll is drawn first (Interact): one more action before the activation.
+    const drawCost = consumableDrawCost(item);
 
     return actionCosts.map((actionCost) => {
       const targetingProfile = targetingForSpellActionCost(slug, actionCost, withSpellRange(tactic?.targetingProfile ?? null, embeddedSpell));
@@ -224,7 +270,8 @@ export function readConsumableSpellActions(context) {
       id: actionCosts.length > 1 ? `${variantGroup}-${actionCost}a` : variantGroup,
       name: curatedForRank?.name ?? embeddedSpell.name,
       slug,
-      actionCost,
+      actionCost: actionCost + drawCost,
+      ...(drawCost ? { activationActionCost: actionCost, interactDrawCost: drawCost } : {}),
       actualActionCost: parsedTime.actionCost,
       actionCostOptions: actionCosts,
       actionGlyph: embeddedSpell.actionGlyph ?? null,
@@ -242,7 +289,7 @@ export function readConsumableSpellActions(context) {
       variantGroup,
       variableActionCost: actionCosts.length > 1,
       role: tactic?.role ?? "unknown",
-      activityProfile: tactic?.activityProfile ?? null,
+      activityProfile: drawCost ? { ...(tactic?.activityProfile ?? {}), includes: [...new Set([...(tactic?.activityProfile?.includes ?? []), "interact"])] } : (tactic?.activityProfile ?? null),
       targetingProfile,
       saveProfile: tactic?.saveProfile ?? null,
       damageProfile: tactic?.damageProfile ?? null,
@@ -270,8 +317,15 @@ export function readConsumableSpellActions(context) {
       time: systemValue(embeddedSpell.system?.time) ?? "2",
       consumableItem: item,
       };
-    }).flatMap(expandSpellTacticalActions);
+    }).flatMap(expandSpellTacticalActions).map(withTwoActionHealBonus);
   });
+}
+
+function consumableDrawCost(item) {
+  const usage = String(item?.system?.usage?.value ?? "").toLowerCase();
+  if (!usage.includes("held")) return 0;
+  const equipped = item?.system?.equipped ?? {};
+  return equipped.carryType === "held" || Number(equipped.handsHeld) > 0 ? 0 : 1;
 }
 
 function compactSaveProfile(tactic) {

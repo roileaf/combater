@@ -57,6 +57,7 @@ export const RANGER_ACTIONS = [
       includes: ['strike'],
       includesStrike: true,
       focusedStrike: true,
+      backingStrikeFilter: 'ranged',
     },
     targetingProfile: {
       enemy: true,

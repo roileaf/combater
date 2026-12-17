@@ -81,7 +81,15 @@ export function targetAlreadyHasBuff(entity, action) {
   const slug = slugText(action?.slug ?? action?.id);
   const immunity = [...IMMUNITY_AFTER_CAST.entries()].find(([key]) => slug === key || slug.endsWith(`-${key}`))?.[1] ?? [];
   if (immunity.some((effect) => hasEffect(entity, effect))) return true;
+  // A 1-round composition (Courageous Anthem) cast last turn ends as this turn starts: re-casting it is the loop.
+  if (isOneRoundComposition(action)) return false;
   return activeBuffKeys(action).some((key) => hasCondition(entity, key) || hasEffect(entity, key));
+}
+
+function isOneRoundComposition(action) {
+  const system = action?.item?.system ?? {};
+  const traits = [...(system.traits?.value ?? []), ...(Array.isArray(action?.traits) ? action.traits : [])].map((trait) => String(trait).toLowerCase());
+  return traits.includes("composition") && /^1 round$/i.test(String(system.duration?.value ?? "").trim());
 }
 
 function selfReference(context) {
@@ -202,6 +210,23 @@ function buffRecipientValue(context, action, recipient) {
 export function buffAlreadyCoversEveryone(context, action) {
   const recipients = buffRecipients(context, action).filter((recipient) => recipient?.entity && hpPercent(recipient.entity) > 0);
   return recipients.length > 0 && recipients.every((recipient) => targetAlreadyHasBuff(recipient.entity, action));
+}
+
+// A lasting, unsustained spell that only ever affects the caster (no ally, enemy or area), whose own
+// "Spell Effect: <name>" is still on them (Untamed Shift's 1 minute). Short buffs like Shield ("until the
+// start of your next turn") are never lasting, so last turn's copy never blocks them.
+export function selfSpellEffectActive(context, action, profile = null) {
+  const activity = action?.activityProfile ?? {};
+  const targeting = action?.targetingProfile ?? {};
+  if (action?.item?.type !== "spell" || activity.lastingDuration !== true || activity.sustained === true) return false;
+  if (targeting.self !== true || targeting.ally || targeting.enemy || targeting.area || isSummonBuff(action)) return false;
+  const slug = slugText(action?.item?.system?.slug ?? action?.slug ?? action?.name);
+  if (!slug) return false;
+  const own = `spell-effect-${slug}`;
+  const effects = (profile ?? context?.profile ?? context?.actor?.profile)?.effects;
+  const list = Array.isArray(effects) ? effects : Array.from(effects ?? []);
+  return list.some((effect) => [effect?.slug, effect?.name, effect?.label].map((value) => slugText(value ?? ""))
+    .some((value) => value === own || value.startsWith(`${own}-`)));
 }
 
 // The ally a buff would go to if range didn't matter, when that ally is out of range: the planner

@@ -24,23 +24,24 @@ function strideStrikePlan(context, profile, strike, readyStrikes, maxStrides = 2
   // target says nothing about whether the rapier needs a Stride first.
   const ranged = isRangedStrike(strike);
   const sameKindStrikes = readyStrikes.filter((ready) => isRangedStrike(ready) === ranged);
+  const slack = diagonalReachSlack(reach);
   const approach = (target) => {
     const distance = target?.distance ?? Infinity;
     if (readyStrikeCanReach(sameKindStrikes, target)) return null;
-    if (canStep && distance <= reach + 5) {
+    if (canStep && distance <= reach + 5 + slack) {
       const attackCenter = bestReachableAttackCenter(context, target, 5, reach);
       if (attackCenter) return { target, strides: 1, movement: "step", attackCenter };
-      if (canMoveIntoReach(context, target, 5, reach)) return { target, strides: 1, movement: "step" };
+      if (distance <= reach + 5 && canMoveIntoReach(context, target, 5, reach)) return { target, strides: 1, movement: "step" };
     }
-    if (maxStrides >= 1 && distance <= oneStride) {
+    if (maxStrides >= 1 && distance <= oneStride + slack) {
       const attackCenter = bestReachableAttackCenter(context, target, speed, reach);
       if (attackCenter) return { target, strides: 1, attackCenter };
-      if (canMoveIntoReach(context, target, speed, reach)) return { target, strides: 1 };
+      if (distance <= oneStride && canMoveIntoReach(context, target, speed, reach)) return { target, strides: 1 };
     }
-    if (maxStrides >= 2 && distance <= twoStrides) {
+    if (maxStrides >= 2 && distance <= twoStrides + slack) {
       const attackCenter = bestReachableAttackCenter(context, target, speed * 2, reach);
       if (attackCenter) return { target, strides: 2, attackCenter };
-      if (canMoveIntoReach(context, target, speed * 2, reach)) return { target, strides: 2 };
+      if (distance <= twoStrides && canMoveIntoReach(context, target, speed * 2, reach)) return { target, strides: 2 };
     }
     return null;
   };
@@ -50,18 +51,38 @@ function strideStrikePlan(context, profile, strike, readyStrikes, maxStrides = 2
   const userTargets = new Set(contextTargets(context).map((target) => target?.id ?? target?.name));
   // Every reachable target gets a plan (cheapest first); scoring then picks between them with the
   // full target ranking (focus fire, wounded enemies), not canvas order.
-  return targets
+  const ranked = targets
     .map((target, order) => ({ plan: approach(target), order }))
     .filter((entry) => entry.plan)
     .toSorted((left, right) => approachCost(left.plan) - approachCost(right.plan)
       || Number(!userTargets.has(left.plan.target?.id ?? left.plan.target?.name)) - Number(!userTargets.has(right.plan.target?.id ?? right.plan.target?.name))
       || (left.plan.target?.distance ?? Infinity) - (right.plan.target?.distance ?? Infinity)
       || left.order - right.order)
-    .slice(0, MAX_COMPOSITE_TARGETS)
     .map((entry) => entry.plan);
+  // A foe this turn's Strikes can drop is worth the walk even past the three cheapest approaches.
+  const kept = ranked.slice(0, MAX_COMPOSITE_TARGETS);
+  const finisher = ranked.slice(MAX_COMPOSITE_TARGETS).find((plan) => droppableThisTurn(strike, plan));
+  return finisher ? [...kept, finisher] : kept;
 }
 
 const MAX_COMPOSITE_TARGETS = 3;
+
+// A reach weapon's target distance counts diagonals from the actor's square, but after a move the
+// count restarts: a foe one diagonal past Speed + reach may still be in reach after the move. Only
+// the grid check (an attack square found) may accept a target in that band.
+function diagonalReachSlack(reach) {
+  return reach >= 10 ? 5 : 0;
+}
+
+// The approach's Strike plus one Strike per action left this turn, at average damage, drop the
+// target's known remaining HP.
+function droppableThisTurn(strike, plan) {
+  const left = Number(plan.target?.hpValue);
+  const damage = candidateAverageDamage(strike);
+  if (!Number.isFinite(left) || left <= 0 || !(damage > 0)) return false;
+  const hits = 1 + Math.max(0, 2 - plan.strides);
+  return damage * hits >= left;
+}
 
 function approachCost(plan) {
   return plan.strides * 2 - (plan.movement === "step" ? 1 : 0);
@@ -115,6 +136,8 @@ export function readStrideStrikeActivities(context, readyStrikes) {
       traits: strike.traits,
       averageDamage: candidateAverageDamage(strike) || null,
       damageProfile: strike.damageProfile ?? null,
+      // An empty reload weapon: the planner charges its Reload before this shot.
+      ...(strike.startsUnloaded ? { startsUnloaded: true } : {}),
       preferredTarget: target,
       role: "mobility-attack",
       activityProfile: {
@@ -151,29 +174,52 @@ export function readStrideStrikeActivities(context, readyStrikes) {
 function strideMultiattackPlan(context, profile, reach, maxStrides, canStep = false, intrinsicStrides = 0) {
   const speed = movementRange(profile);
   const intrinsicMovement = speed * Math.max(0, Number(intrinsicStrides) || 0);
+  const slack = diagonalReachSlack(reach);
   for (const target of [...contextTargets(context), ...contextEnemies(context)].filter(canAttackTarget)) {
     const distance = target?.distance ?? Infinity;
     if (distance <= intrinsicMovement + reach) continue;
-    if (canStep && distance <= intrinsicMovement + reach + 5) {
+    if (canStep && distance <= intrinsicMovement + reach + 5 + slack) {
       const attackCenter = bestReachableAttackCenter(context, target, intrinsicMovement + 5, reach);
       if (attackCenter) return { target, strides: 1, movement: "step", attackCenter };
-      if (canMoveIntoReach(context, target, intrinsicMovement + 5, reach)) return { target, strides: 1, movement: "step" };
+      if (distance <= intrinsicMovement + reach + 5 && canMoveIntoReach(context, target, intrinsicMovement + 5, reach)) return { target, strides: 1, movement: "step" };
     }
-    if (maxStrides >= 1 && distance <= intrinsicMovement + speed + reach) {
+    if (maxStrides >= 1 && distance <= intrinsicMovement + speed + reach + slack) {
       const attackCenter = bestReachableAttackCenter(context, target, intrinsicMovement + speed, reach);
       if (attackCenter) return { target, strides: 1, attackCenter };
-      if (canMoveIntoReach(context, target, intrinsicMovement + speed, reach)) return { target, strides: 1 };
+      if (distance <= intrinsicMovement + speed + reach && canMoveIntoReach(context, target, intrinsicMovement + speed, reach)) return { target, strides: 1 };
     }
-    if (maxStrides >= 2 && distance <= intrinsicMovement + speed * 2 + reach) {
+    if (maxStrides >= 2 && distance <= intrinsicMovement + speed * 2 + reach + slack) {
       const attackCenter = bestReachableAttackCenter(context, target, intrinsicMovement + speed * 2, reach);
       if (attackCenter) return { target, strides: 2, attackCenter };
-      if (canMoveIntoReach(context, target, intrinsicMovement + speed * 2, reach)) return { target, strides: 2 };
+      if (distance <= intrinsicMovement + speed * 2 + reach && canMoveIntoReach(context, target, intrinsicMovement + speed * 2, reach)) return { target, strides: 2 };
     }
   }
   return null;
 }
 
-export function readStrideMultiattackActivities(context, generatedActivities) {
+// A stationary activity that makes one melee Strike (Spellstrike), as its own profile says. A Step or
+// Stride may bring it into the reach of the magus's own melee weapon.
+function stationaryMeleeStrikeActivity(action) {
+  const activity = action?.activityProfile ?? {};
+  const includes = Array.isArray(activity.includes) ? activity.includes : [];
+  if (activity.includesStrike !== true || activity.requiresBackingStrike || activity.inOwnSpace === true) return false;
+  if (Number(activity.strideCount) > 0 || includes.includes("stride") || includes.includes("step")) return false;
+  if (includes.filter((part) => part === "strike").length !== 1) return false;
+  if (["reaction", "free"].includes(String(action?.actionType ?? "")) || action?.trigger) return false;
+  if (Number(action?.range?.max) > 10 || Number(action?.targetingProfile?.maxRange) > 10) return false;
+  // Spellstrike says so in its profile; its rules text: "Make a melee Strike" (AoN Actions ID 4260).
+  return activity.spellstrike === true;
+}
+
+// The farthest a ready melee weapon reaches (a halberd 10 ft), else the actor's own reach.
+function readyMeleeReach(readyStrikes, profile) {
+  const reaches = (readyStrikes ?? [])
+    .filter((strike) => strike?.available !== false && !isRangedStrike(strike))
+    .map(strikeMeleeReach);
+  return reaches.length ? Math.max(...reaches) : meleeReach(profile);
+}
+
+export function readStrideMultiattackActivities(context, generatedActivities, readyStrikes = []) {
   const profile = contextProfile(context);
   const standFirst = canStandBeforeMovement(profile);
   const canStep = !standFirst && !movementBlockingCondition(profile, { slug: "step" });
@@ -188,13 +234,15 @@ export function readStrideMultiattackActivities(context, generatedActivities) {
     const rangedOnly = String(action.activityProfile?.backingStrikeFilter ?? "").startsWith("ranged");
     return action.available !== false
       && !rangedOnly
-      && action.activityProfile?.requiresBackingStrike
-      && (stationaryMultiattack || intrinsicMoveAndStrike);
+      && ((action.activityProfile?.requiresBackingStrike && (stationaryMultiattack || intrinsicMoveAndStrike))
+        || stationaryMeleeStrikeActivity(action));
   });
   if (!approachActivities.length) return [];
 
-  const reach = meleeReach(profile);
+  const actorReach = meleeReach(profile);
+  const weaponReach = readyMeleeReach(readyStrikes, profile);
   return approachActivities.flatMap((action) => {
+    const reach = stationaryMeleeStrikeActivity(action) ? weaponReach : actorReach;
     const abilityCost = Number(action.actionCost);
     const standCost = standFirst ? 1 : 0;
     const maxPrecedingStrides = Math.max(0, 3 - abilityCost - standCost);
@@ -233,6 +281,8 @@ export function readStrideMultiattackActivities(context, generatedActivities) {
         removesCondition: standFirst ? "prone" : null,
         precedingMoveAtomCount: strides + (standFirst ? 1 : 0),
         abilityActionCost: abilityCost,
+        // The move ends in reach of its target: the Strike that follows is the stationary activity itself.
+        ...(stationaryMeleeStrikeActivity(action) ? { movesIntoStrikeReach: true } : {}),
       },
       targetingProfile: {
         ...action.targetingProfile,

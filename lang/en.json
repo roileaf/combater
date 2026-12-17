@@ -868,7 +868,8 @@
       "LeadByExample": "Get 'Em! and Strike: +{cha} damage, then +1 to attacks and damage for you and your allies against the target.",
       "AttuneRestores": "Attune to {aspect}: your solar manifestations return.",
       "AttuneSwitch": "Switch to {aspect}: its solar flare and weapon benefits.",
-      "SolarFlareAspect": "Solar Flare after Attuning to {aspect}: {faces}-sided {type}, {range}-ft range increment."
+      "SolarFlareAspect": "Solar Flare after Attuning to {aspect}: {faces}-sided {type}, {range}-ft range increment.",
+      "RetreatEndsTurn": "Ends the turn out of reach: the actions after it stay unused on purpose."
     },
     "Label": {
       "Target": "Target: {name}",
@@ -1121,7 +1122,8 @@
       "StealthActionMakesActor": "Stealth action makes the actor harder to target.",
       "DefensiveActionImprovesSurvival": "Defensive action improves survival until the next turn.",
       "CommandSupportsAllies": "Command action lets an ally contribute this turn.",
-      "CaptureActionCanRestrain": "Capture action can restrain or immobilize a target."
+      "CaptureActionCanRestrain": "Capture action can restrain or immobilize a target.",
+      "StanceProtects": "Stance protects rather than sets up attacks."
     },
     "SpellReason": {
       "SustainControl": "Sustained spell can keep a control effect active.",
@@ -1143,7 +1145,8 @@
       "Buff": "Spell grants a beneficial effect to the caster or an ally.",
       "Teleport": "Teleportation spell repositions the caster.",
       "Transform": "Form-changing spell alters the caster's options.",
-      "Summon": "Summoning spell adds an ally to the battlefield."
+      "Summon": "Summoning spell adds an ally to the battlefield.",
+      "CommandFamiliar": "Spell commands your familiar, which Auto-fill does not plan."
     },
     "Avail": {
       "NetworkEmpty": "Your vitality network is empty.",
@@ -1224,6 +1227,10 @@
       "ranged": "ranged"
     },
     "ScoreReason": {
+      "OutcomeProvokes": "Provokes {target}'s Reactive Strike",
+      "OutcomeCondition": "{condition} on {target}",
+      "OutcomeRevives": "Brings {target} back up",
+      "OutcomeLikelyDrops": "Likely drops {target} ({hp} HP)",
       "TargetImmune": "{target} is immune to {types}.",
       "TargetResists": "{target} resists {types} {amount}.",
       "TargetWeakness": "{target} has {types} weakness {amount}.",
@@ -1248,6 +1255,19 @@
       "CantripConservesSpellSlots": "Cantrip conserves spell slots.",
       "FocusSpellIsRecoverable": "Focus spell is recoverable after combat.",
       "UsesARankedSpell": "Uses a ranked spell slot.",
+      "SeriousFightSpendsSlot": "A boss or a horde: worth a spell slot.",
+      "ShieldSpellWithShield": "Holding a shield: Raise a Shield gives more AC than the Shield spell.",
+      "PartialVariableCast": "Spends the whole slot for part of what more actions would give.",
+      "RequiresSelfCondition": "Only while you are {conditions}.",
+      "BuffLastsOneRound": "{name} lasts one round.",
+      "BuffLastsTheFight": "{name} lasts the whole fight.",
+      "RequiresHeldWeapon": "{name} needs a different weapon in hand.",
+      "AuraBuffAlreadyUp": "An ally already has {name} up; it doesn't stack.",
+      "RecallKnowledgeFoeNearlyDown": "{target} is nearly down; no time to study it.",
+      "PsycheNotReady": "Unleash Psyche needs a spell cast last turn and no stupefied backlash.",
+      "WandSavesSlot": "Wand's daily charge saves a spell slot.",
+      "CantripDoesAsMuch": "A cantrip does as much; keep the slot.",
+      "ConsumableSavesSlot": "Casts from a consumable, saving a spell slot.",
       "ResourceConserveRenewable": "Conserve mode favors renewable actions.",
       "ResourceConserveScarce": "Conserve mode protects this {resource} for later rounds.",
       "ResourceBurstRenewable": "Burst mode deprioritizes renewable actions while stronger resources are available.",
@@ -1331,6 +1351,8 @@
       "RecipientAlreadyHas": "{recipient} already has {action}.",
       "TargetWord": "Target",
       "RageSetsUpThis": "Rage sets up this turn's attack.",
+      "RageLastsTheFight": "Rage adds damage to every Strike for the rest of the fight.",
+      "ExploitLastsTheFight": "Exploit Vulnerability adds damage to every later Strike at this target.",
       "ClosesAndAttacks": "Closes {distance} ft and attacks in one activity.",
       "AlreadyInReachSudden": "Already in reach; Sudden Charge has less value.",
       "TargetIsBeyondSudden": "Target is beyond Sudden Charge reach.",
@@ -1379,6 +1401,14 @@
       "HasSituationalCombatUtility": "{p0} has situational combat utility.",
       "CanMaintainOngoingControl": "{p0} can maintain ongoing control.",
       "MovesOutOfMeleeBefore": "Moves out of melee before attacking {p0}.",
+      "BetterTargetAvailable": "Another enemy is a better target ({gap}).",
+      "StrikeAndReload": "Strikes with {weapon} and reloads in one action.",
+      "AimedShot": "An aimed shot with {weapon}: +2 to hit, ignoring concealment.",
+      "QuickBomberThrows": "Draws and throws {bomb}.",
+      "MixedStrikePair": "A melee Strike with {melee} and a ranged Strike with {ranged} in one action.",
+      "DropsWeapon": "Drops a one-handed weapon to free a hand (free); picking it up costs an Interact.",
+      "ReleasesGrip": "Lets go of the two-handed weapon with one hand (free); regripping it costs an Interact.",
+      "RetreatWithoutThreat": "Nothing is in melee; the Stride before attacking is wasted.",
       "MovesIntoReachAndAttacks": "Moves into reach and attacks {p0}.",
       "IsAlreadyInReachFor": "{p0} is already in reach for the attack.",
       "TargetIsBeyondThisMove": "Target is beyond this move-and-attack activity.",
@@ -1432,6 +1462,9 @@
       "NothingHiddenToReveal": "No enemy is hidden or invisible.",
       "HealSelfCritical": "{name} could drop on the next hit.",
       "NoFlyingEnemy": "No enemy is flying.",
+      "NeedsMeleeStrike": "{name} needs a melee Strike.",
+      "NoSquadmateNearFoe": "No squadmate can Step next to an opponent.",
+      "RaisesShieldToo": "Raises your shield in the same action.",
       "BuffsSeveralAllies": "Reaches {count} allies at once.",
       "RequiresOwned": "Needs {thing} first.",
       "FirstSummon": "Nothing summoned yet; these fight from next turn on.",
@@ -1449,6 +1482,15 @@
       "TacticNothingToDo": "{tactic} has nothing to do right now.",
       "WeakFoesSaveSlots": "Weak foes: save the high-rank slot.",
       "NoEidolonOnBoard": "No eidolon on the board to take {spell}.",
+      "TandemNeedsEidolon": "{name} needs a manifested eidolon.",
+      "NoEidolonActorLinked": "No eidolon actor linked to this summoner.",
+      "EidolonFightsFromHere": "{name} fights beside you from this turn on.",
+      "SlotFinishesLastFoe": "Likely ends the last foe; no cantrip can.",
+      "NeedsShield": "{name} needs a shield in hand.",
+      "FoeAlreadyInReach": "A foe is already in reach: the move only switches targets.",
+      "ChainReaches": "The chain also reaches {count} more {noun}.",
+      "AlsoTargets": "Also targets {count} more {noun} in range.",
+      "SureFinish": "Can't miss and covers the {hp} HP {target} has left.",
       "NoVisibleCover": "No cover Auto-fill can see (prone or a tower shield).",
       "TowerShieldCover": "Taking cover behind a raised tower shield: +4 AC.",
       "NobodyBadlyHurt": "Nobody is badly hurt yet.",
@@ -1463,7 +1505,15 @@
       "GetEmAllies": "Get 'Em!: {count} allies also get +1 to attack {target}.",
       "LeadByExample": "Lead by Example: Get 'Em! and a Strike in one directive.",
       "AttuneRestores": "Attune brings back your solar manifestations.",
-      "AttuneSwitch": "Attune switches your aspect for the Strikes after it."
+      "AttuneSwitch": "Attune switches your aspect for the Strikes after it.",
+      "StanceMeetsThreats": "{p0} works against {n} foe(s) here.",
+      "StanceMeetsNoThreat": "{p0} protects against nothing on this board.",
+      "DefensiveActionProtects": "{p0} shores up its defenses.",
+      "BattleFormTempHp": "Battle form grants {amount} temporary HP.",
+      "BattleFormStrike": "Battle form Strike: +{attack} for about {amount} damage.",
+      "StaysOutOfReach": "Badly hurt: stays out of the enemy's reach.",
+      "MixedPairNeedsCombination": "{name} needs one weapon with both a melee and a ranged firearm Strike.",
+      "MixedPairNeedsFirearm": "{name} needs a melee Strike and a firearm."
     },
     "Reject": {
       "Duplicate": "Duplicate detected action replaced by preferred source.",
@@ -1483,7 +1533,10 @@
       "QuickenedCastingDiscount": "{name} costs 1 fewer action after Quickened Casting.",
       "LingeringCompositionExtend": "{name} lasts longer after Lingering Composition.",
       "StrideTowardAlly": "Stride toward {name}.",
+      "IntoTheFrayStride": "Into the Fray: Stride",
+      "IntoTheFrayReason": "Into the Fray: a free Stride toward a foe on the first turn.",
       "DrawThen": "Draw -> {name}",
+      "StrideIntoMelee": "Stride into melee with {name}.",
       "StrideIntoArea": "Stride within area range of {name}.",
       "ProjectedFollowUpStrike": "{name} is in range after the movement.",
       "TakeCoverAfterProne": "Take Cover after dropping prone."
@@ -1553,6 +1606,7 @@
       "ReactiveStrikeIsTriggerBased": "Reactive Strike is trigger-based, not normal turn filler.",
       "TargetIsAlreadyTaunted": "Target is already taunted.",
       "GuardianWantsTauntBeforeDefensive": "Guardian wants Taunt before defensive payoffs.",
+      "TauntProtectsWoundedAlly": "Taunt draws this enemy off a badly wounded ally.",
       "GuardianDefenseProtectsAlliesAnd": "Guardian defense protects allies and controls enemy focus.",
       "TauntedTargetIsEasierTo": "Taunted target is easier to punish with Guardian control.",
       "GunslingerReloadActionKeepsRanged": "Gunslinger reload action keeps ranged offense online.",
@@ -1659,7 +1713,10 @@
       "Role_stealth_defense": "stealth defense",
       "Role_summon": "summons",
       "Role_sustain_control": "sustain control",
-      "Role_transformation": "transformation"
+      "Role_transformation": "transformation",
+      "InvokeRuneDamage": "Invoke Rune deals about {amount} damage.",
+      "ProtectiveStanceNotOffence": "A protective stance adds nothing to this turn's attacks.",
+      "KineticistFlankForFist": "A kineticist blasts from range; flanking for an Unarmed Attack isn't worth walking into melee."
     },
     "Picker": {
       "AreaFailedReason": "Area template preview failed: {error}",
@@ -1940,7 +1997,14 @@
       "CostReaction": "Reaction",
       "CostFree": "Free action",
       "CostOne": "1 action",
-      "CostMany": "{count} actions"
+      "CostMany": "{count} actions",
+      "FieldLockedTargets": "Token ids Auto-fill must aim at.",
+      "FieldRequiredAction": "An action every plan must include (a key from actions).",
+      "FieldNoSpellSlots": "Spend no ranked spell slots.",
+      "FieldStayRanged": "Attack only from range.",
+      "FieldEndInCover": "Every plan moves, and its moves end in cover where they can.",
+      "FieldPreserveFinal": "Plan one action fewer, keeping the last one free.",
+      "FieldDecisionLocks": "Per field (all but requiredActionKey): true keeps it for the creature's later turns this encounter."
     },
     "Loadout": {
       "ActiveLabel": "Loadout {count}",

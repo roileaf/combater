@@ -36,6 +36,7 @@ export function contextWithCurrentAutoFillTargets(context, lockedTargetIds = [])
     battlefield: {
       ...(context.battlefield ?? {}),
       targets: selectedTargets,
+      targetsFromUser: true,
       enemies: selectedTargets,
     },
   };

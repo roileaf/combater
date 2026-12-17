@@ -314,6 +314,21 @@ function isHandlessNpc(actor) {
   return !actorItems(actor).some((item) => item?.type === "weapon");
 }
 
+// A weapon held in two hands can let one go (Release, free): how many hands that frees, and which.
+export function readTwoHandGrip(actor) {
+  const weaponIds = actorItems(actor)
+    .filter((item) => item?.type === "weapon" && itemHandsHeld(item) >= 2)
+    .map((item) => item.id);
+  return { hands: weaponIds.length ? 1 : 0, weaponIds };
+}
+
+// Held one-handed weapons: a free Release drops one, freeing a hand (picking it up costs an Interact).
+export function readDroppableWeapons(actor) {
+  return actorItems(actor)
+    .filter((item) => item?.type === "weapon" && itemHandsHeld(item) === 1)
+    .map((item) => item.id);
+}
+
 function readHandsFree(actor) {
   if (isHandlessNpc(actor)) return 0;
   const nativeHandsFree = numericValue(
@@ -542,6 +557,8 @@ export function readActorProfile(actor) {
     abilities: readAbilities(actor),
     conditions: readConditions(actor),
     effects: readEffects(actor),
+    // pf2e's BattleForm rule element sets this flag and the "battle-form" roll option: the actor wears a polymorph battle form.
+    battleForm: actor.flags?.pf2e?.battleForm === true || actor.rollOptions?.all?.["battle-form"] === true,
     combatState: readCombatState(actor),
     hp: readHp(actor),
     speed: preferredMovement.speed,
@@ -555,5 +572,8 @@ export function readActorProfile(actor) {
     hasTowerShield: readHasTowerShield(actor),
     equippedRangedWeapon: readHasRangedWeapon(actor),
     handsFree: readHandsFree(actor),
+    releasableGripHands: readTwoHandGrip(actor).hands,
+    twoHandGripWeaponIds: readTwoHandGrip(actor).weaponIds,
+    droppableWeaponIds: readDroppableWeapons(actor),
   };
 }

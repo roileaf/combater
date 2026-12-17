@@ -2,9 +2,23 @@ import { memoizeString } from "../engine/string-memo.js";
 import { MODULE_ID } from "../constants.js";
 import { actorItems, collectionValues, systemValue, traitSlugs } from "../foundry-data.js";
 import { t } from "../i18n.js";
+import { isClassSignatureAction } from "./class-tactics.js";
 import { pf2eRuntime } from "../runtime/pf2e-runtime.js";
 import { isDnd5e } from "../system.js";
 import { inferDnd5eTacticScores } from "../systems/dnd5e/tactics.js";
+import { contextEnemies } from "../engine/target-pool.js";
+import { allyThreatensTarget, movementGridMetrics } from "../readers/action/reach.js";
+
+// A dying ally in danger: a foe's reach covers them, or one more failed recovery check brings death
+// close (dying 2+, or wounded). Dying 1 with no foe over them can wait a round for a turn that kills
+// (run7 Summoner_17-r3: the expert's Massacre over a potion for an unthreatened dying-1 ally).
+export function dyingAllyInDanger(context, ally) {
+  const conditions = ally?.conditions ?? {};
+  const slugs = Array.isArray(conditions) ? conditions.map((entry) => String(entry?.slug ?? entry)) : (conditions.slugs ?? []);
+  if (Number(conditions?.values?.dying) >= 2 || Number(conditions?.values?.wounded) >= 1 || slugs.includes("wounded")) return true;
+  const metrics = movementGridMetrics();
+  return contextEnemies(context).some((enemy) => allyThreatensTarget(enemy, ally, metrics));
+}
 
 export const TACTIC_PERSONALITY_FLAG = "tacticPersonality";
 export const TACTIC_PERSONALITY_OVERRIDE_FLAG = "tacticPersonalityOverride";
@@ -601,7 +615,8 @@ const CLASS_ROLE_PRIORS = {
   exemplar: { "melee-striker": 8 },
   champion: { defender: 10, "melee-striker": 3 },
   guardian: { defender: 12 },
-  commander: { support: 10 },
+  // A martial that issues tactics and then fights: Support alone ("avoid damage") never Struck.
+  commander: { "melee-striker": 8, support: 5 },
   kineticist: { "spell-damage": 10 },
   wizard: { "spell-damage": 8 },
   sorcerer: { "spell-damage": 7 },
@@ -952,8 +967,11 @@ export function actionCategories(action, explicitRole) {
     || profile.requiresBackingStrike === true || role === "multiattack");
   const weapon = backingWeapon(action);
   const filter = String(profile.backingStrikeFilter ?? "");
+  // Sniper's Aim, Vital Shot: they fire the gun in hand without naming it (their item is the feat).
+  const firesHeldGun = profile.firesHeldGun === true && profile.mixedStrikePair !== true;
   const weaponRanged = typeof action?.isRanged === "boolean" ? action.isRanged
     : weapon ? weaponItemIsRanged(weapon)
+      : firesHeldGun ? true
       : filter.startsWith("ranged") ? true
         : traits.has("ranged") || [...traits].some((trait) => trait.startsWith("thrown")) || Number(action?.range?.increment) > 0
           || (Number.isFinite(maxRange) && maxRange > 10 && ![...traits].some((trait) => trait.startsWith("reach")));
@@ -1113,7 +1131,20 @@ export function tacticPersonalityPlanAdjustment(context, steps = [], resolvedTac
   if (!weights || !Array.isArray(steps) || !steps.length) return { scoreDelta: 0, reasons: [] };
 
   const categories = new Set();
-  const stepCategories = steps.map((step) => actionCategories(step, step?.role));
+  // A class signature (a Drifter's Reloading Strike) is the class's own routine, never off-role.
+  const profile = context?.profile ?? context?.actor?.profile ?? {};
+  // Bringing a dying ally back up is everyone's job, never off-role. A Medicine check that can fail
+  // is not a sure rescue and stays as it was. Only while they are in danger (dyingAllyInDanger).
+  const dyingIds = new Set((context?.allies ?? context?.battlefield?.allies ?? [])
+    .filter((ally) => (ally?.conditions?.slugs ?? []).includes("dying") && dyingAllyInDanger(context, ally))
+    .map((ally) => String(ally?.id ?? "")).filter(Boolean));
+  const revivesDying = (step) => step?.role === "healing" && dyingIds.has(String(step?.preferredTarget?.id ?? step?.suggestedTarget?.id ?? ""))
+    && !/(?:^|-)(?:battle-medicine|treat-wounds|administer-first-aid|stabilize)$/.test(normalizeId(step?.slug ?? step?.id));
+  const stepCategories = steps.map((step) => {
+    const categories = actionCategories(step, step?.role);
+    if (!isClassSignatureAction(profile, step) && !revivesDying(step)) return categories;
+    return new Set([...categories].filter((category) => !weights.avoid.includes(category)));
+  });
   // A Skirmisher's plain Stride/Step toward the target only "repositions" around melee attacks;
   // walking up to a target you then shoot is not hit-and-run.
   const meleePlan = stepCategories.some((entry) => entry.has("melee"));

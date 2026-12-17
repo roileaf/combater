@@ -36,6 +36,8 @@ export const GUNSLINGER_ACTIONS = [
       includes: ['strike', 'reload'],
       includesStrike: true,
       reload: true,
+      // Scored as its melee Strike (rapier or fist) plus the reload; it still runs as itself.
+      pricedAsMeleeStrike: true,
     },
     targetingProfile: {
       enemy: true,
@@ -76,6 +78,7 @@ export const GUNSLINGER_ACTIONS = [
     confidence: 'high',
     activityProfile: {
       includes: ['damage'],
+      firesHeldGun: true,
     },
     targetingProfile: {
       enemy: true,
@@ -88,6 +91,23 @@ export const GUNSLINGER_ACTIONS = [
     confidence: 'high',
     activityProfile: {
       includes: ['damage'],
+      firesHeldGun: true,
+    },
+    targetingProfile: {
+      enemy: true,
+    },
+  },
+  {
+    slug: 'snipers-aim',
+    role: 'damage',
+    executable: 'open-item',
+    confidence: 'high',
+    activityProfile: {
+      includes: ['strike'],
+      includesStrike: true,
+      firesHeldGun: true,
+      // One ranged Strike at +2 that ignores concealment: priced as that Strike plus the aim.
+      pricedAsRangedStrike: true,
     },
     targetingProfile: {
       enemy: true,

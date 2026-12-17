@@ -1,3 +1,4 @@
+import { canFreeHandForItem, needsGripRelease, releaseDropsWeapon } from "../rules/grip-release.js";
 import { isDnd5e } from "../system.js";
 import { scoreDnd5eAction } from "../systems/dnd5e/actions.js";
 import { classTacticAdjustment } from "../rules/class-tactics.js";
@@ -5,7 +6,7 @@ import { canUseIntelCategory } from "../rules/intel-ledger.js";
 import { npcTacticAdjustment } from "../rules/npc-tactics.js";
 import { resolveTacticPersonality, tacticPersonalityAdjustment } from "../rules/tactic-personality.js";
 import { resourceHorizonAdjustment } from "../rules/resource-horizon.js";
-import { backingStrikeForAction, backingStrikesForAction, bestReadyStrikeFromOptions } from "./backing-strike.js";
+import { backingStrikeFilterByPreset, backingStrikeForAction, backingStrikesForAction, bestReadyStrikeFromOptions, mixedPairStrikesForAction } from "./backing-strike.js";
 import { commanderTacticAdjustment } from "./scoring/commander.js";
 import {
   actionTraitSlugs,
@@ -29,9 +30,10 @@ import {
 import { spellTacticalAdjustment } from "./scoring/spells.js";
 import { nativeRollContextPreflight } from "./scoring/roll-preflight.js";
 import { nativeOutcomeRanking } from "./scoring/probability.js";
-import { blockedCandidateResult, healingIsIdle, healingNotUrgent } from "./scoring/gates.js";
+import { blockedCandidateResult, consumableNeedsHand, healingIsIdle, healingNotUrgent } from "./scoring/gates.js";
 import {
   bestTargetForAction,
+  targetChoiceGap,
   distinctTargetsFor,
   focusFireBonus,
   targetRankingReasons,
@@ -44,13 +46,16 @@ import {
   suggestedTargetFor,
 } from "./scoring/tactics.js";
 import { sanitizeScoredRecommendation } from "./recommendation-safety.js";
+import { chainHopFeet, chainedFoes } from "./scoring/role-tactics.js";
 import { canAttackTarget, contextEnemies, detectionState, targetReference } from "./target-pool.js";
 import { inActionReach } from "./scoring/tactic-helpers.js";
+import { actionCanReach } from "../readers/action/reach.js";
 import { t } from "../i18n.js";
 import { GENERIC_ACTIONS } from "../catalog/generic-actions.js";
 import { deterministicPreferenceAdjustment } from "../state/preference-profile.js";
 import { SETTINGS, settingOrDefault } from "../settings.js";
 import { HARD_BLOCK_SCORE, MAP_PENALTY_BY_ATTACK_INDEX, mapScoreCost } from "./scoring/weights.js";
+import { W } from "./planner/weights.js";
 
 // PF2e core rule: affecting a hidden creature (any attack roll or save-requiring effect) needs a
 // DC 11 flat check first, independent of the attack roll or save itself. A flat check against DC
@@ -61,6 +66,12 @@ const PLAYER_INTEL_CATEGORIES = ["traits", "saves", "perception", "weaknesses", 
 // Electric Arc and others aimed at "1 or 2 creatures": the nearest other enemies in range take
 // the remaining targets, so Run hits as many as the spell allows.
 function extraTargetsFor(context, action, suggestedTarget) {
+  // Chain Lightning: the foes the chain is scored for hopping to, in hop order, are its targets too.
+  const hop = suggestedTarget?.type === "enemy" ? chainHopFeet(action) : null;
+  if (hop) {
+    const first = contextEnemies(context).find((enemy) => String(enemy?.id ?? "") === String(suggestedTarget.id ?? ""));
+    return first ? chainedFoes(context, first, hop).map((enemy) => targetReference(enemy, "enemy")) : [];
+  }
   const maxTargets = Number(action?.targetingProfile?.maxTargets);
   if (!(maxTargets > 1) || suggestedTarget?.type !== "enemy") return [];
   const profile = context?.profile ?? context?.actor?.profile ?? {};
@@ -137,6 +148,52 @@ function npcStrikeItemBonus(action) {
   return Number.isFinite(bonus) ? bonus : null;
 }
 
+// The Raise a Shield a Shielding Taunt includes, priced when no sibling list came with the scoring
+// (an approach candidate re-scored after a Stride).
+const PLAIN_RAISE_A_SHIELD = Object.freeze({ id: "raise-a-shield", slug: "raise-a-shield", name: "Raise a Shield", role: "defense", actionCost: 1,
+  available: true, source: "system-inferred", inferred: true, targetingProfile: { self: true }, activityProfile: { includes: ["defense"] } });
+// Sniper's Aim's second action buys +2 to hit and ignores concealment: about a quarter more shot.
+const AIMED_SHOT_FACTOR = 1.25;
+
+// Step/Stride atoms a reader-built approach composite (Stride -> Strike, Step -> Flurry) spends
+// before its attack. Retreat/kite composites move for safety, not to reach, so they don't count.
+const APPROACH_COMPOSITE = /^(?:stand-)?(?:step|stride)-(?!away-|strike-stride-)/;
+function moveAtomCount(action) {
+  if (action?.role !== "mobility-attack" || !action?.targetingProfile?.preferredTargetId) return 0;
+  if (!APPROACH_COMPOSITE.test(String(action.slug ?? ""))) return 0;
+  const includes = action.activityProfile?.includes ?? [];
+  const preceding = Number(action.activityProfile?.precedingMoveAtomCount);
+  const leading = Number.isFinite(preceding) ? includes.slice(0, preceding) : includes.slice(0, includes.findIndex((part) => !["stand", "step", "stride"].includes(part)));
+  return leading.filter((part) => part === "step" || part === "stride").length;
+}
+
+// The composite's Strike plus one Strike per action left this turn, at average damage, drop the
+// target's known remaining HP.
+function droppableThisTurn(action, target) {
+  const left = Number(target?.hpValue);
+  const damage = Number(action?.damageProfile?.average ?? action?.averageDamage);
+  if (!Number.isFinite(left) || left <= 0 || !(damage > 0)) return false;
+  const hits = 1 + Math.max(0, 3 - (Number(action.actionCost) || 3));
+  return damage * hits >= left;
+}
+
+// A ready Strike of the composite's kind (melee or ranged) already reaches some attackable foe.
+function sameKindStrikeReachesFoe(context, action, siblings) {
+  const profile = context?.profile ?? context?.actor?.profile ?? {};
+  const ranged = isRangedStrike(action);
+  // A ranged Strike that hits at least as hard as the composite's makes walking in idle too (a Kineticist's
+  // Elemental Blast against its fist).
+  const damage = Number(action?.averageDamage ?? action?.damageProfile?.average) || 0;
+  const strikes = (siblings ?? []).filter((sibling) => sibling?.source === "strike" && sibling.available !== false
+    && (isRangedStrike(sibling) === ranged || (!ranged && (Number(sibling.averageDamage ?? sibling.damageProfile?.average) || 0) >= damage && damage > 0)));
+  if (!strikes.length) return false;
+  return contextEnemies(context).some((enemy) => canAttackTarget(enemy)
+    && strikes.some((strike) => actionCanReach(strike, enemy) || (!ranged && inActionReach(profile, strike, enemy))));
+}
+// The ranged half of Triggerbrand Salvo / Stab and Blast only fires if the melee Strike hits, but it
+// gets +2: about three chances in four.
+const SECOND_STRIKE_IF_HIT_FACTOR = 0.75;
+
 // A multi-Strike action (Hunted Shot, Flurry of Blows) is worth its first Strike plus each extra
 // Strike it packs into the same action, scored as the backing weapon against the same target and
 // discounted for the MAP that extra Strike takes.
@@ -145,7 +202,21 @@ function extraStrikeValue(context, action, backingStrike, target, siblingSpells)
   const strikes = Number(action.activityProfile.countedStrikes)
     || (action.activityProfile.includes ?? []).filter((atom) => atom === "strike").length;
   if (strikes < 2) return 0;
-  const strikeScore = Number(scoreCandidate(context, { ...backingStrike, preferredTarget: target }, siblingSpells, []).score);
+  // After a move (Stride -> Flurry of Blows) the backing Strike is made from the attack square: score it at
+  // that reach, not from where the actor stands now (out of reach, "No valid enemy target").
+  const reach = Number(action.activityProfile?.strikeReach) || 5;
+  const struck = action.targetingProfile?.reachAfterMove && Number(target.distance) > reach
+    ? { ...target, distance: reach }
+    : target;
+  const attackCenter = action.activityProfile?.attackCenter;
+  const strikeContext = struck === target ? context : {
+    ...context,
+    ...(context?.token && Number.isFinite(Number(attackCenter?.x)) && Number.isFinite(Number(attackCenter?.y))
+      ? { token: { ...context.token, center: { x: Number(attackCenter.x), y: Number(attackCenter.y) } } }
+      : {}),
+    battlefield: { ...(context?.battlefield ?? {}), enemies: contextEnemies(context).map((enemy) => (enemy?.id === target.id ? struck : enemy)) },
+  };
+  const strikeScore = Number(scoreCandidate(strikeContext, { ...backingStrike, preferredTarget: struck }, siblingSpells, []).score);
   if (!Number.isFinite(strikeScore) || strikeScore <= 0) return 0;
   const agile = actionTraitSlugs(backingStrike).includes("agile");
   let value = 0;
@@ -172,7 +243,9 @@ function systemValueOf(value) {
 function overkillPenalty(context, action, target) {
   const slotted = String(action?.source ?? "").startsWith("spell") && Number(action?.castRank ?? action?.rank) > 0
     && !actionTraitSlugs(action).includes("cantrip") && !actionTraitSlugs(action).includes("focus");
-  const costly = slotted || Number(action?.actionCost) >= 2;
+  // A Stride -> Strike spends its move to get there, not on the attack: only the attack's own
+  // actions count toward "costly".
+  const costly = slotted || Number(action?.actionCost) - moveAtomCount(action) >= 2;
   if (!costly) return 0;
   const percent = hpPercent(target);
   if (!Number.isFinite(percent) || percent <= 0) return 0;
@@ -181,18 +254,19 @@ function overkillPenalty(context, action, target) {
   if (Number.isFinite(max) && max > 0 && average > 0) {
     const remaining = percent * max;
     if (average < remaining * 2.5) return 0;
-    return Math.min(40, Math.round((average - remaining) * 0.6) + (slotted ? 10 : 0));
+    return Math.min(W.overkillMaxPenalty, Math.round((average - remaining) * W.overkillPerExcessHp) + (slotted ? W.overkillSlottedExtra : 0));
   }
   return percent < 0.15 ? (slotted ? 25 : 12) : 0;
 }
 
-// The best spell a Spellstrike could channel: 1 or 2 actions, a single target, an attack roll or a
-// save, and damage.
+// The best spell a Spellstrike could channel: 1 or 2 actions, an attack roll or a save, and damage.
+// An area spell counts too: through Spellstrike it affects only the Strike's target, so it is priced
+// as that one target's damage (AoN magus class page).
 function spellstrikeChannelledSpell(action, siblingSpells) {
   const isSpellstrike = action?.activityProfile?.spellstrike === true || /(?:^|-)spellstrike$/.test(String(action?.slug ?? "").toLowerCase());
   if (!isSpellstrike || !Array.isArray(siblingSpells)) return null;
   return siblingSpells
-    .filter((spell) => Number(spell?.actionCost) >= 1 && Number(spell?.actionCost) <= 2 && spell?.targetingProfile?.area !== true
+    .filter((spell) => Number(spell?.actionCost) >= 1 && Number(spell?.actionCost) <= 2
       && ["damage", "save-damage"].includes(spell?.role) && spell?.available !== false)
     .map((spell) => ({ name: spell.name, average: Number(spell.damageProfile?.average ?? spell.averageDamage) || 0 }))
     .toSorted((left, right) => right.average - left.average)[0] ?? null;
@@ -206,6 +280,18 @@ function drawnBackingStrike(action, allSiblingActions) {
   if (!drawsFirst || !Array.isArray(allSiblingActions)) return null;
   return allSiblingActions.filter((sibling) => sibling?.requiresDrawnWeaponId && !(Number(sibling?.range?.increment) > 0))
     .toSorted((left, right) => (Number(right.averageDamage) || 0) - (Number(left.averageDamage) || 0))[0] ?? null;
+}
+
+function mixedPairWeaponProfile(gun) {
+  const reload = Number(gun?.reload);
+  return {
+    // A reload-0 weapon never runs dry.
+    firesHeldGun: !(Number.isFinite(reload) && reload <= 0),
+    pairedReload: Number.isFinite(reload) && reload > 0 ? reload : 0,
+    weaponId: gun?.item?.id ?? gun?.item?._id,
+    weaponName: gun?.item?.name ?? gun?.name,
+    reloadItem: gun?.item ?? null,
+  };
 }
 
 export function scoreCandidate(context, action, siblingSpells = [], allSiblingActions = []) {
@@ -225,6 +311,18 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
       reasons: [skillRequirement.reason],
       preference,
     };
+  }
+
+  // A melee+ranged pair needs a ready melee Strike and a ready firearm Strike (the same weapon's two
+  // usages for a combination-weapon action). Judged where the actor's Strikes are known; a re-score
+  // on a projected board carries none, and keeps the pairing the first scoring recorded.
+  const mixedPair = action.activityProfile?.mixedStrikePair === true && Array.isArray(siblingActions) && siblingActions.length
+    ? mixedPairStrikesForAction(action, siblingActions) : null;
+  if (action.activityProfile?.mixedStrikePair === true && Array.isArray(siblingActions) && siblingActions.length && !mixedPair) {
+    const reason = action.activityProfile.pairsSameWeapon === true
+      ? t("ScoreReason.MixedPairNeedsCombination", "{name} needs one weapon with both a melee and a ranged firearm Strike.", { name: action.name })
+      : t("ScoreReason.MixedPairNeedsFirearm", "{name} needs a melee Strike and a firearm.", { name: action.name });
+    return { ...action, score: HARD_BLOCK_SCORE, suggestedTarget: null, reason, reasons: [reason], preference };
   }
 
   const target = bestTargetForAction(context, action, role);
@@ -252,7 +350,7 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
   const skillDcSlug = actionSkillDcSlug(action);
   const skillCheck = canUseTargetSave(context, target, skillDcSlug) ? skillCheckScore(profile, target, action) : null;
   const ownSkillReliability = ownSkillReliabilityScore(profile, action, context);
-  const spellAdjustment = spellTacticalAdjustment(action, role, context);
+  const spellAdjustment = spellTacticalAdjustment(action, role, context, siblingSpells, target);
   const resourceAdjustment = resourceHorizonAdjustment(context, action);
   // Planner re-scoring compares a candidate against itself on a projected board; native odds can't
   // see projected conditions, so both sides of that comparison use the heuristic hit chance.
@@ -271,6 +369,7 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
     profile,
     siblingSpells,
     backingStrikes,
+    siblingActions,
   });
   if (blocked) return { ...blocked, preference };
 
@@ -304,6 +403,80 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
       && targetDistance <= maxRange(sibling))) {
     score -= 14;
     reasons.push(t("ScoreReason.RangedStrikeAdjacentMeleeReady", "A ready melee Strike can reach this adjacent target."));
+  }
+
+  const choiceGap = Math.round(targetChoiceGap(context, action, role, suggestedTarget ?? target));
+  if (choiceGap < 0) {
+    score += choiceGap;
+    reasons.push(t("ScoreReason.BetterTargetAvailable", "Another enemy is a better target ({gap}).", { gap: choiceGap }));
+  }
+
+  // A Strike that also reloads (Reloading Strike) is worth its melee Strike, plus the Interact it
+  // saves while a gun sits empty -- not a vague "can damage" activity.
+  const meleeStrikeTarget = target;
+  if (action.activityProfile?.pricedAsMeleeStrike === true && meleeStrikeTarget && score > HARD_BLOCK_SCORE) {
+    const meleeStrike = bestReadyStrikeFromOptions(siblingActions, backingStrikeFilterByPreset("melee"));
+    const strikeScore = meleeStrike
+      ? Number(scoreCandidate(context, { ...meleeStrike, preferredTarget: meleeStrikeTarget }, siblingSpells, siblingActions).score)
+      : NaN;
+    const emptyGun = siblingActions.some((sibling) => sibling?.source === "strike" && sibling?.startsUnloaded === true);
+    const priced = strikeScore + (emptyGun ? W.reloadSavedValue : 0);
+    if (Number.isFinite(strikeScore) && strikeScore > 0 && priced > score) {
+      score = priced;
+      reasons.push(t("ScoreReason.StrikeAndReload", "Strikes with {weapon} and reloads in one action.", { weapon: meleeStrike.name }));
+    }
+  }
+
+  // An aimed shot (Sniper's Aim) is worth its ranged Strike plus the aim -- not a melee multi-Strike.
+  if (action.activityProfile?.pricedAsRangedStrike === true && target && score > HARD_BLOCK_SCORE) {
+    const shot = bestReadyStrikeFromOptions(siblingActions, backingStrikeFilterByPreset("ranged"));
+    const shotScore = shot
+      ? Number(scoreCandidate(context, { ...shot, preferredTarget: target }, siblingSpells, siblingActions).score)
+      : NaN;
+    if (Number.isFinite(shotScore) && shotScore > 0) {
+      score = Math.round(shotScore * AIMED_SHOT_FACTOR);
+      reasons = reasons.filter((reason) => !/reach/i.test(String(reason)));
+      reasons.push(t("ScoreReason.AimedShot", "An aimed shot with {weapon}: +2 to hit, ignoring concealment.", { weapon: shot.name }));
+    }
+  }
+
+  // Shielding Taunt ("Raise a Shield, and then Taunt"): worth the Raise a Shield it includes, plus the Taunt.
+  // A re-score on a projected board carries no siblings: it keeps the Raise a Shield value the first
+  // scoring recorded (includedRaiseScore), as an approach candidate is first scored out of reach.
+  let includedRaiseScore = null;
+  if (action.activityProfile?.raisesShield === true && action.slug !== "raise-a-shield") {
+    const raise = (siblingActions ?? []).find((sibling) => sibling?.slug === "raise-a-shield" && sibling.available !== false)
+      ?? (!Number.isFinite(Number(action.includedRaiseScore)) && profile?.hasShield === true ? PLAIN_RAISE_A_SHIELD : null);
+    const raiseScore = raise ? Number(scoreCandidate(context, raise, siblingSpells, siblingActions).score) : Number(action.includedRaiseScore);
+    if (Number.isFinite(raiseScore) && raiseScore > 0) includedRaiseScore = raiseScore;
+  }
+  // One action that does both: its own value (the Taunt) plus the Raise a Shield it includes.
+  if (includedRaiseScore !== null && score > HARD_BLOCK_SCORE) {
+    score = Math.max(score, 0) + includedRaiseScore;
+    reasons.push(t("ScoreReason.RaisesShieldToo", "Raises your shield in the same action."));
+  }
+
+  // A melee+ranged pair (Break Them Down, Triggerbrand Salvo) is worth its best melee Strike plus its
+  // best ranged Strike. Shared-MAP pairs take the same penalty on both (counted once for the step);
+  // a per-Strike pair (Drifter's Juke) takes the second Strike a MAP tier down. A ranged half that
+  // only happens if the melee Strike hits is worth that chance of it.
+  if (mixedPair && target && score > HARD_BLOCK_SCORE) {
+    const { melee, ranged } = mixedPair;
+    const half = (strike) => (strike
+      ? Number(scoreCandidate(context, { ...strike, preferredTarget: target }, siblingSpells, siblingActions).score)
+      : NaN);
+    const meleeScore = half(melee);
+    const rangedScore = half(ranged);
+    if (Number.isFinite(meleeScore) && meleeScore > 0 && Number.isFinite(rangedScore) && rangedScore > 0) {
+      const agile = actionTraitSlugs(ranged).includes("agile");
+      const tier = action.activityProfile.mapAppliesPerStrike === true ? MAP_PENALTY_BY_ATTACK_INDEX[1] : null;
+      const second = Math.max(0, rangedScore - mapScoreCost({ score: rangedScore }, tier ? (agile ? tier.agile : tier.standard) : 0));
+      const priced = Math.round(meleeScore + second * (action.activityProfile.secondStrikeNeedsHit === true ? SECOND_STRIKE_IF_HIT_FACTOR : 1));
+      if (priced > score) {
+        score = priced;
+        reasons.push(t("ScoreReason.MixedStrikePair", "A melee Strike with {melee} and a ranged Strike with {ranged} in one action.", { melee: melee.name, ranged: ranged.name }));
+      }
+    }
   }
 
   // Nothing can attack from here (every Strike needs a move first): closing the distance is the
@@ -453,12 +626,31 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
   const multiActionOffensive = String(action.source).startsWith("spell")
     ? ["damage", "area-damage", "save-damage", "control", "debuff"].includes(role)
     : (["mobility-attack", "multiattack"].includes(role)
-      || (role === "damage" && action.activityProfile?.includesStrike === true)) && !includesStand(action);
+      || (role === "damage" && action.activityProfile?.includesStrike === true)
+      // An NPC's 2-action breath or cone commits its actions just as an area spell does.
+      || (role === "area-damage" && Number(areaHitCount) >= 2)) && !includesStand(action);
   if (multiActionOffensive && Number(action.actionCost) >= 2 && score > baseScore(action)) {
-    const extraActions = Math.min(2, Number(action.actionCost) - 1);
-    const extraActionValue = role === "area-damage" && areaHitCount === 1 ? 20 : 55;
-    score += extraActions * extraActionValue;
-    reasons.push(t("ScoreReason.CommitsActions", "Commits {count} actions to one effect.", { count: action.actionCost }));
+    // A Step/Stride in front of the Strike earns the credit only when it is what makes an attack
+    // possible. With a foe already in reach of a ready Strike of the same kind, the move just
+    // switches targets, and target value (wounded, kill shot, focus fire) prices that on its own.
+    // A move onto a foe this turn's Strikes can drop still buys something: that foe loses its turn.
+    const idleMoves = moveAtomCount(action)
+      && sameKindStrikeReachesFoe(context, action, siblingActions)
+      && !droppableThisTurn(action, action.preferredTarget)
+      ? moveAtomCount(action)
+      : 0;
+    // The walk-in itself buys nothing then either: take back the "moves into reach" credit.
+    if (idleMoves && action.activityProfile?.strideCount > 0 && !action.activityProfile?.retreatBeforeStrike
+      && Number(target?.distance) > (Number(action.activityProfile?.strikeReach) || Number(profile?.reach) || 5)) {
+      score -= W.walkInAttackBonus;
+      reasons.push(t("ScoreReason.FoeAlreadyInReach", "A foe is already in reach: the move only switches targets."));
+    }
+    const extraActions = Math.min(2, Number(action.actionCost) - 1 - idleMoves);
+    const extraActionValue = role === "area-damage" && areaHitCount === 1 ? W.singleHitAreaCommitValue : W.commitActionValue;
+    if (extraActions > 0) {
+      score += extraActions * extraActionValue;
+      reasons.push(t("ScoreReason.CommitsActions", "Commits {count} actions to one effect.", { count: action.actionCost }));
+    }
   }
 
   // The native preflight and skillCheckScore both price the same degree-of-success odds against the
@@ -514,6 +706,29 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
   // planner may still Stride first and re-aim it (see buildCandidates' approach pool).
   // (Only on a real board: without token positions a placement can't be measured.)
   if (areaHitCount === 0 && role === "area-damage" && context?.token?.center) score = HARD_BLOCK_SCORE;
+  // Letting go of a two-handed weapon to use a free hand: regripping it costs an Interact later.
+  // A stowed wand or scroll with both hands full is drawn after the same free Release.
+  const releasesGrip = needsGripRelease(profile, action)
+    || (consumableNeedsHand(context, action, profile) && canFreeHandForItem(profile));
+  if (releasesGrip && releaseDropsWeapon(profile)) {
+    score -= W.dropWeaponPenalty;
+    reasons.push(t("ScoreReason.DropsWeapon", "Drops a one-handed weapon to free a hand (free); picking it up costs an Interact."));
+  } else if (releasesGrip) {
+    score -= W.gripReleasePenalty;
+    reasons.push(t("ScoreReason.ReleasesGrip", "Lets go of the two-handed weapon with one hand (free); regripping it costs an Interact."));
+  }
+  // Quick Bomber draws its bomb and Strikes with it for one action: worth exactly that bomb's Strike on this
+  // target (its damage, range-increment penalty, class and field bonuses for bombs), not flat bonuses on top.
+  const quickBomb = action.activityProfile?.bomb === true && action.activityProfile?.includesStrike === true
+    ? action.activityProfile?.backingStrike : null;
+  if (quickBomb && target && score > HARD_BLOCK_SCORE) {
+    const bombScore = Number(scoreCandidate(context, { ...quickBomb, available: true, preferredTarget: target }, siblingSpells, siblingActions).score);
+    if (Number.isFinite(bombScore)) {
+      score = bombScore;
+      reasons.push(t("ScoreReason.QuickBomberThrows", "Draws and throws {bomb}.", { bomb: quickBomb.name }));
+    }
+  }
+
   if (outOfReach) {
     score = HARD_BLOCK_SCORE;
     reasons.unshift(t("ScoreReason.OutOfReachThisTurn", "{name} can't reach an enemy from here.", { name: action.name }));
@@ -523,6 +738,8 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
     ...action,
     ...(backingManeuver ? { executable: backingManeuver.executable, slug: backingManeuver.slug, skill: backingManeuver.skill } : {}),
     score,
+    ...(includedRaiseScore !== null ? { includedRaiseScore } : {}),
+    ...(releasesGrip ? { releasesGrip: true } : {}),
     skillCheck,
     preference,
     nativePreflight,
@@ -545,6 +762,9 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
       ...(backingStrikes ? { backingStrikes } : {}),
       ...(backingManeuver ? { backingManeuver } : {}),
       ...(minionPlan ? { minionPlan } : {}),
+      // The gun a melee+ranged pair shoots: its Reload loads this weapon, for its own reload value
+      // (none for a reload-0 weapon), and later shots from it find it empty.
+      ...(mixedPair ? mixedPairWeaponProfile(mixedPair.ranged) : {}),
       conditionalBonuses,
     },
   }, {

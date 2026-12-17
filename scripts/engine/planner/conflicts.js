@@ -8,17 +8,21 @@ import {
   profileReach,
   samePlannedTarget,
   targetForCandidate,
+  values,
 } from "./rules.js";
+import { slugify as normalizeSlug } from "../action/text.js";
 import {
   appliesProne,
   isCompositionExtensionEligible,
   isMoveAndStrike,
 } from "./projections.js";
+import { targetHasMarkState } from "../../rules/combat-state.js";
 import { footprintPathDistanceFeet, movementFootprintForToken } from "../../rules/token-geometry.js";
 import { contextActorDocument } from "../actor-context.js";
 import { commanderTacticState } from "../../integrations/commanderer.js";
 import { isConfluxSpell } from "../../rules/spellstrike-state.js";
 import { isRaiseAShieldStep, raisesShield } from "../action/raises-shield.js";
+import { actorInBattleForm, isBattleFormStep } from "../../rules/battle-forms.js";
 
 export const BASIC_MOVE_SLUGS = new Set(["crawl", "step", "stride"]);
 
@@ -97,7 +101,9 @@ function targetNeedsRepeatedStride(context, candidate, attackPathAvailable = fal
 
 export function isRepeatablePlanningAction(context, candidate, attackPathAvailable = false) {
   if (targetNeedsRepeatedStride(context, candidate, attackPathAvailable)) return true;
-  return candidate.source === "strike" || isRepeatableSwarmAttack(context, candidate);
+  // A 1-action Strike activity with no frequency (Quick Bomber) repeats like a Strike.
+  return candidate.source === "strike" || candidate?.activityProfile?.repeatsLikeStrike === true
+    || isRepeatableSwarmAttack(context, candidate);
 }
 
 // A swarm's 1-action damage ability (Swarming Bites) is its whole offense and has no frequency:
@@ -282,9 +288,75 @@ function normalizeRuneSlug(value) {
   return /(?:^|-)trace-rune$/.test(slug) ? "trace-rune" : /(?:^|-)invoke-rune$/.test(slug) ? "invoke-rune" : "";
 }
 
+// Raconteur's Reload already makes a Demoralize or Create a Diversion while reloading: a separate
+// one beside it spends an action on what the reload gives for free.
+function skillCheckRaconteurCovers(candidate, steps) {
+  const covered = (step) => /(?:^|-)(demoralize|create-a-diversion)$/.test(String(step?.slug ?? "").toLowerCase());
+  const raconteur = (step) => String(step?.slug ?? "").toLowerCase() === "raconteurs-reload";
+  return (covered(candidate) && steps.some(raconteur)) || (raconteur(candidate) && steps.some(covered));
+}
+
+// In a polymorph battle form only the form's own Strikes are legal: no spells (Dismiss and a form spell
+// aside), no manipulate actions, no reloads or draws, and no ranged or thrown weapon Strikes. A worn
+// form's live Strikes are already the form's own, so only a form planned this turn limits Strikes.
+function forbiddenInBattleForm(step, plannedForm) {
+  if (isBattleFormStep(step) || step?.slug === "dismiss") return false;
+  const profile = step?.activityProfile ?? {};
+  const traits = candidateTraitSlugs(step);
+  if (step?.source === "strike") {
+    if (!plannedForm) return false;
+    return step?.isRanged === true || Number(step?.range?.increment) > 0 || step?.altUsage === "thrown"
+      || traits.some((trait) => trait === "bomb" || trait.startsWith("thrown"));
+  }
+  const isSpell = String(step?.source ?? "").startsWith("spell") || step?.item?.type === "spell"
+    || step?.isCantrip === true || profile.spell === true;
+  return isSpell || traits.includes("manipulate") || step?.executable === "reload-weapon" || step?.executable === "draw-weapon"
+    || profile.reload === true || profile.drawsWeapon === true || profile.mixedStrikePair === true
+    || (profile.includesStrike === true && (Number(step?.range?.increment) > 0 || step?.isRanged === true));
+}
+
+function battleFormForbids(context, candidate, steps) {
+  const worn = actorInBattleForm(context?.profile ?? context?.actor?.profile);
+  if (isBattleFormStep(candidate)) {
+    // The planner orders a form before the Strikes it replaces, so a form joining a plan with a Strike
+    // also lands before every step that cannot be done in it.
+    if (worn || !steps.some((step) => step?.source === "strike" || step?.activityProfile?.includesStrike === true)) return false;
+    return steps.some((step) => forbiddenInBattleForm(step, true));
+  }
+  const plannedForm = steps.some(isBattleFormStep);
+  if (!plannedForm && !worn) return false;
+  return forbiddenInBattleForm(candidate, plannedForm);
+}
+// "Requirements ... you haven't used <action> this round" (Intensify Vulnerability after Exploit Vulnerability).
+function forbiddenAfterPriorAction(candidate, steps) {
+  const forbidden = values(candidate?.activityProfile?.forbidsPriorActionThisRound).map((slug) => normalizeSlug(slug));
+  if (!forbidden.length) return false;
+  return steps.some((step) => [step?.slug, step?.tacticSlug, step?.item?.system?.slug]
+    .some((slug) => slug && forbidden.includes(normalizeSlug(slug))));
+}
+
+// Guardian's Taunt (AoN Actions 3304): "Taunting a new enemy ends this effect on any current target",
+// so a second Taunt in one turn only moves the first.
+function secondTaunt(candidate, steps) {
+  if (candidate?.activityProfile?.targetMark !== "taunted") return false;
+  return steps.some((step) => step?.activityProfile?.targetMark === "taunted");
+}
+
 export function hasPlanConflict(context, candidate, steps, attackPathAvailable = false) {
+  if (battleFormForbids(context, candidate, steps)) return true;
+  // A two-handed weapon let go of this turn (to Battle Medicine) can't Strike until regripped.
+  if (candidate?.source === "strike" && steps.some((step) => step?.releasesGrip === true)) {
+    const profile = context?.profile ?? context?.actor?.profile ?? {};
+    const gripped = profile.twoHandGripWeaponIds ?? [];
+    if (gripped.includes(candidate?.item?.id)) return true;
+    // Which one-handed weapon was dropped isn't tracked: none of them Strikes again this turn.
+    if (!gripped.length && (profile.droppableWeaponIds ?? []).includes(candidate?.item?.id)) return true;
+  }
   if (towerCoverWithoutRaisedShield(context, candidate, steps)) return true;
   if (redundantRaiseShield(candidate, steps)) return true;
+  if (forbiddenAfterPriorAction(candidate, steps)) return true;
+  if (secondTaunt(candidate, steps)) return true;
+  if (skillCheckRaconteurCovers(candidate, steps)) return true;
   if (steps.some((step) => step?.slug === "take-cover") && breaksTakenCover(candidate)) return true;
   if (candidate?.variantGroup && steps.some((step) => step?.variantGroup === candidate.variantGroup)) {
     return true;
@@ -336,7 +408,13 @@ export function hasPlanConflict(context, candidate, steps, attackPathAvailable =
   const runeTarget = (step) => step?.suggestedTarget?.id ?? step?.preferredTarget?.id ?? null;
   const traced = [...steps, candidate].filter((step) => runeSlug(step) === "trace-rune" && runeTarget(step));
   const invoked = [...steps, candidate].filter((step) => runeSlug(step) === "invoke-rune" && runeTarget(step));
-  if (traced.length && invoked.some((step) => !traced.some((trace) => runeTarget(trace) === runeTarget(step)))) return true;
+  // A creature that already carries a rune (traced earlier, or etched) is a fine target without a Trace in this plan.
+  const alreadyRuned = (step) => {
+    const id = runeTarget(step);
+    const full = [...(context?.targets ?? []), ...(context?.battlefield?.enemies ?? [])].find((entry) => entry?.id === id);
+    return Boolean(full) && targetHasMarkState(full, "traced-rune");
+  };
+  if (traced.length && invoked.some((step) => !alreadyRuned(step) && !traced.some((trace) => runeTarget(trace) === runeTarget(step)))) return true;
 
   // A stowed weapon's Strike only exists once this plan has drawn it.
   if (candidate?.requiresDrawnWeaponId
@@ -435,7 +513,11 @@ export function hasPlanConflict(context, candidate, steps, attackPathAvailable =
   // reaches on the projected board *because of* that move.
   if (
     (basicMove && steps.some((step) => !step.needsApproach && reachesCurrentTarget(context, step)))
-    || (!candidate.needsApproach && reachesCurrentTarget(context, candidate) && steps.some((step) => BASIC_MOVE_SLUGS.has(step.slug)))
+    // A free Into the Fray Stride costs nothing, so walking first is never a waste.
+    // A Stride that brought an approach step (Reloading Strike's rapier) into reach served that step.
+    || (!candidate.needsApproach && reachesCurrentTarget(context, candidate)
+      && steps.some((step) => BASIC_MOVE_SLUGS.has(step.slug) && !step.intoTheFray)
+      && !steps.some((step) => step.needsApproach))
   ) {
     return true;
   }

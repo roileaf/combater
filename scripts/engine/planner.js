@@ -7,6 +7,8 @@ import { scoredAreaPlacement } from "./scoring/area.js";
 import { attackableEnemies } from "./scoring/targets.js";
 import { hpPercent as entityHpPercent, maxRange } from "./scoring/facts.js";
 import { strikeDamageScore } from "./scoring/tactic-helpers.js";
+import { isRaiseAShieldStep, raisesShield } from "./action/raises-shield.js";
+import { isBattleFormStep } from "../rules/battle-forms.js";
 import {
   actionKey,
   candidateTraitSlugs,
@@ -19,6 +21,15 @@ import {
   isSpellAction,
   isStrikeAction,
   isStrikeLikeCandidate,
+  kineticGateSatisfied,
+  foldsIntoPrevious,
+  withChannelElementsFirst,
+  withSelfHealFirstNearDeath,
+  selfStateSatisfied,
+  withSelfStateOpenersFirst,
+  withReloadFeatsFirst,
+  withoutPointlessReloads,
+  withFreeSetupsKept,
   previousActionRequirements,
   previousActionSatisfied,
   pressStepsAfterAttack,
@@ -45,9 +56,12 @@ import {
 } from "./planner/projections.js";
 import { planSignature } from "./planner/plan-signature.js";
 import { createPlanRescorer } from "./planner/rescoring.js";
-import { plannedMoveDestination } from "../readers/action/reach.js";
+import { allyThreatensTarget, movementGridMetrics, movementReachableCenters, plannedMoveDestination } from "../readers/action/reach.js";
+import { bestAreaSquare, candidateEndSquares, includesMovement, movementActionDestination } from "./planner/end-squares.js";
 import { defenderCoverage, endPositionDanger, nearDeathExposure, planEndState } from "./planner/danger.js";
-import { nextTurnReadiness } from "./planner/lookahead.js";
+import { evaluatePlanOutcome, outcomePlanDelta, planScoringMode } from "./planner/outcome.js";
+import { placementVariants, targetVariants, widenedStateBudget } from "./planner/widening.js";
+import { emptyGunAtEnd, nextTurnReadiness } from "./planner/lookahead.js";
 import { scoreCandidate } from "./scoring.js";
 import {
   advancePlanState,
@@ -75,7 +89,9 @@ import {
   deterministicPlanPreferenceAdjustment,
 } from "../state/preference-profile.js";
 import { HARD_BLOCK_SCORE, MAP_PENALTY_BY_ATTACK_INDEX, mapScoreCost } from "./scoring/weights.js";
+import { W } from "./planner/weights.js";
 import {
+  dyingAllyInDanger,
   resolveTacticPersonality,
   tacticPersonalityAdjustment,
   tacticPersonalityPlanAdjustment,
@@ -100,15 +116,12 @@ const CONDITION_SETUP_CANDIDATES = 4;
 const MAX_FREE_STEPS = 1;
 const MAX_PLANS = 256;
 // How far a plan that leaves an action unused must outscore one that uses them all to rank above it.
-const FULL_BUDGET_PREFERENCE_MARGIN = 60;
 const MAX_SEARCH_STATES = 1024;
 const MAX_COVERAGE_SEARCH_STATES = 48;
 const MAX_COVERAGE_PLANS = 8;
 const DIVERSITY_SCORE_WINDOW = 6;
 const DIVERSITY_LOOKAHEAD = 12;
 const MAX_STRIKE_STEPS = 2;
-const UNUSED_ACTION_PENALTY = 1;
-const ORPHAN_SETUP_PENALTY = 20;
 const MAX_APPROACH_CANDIDATES = 5;
 const DIVERSE_CANDIDATE_CATEGORIES = [
   "strike",
@@ -307,12 +320,128 @@ function isRangedCandidate(candidate) {
   return Number(candidate?.range?.increment) > 0 || candidate?.item?.isRanged === true;
 }
 
+// Sniper's Aim / Ghost Shot fire "the held gun" without naming it: a loaded reload gun fired that way is empty.
+function firesUnnamedHeldGun(step) {
+  return step?.activityProfile?.firesHeldGun === true && weaponIdentityValues(step).length === 0;
+}
+
 function weaponFiredEarlier(candidate, steps) {
   const weapons = new Set(weaponIdentityValues(candidate));
   if (!weapons.size) return false;
+  if (isRangedCandidate(candidate) && Number(reloadCost(candidate)) > 0 && steps.some(firesUnnamedHeldGun)) return true;
+  // Reload-then-Strike (Risky Reload) fires the held gun it just loaded: it leaves that gun empty.
+  if (isRangedCandidate(candidate) && Number(reloadCost(candidate)) > 0
+    && steps.some((step) => step?.activityProfile?.reloadsBeforeOwnStrike === true)) return true;
   return steps.some((step) => (isStrikeAction(step) || step?.activityProfile?.includesStrike === true)
     && step?.activityProfile?.reload !== true
     && weaponIdentityValues(step).some((weapon) => weapons.has(weapon)));
+}
+
+// A reload since this weapon last fired: a Reload of it, or a reload feat (Raconteur's Reload,
+// Covered Reload, Thoughtful Reload...) that names no other weapon. The next shot needs no reload.
+function reloadedSinceLastShot(candidate, steps) {
+  const weapons = new Set(weaponIdentityValues(candidate));
+  if (!weapons.size) return false;
+  let reloaded = false;
+  for (const step of steps) {
+    const stepWeapons = weaponIdentityValues(step);
+    const sameWeapon = stepWeapons.some((weapon) => weapons.has(weapon));
+    const profile = step?.activityProfile ?? {};
+    // Reload-then-Strike loads, fires, and ends with the gun empty.
+    if (profile.reloadsBeforeOwnStrike === true) { reloaded = false; continue; }
+    const reloadOnly = step?.executable === "reload-weapon" || profile.reload === true;
+    if (reloadOnly && (sameWeapon || (!profile.weaponId && !stepWeapons.length))) {
+      reloaded = true;
+      continue;
+    }
+    if (sameWeapon && (isStrikeAction(step) || profile.includesStrike === true)) reloaded = false;
+    else if (firesUnnamedHeldGun(step) && isRangedCandidate(candidate) && Number(reloadCost(candidate)) > 0) reloaded = false;
+  }
+  return reloaded;
+}
+
+// Ghost Shot, Sniper's Aim and similar feats fire the gun in hand and need it loaded. Emptiness is tracked
+// by weapon identity: a Reload or a shot that names a gun changes only that gun; a step that names none
+// acts on the held gun, so it loads or empties every gun seen. Unseen guns follow the turn-start state.
+function firesEmptyHeldGun(candidate, steps, loadedAtStart) {
+  if (candidate?.activityProfile?.firesHeldGun !== true) return false;
+  const loaded = new Map();
+  let fallback = loadedAtStart === true;
+  const setLoaded = (step, value) => {
+    const weapons = weaponIdentityValues(step);
+    if (!weapons.length) {
+      for (const key of loaded.keys()) loaded.set(key, value);
+      fallback = value;
+      return;
+    }
+    for (const weapon of weapons) loaded.set(weapon, value);
+    // A named shot also leaves the unnamed "held gun" empty (one gun in hand); a named reload does not load it.
+    if (!value) fallback = false;
+  };
+  for (const step of steps) {
+    const profile = step?.activityProfile ?? {};
+    // Reload-then-Strike brings its own load, fires it, and leaves the gun empty.
+    if (profile.reloadsBeforeOwnStrike === true) { setLoaded(step, false); continue; }
+    if (step?.executable === "reload-weapon" || profile.reload === true) { setLoaded(step, true); continue; }
+    const fires = profile.firesHeldGun === true
+      || ((isStrikeAction(step) || profile.includesStrike === true) && isRangedCandidate(step) && Number(reloadCost(step)) > 0);
+    if (fires) setLoaded(step, false);
+  }
+  const own = weaponIdentityValues(candidate);
+  if (!own.length) return ![fallback, ...loaded.values()].some(Boolean);
+  const seen = own.filter((weapon) => loaded.has(weapon));
+  return seen.length ? !seen.some((weapon) => loaded.get(weapon)) : !fallback;
+}
+function isReloadStep(step) {
+  const profile = step?.activityProfile ?? {};
+  const reloads = profile.reload === true || (Array.isArray(profile.includes) && profile.includes.includes("reload"));
+  return step?.executable === "reload-weapon"
+    || (reloads && step?.source !== "strike" && profile.includesStrike !== true && !(profile.includes ?? []).includes("strike"));
+}
+
+// A second reload with nothing fired since the first loads a loaded gun. Two reloads that name
+// different weapons (a pistol in each hand) are both fine.
+// "As your first action on your first turn, you can Stride as a free action toward an enemy."
+function intoTheFrayAvailable(context) {
+  const round = Number(context?.combat?.round ?? globalThis.game?.combat?.round);
+  if (round !== 1) return false;
+  const actor = contextActorDocument(context);
+  const items = actor?.items?.contents ?? Array.from(actor?.items ?? []);
+  return items.some((item) => (item?.system?.slug ?? item?.slug) === "into-the-fray" || item?.name === "Into the Fray");
+}
+
+function redundantReload(candidate, steps, loadedAtStart = false) {
+  if (!isReloadStep(candidate)) return false;
+  if (loadedAtStart && !steps.some((step) => isStrikeAction(step) || step?.activityProfile?.includesStrike === true)) return true;
+  const own = weaponIdentityValues(candidate);
+  for (let index = steps.length - 1; index >= 0; index -= 1) {
+    const step = steps[index];
+    if (isStrikeAction(step) || step?.activityProfile?.includesStrike === true) return false;
+    if (!isReloadStep(step)) continue;
+    const other = weaponIdentityValues(step);
+    if (own.length && other.length && !own.some((weapon) => other.includes(weapon))) continue;
+    return true;
+  }
+  return false;
+}
+
+function drawsItem(step) {
+  return step?.executable === "draw-weapon" || step?.activityProfile?.drawsWeapon === true;
+}
+
+// Drawing a bomb or thrown weapon while one drawn earlier this turn is still unthrown: the second
+// draw only fills the other hand (Draw Frost Vial, then Draw Frost Vial -> Strike).
+function redundantDraw(candidate, steps) {
+  if (!drawsItem(candidate)) return false;
+  const itemId = candidate?.item?.id;
+  if (!itemId) return false;
+  let held = false;
+  for (const step of steps) {
+    if (step?.item?.id !== itemId) continue;
+    if (drawsItem(step)) held = true;
+    if (isStrikeAction(step) || step?.activityProfile?.includesStrike === true) held = false;
+  }
+  return held;
 }
 
 function hasOffensiveFollowUp(steps) {
@@ -339,9 +468,11 @@ function weaponIdentityValues(action) {
   ].map(normalizeSlug).filter(Boolean);
 }
 
-function planReloadsAreUseful(steps) {
+export function planReloadsAreUseful(steps) {
   return steps.every((step) => {
     if (step?.activityProfile?.reload !== true && !String(step?.slug ?? "").startsWith("reload-")) return true;
+    // A Strike that also reloads (Reloading Strike) is useful for its Strike alone.
+    if (step?.activityProfile?.includesStrike === true) return true;
     const reloadWeapons = new Set(weaponIdentityValues(step));
     return steps.some((candidate) => {
       if (candidate === step || (!isStrikeAction(candidate) && candidate?.activityProfile?.includesStrike !== true)) return false;
@@ -486,10 +617,34 @@ function candidateSetupKeys(candidate) {
 }
 
 function setupPriority(step, allSteps) {
+  // A free action triggered by "your turn begins" (Clockwork Celerity) can only be taken first.
+  if (step?.activityProfile?.turnStart === true) return -4;
   if (step?.slug === "escape") return -3;
+  // A reload keeps its side of the shot the search planned it on: before it, it loaded this turn's
+  // shot (the Strike paid no Reload); after the last one, it loads the gun for next turn.
+  if (isReloadStep(step)) {
+    const index = allSteps.indexOf(step);
+    const isShot = (other) => isStrikeAction(other) || other?.activityProfile?.includesStrike === true;
+    const firstShot = allSteps.findIndex(isShot);
+    const lastShot = allSteps.findLastIndex(isShot);
+    if (firstShot >= 0 && index < firstShot) return 1.75;
+    if (lastShot >= 0 && index > lastShot) return 3.5;
+  }
+  // A plain draw after the turn's last throw of that item readies the next one: keep it last.
+  if (drawsItem(step) && step?.activityProfile?.includesStrike !== true && step?.item?.id) {
+    const index = allSteps.indexOf(step);
+    const lastThrow = allSteps.findLastIndex((other) => other?.item?.id === step.item.id
+      && (isStrikeAction(other) || other?.activityProfile?.includesStrike === true));
+    if (lastThrow >= 0 && index > lastThrow) return 3.5;
+  }
   // Backing off ends the turn: attack first, then get out of reach.
   if (step?.activityProfile?.retreat === true) return 4;
   if (requiresPreviousAction(step)) return 1;
+  // A spell buff (Unleash Psyche) goes before the spells it boosts.
+  if (step?.activityProfile?.spellBuff === true && allSteps.some((other) => other !== step && other?.source === "spell")) return -0.75;
+
+  // A battle form comes before the Strikes it replaces.
+  if (isBattleFormStep(step) && allSteps.some((other) => other !== step && isStrikeAction(other))) return -0.8;
 
   if (includesStand(step)) return -2;
 
@@ -572,7 +727,21 @@ function orderPlanSteps(steps) {
     return steps.indexOf(left) - steps.indexOf(right);
   });
 
-  return pressStepsAfterAttack(dependencyOrderedSteps(priorityOrdered));
+  return foldedStepsAfterSource(pressStepsAfterAttack(dependencyOrderedSteps(priorityOrdered)));
+}
+
+// A step folded into the activity before it (Channel Elements' 1-action Blast) is part of that one
+// action: it stays right after it, whatever the setup ordering did around them.
+function foldedStepsAfterSource(steps) {
+  if (!steps.some((step) => step?.foldedInto)) return steps;
+  const ordered = [...steps];
+  for (const folded of steps.filter((step) => step?.foldedInto)) {
+    const from = ordered.indexOf(folded);
+    ordered.splice(from, 1);
+    const source = ordered.findIndex((step) => actionKey(step) === folded.foldedInto);
+    ordered.splice(source < 0 ? from : source + 1, 0, folded);
+  }
+  return ordered;
 }
 
 export function mapPenalty(candidate, attackIndex) {
@@ -608,6 +777,17 @@ function quickenedCapacity(candidate, repeatReloadCost = 0, context = {}) {
   if (Number(candidate?.actionCost) >= 2 && atoms.some((atom) => quickenedEligible({ slug: atom }, 1, context))) return 1;
   if (repeatReloadCost > 0 && isStrikeAction(candidate) && quickenedEligible({ slug: "strike" }, 1, context)) return 1;
   return 0;
+}
+
+// A free step that makes the actor quickened this turn (Clockwork Celerity: "you become quickened") adds that
+// quickened action to the plan, limited to what the grant allows (by the actor's subclass when it says so).
+function plannedQuickeningAllowed(context, candidate) {
+  const profile = candidate?.activityProfile ?? {};
+  if (profile.grantsQuickened !== true || Number(candidate?.actionCost) !== 0) return null;
+  const subclass = normalizeSlug(context?.profile?.subclassSlug ?? context?.actor?.profile?.subclassSlug ?? "");
+  const bySubclass = subclass ? profile.quickenedAllowedBySubclass?.[subclass] : null;
+  const allowed = Array.isArray(bySubclass) ? bySubclass : profile.quickenedAllowed;
+  return Array.isArray(allowed) && allowed.length ? allowed : null;
 }
 
 export { mapScoreCost };
@@ -652,6 +832,8 @@ function withMapAt(step, penalty, attackIndex) {
 // the agile one last), then recompute each attack's penalty from its final position.
 // A standing multi-Strike (Hunted Shot) re-deals like a Strike; anything that moves stays put.
 function isRedealableAttack(step) {
+  // A blast folded into Channel Elements is that action: it can't trade places with a paid Strike.
+  if (step?.foldedInto) return false;
   if (isStrikeAction(step)) return true;
   return step?.activityProfile?.mapAppliesPerStrike === true && !(Number(step.activityProfile.strideCount) > 0);
 }
@@ -679,14 +861,46 @@ export function rebalancePlanMap(steps) {
     });
     return { dealt, cost: pressOpens ? Infinity : cost };
   };
+  const dependencyBroken = (order) => order.some((step, index) => order.slice(index + 1).some((later) => stepDependsOnStep(step, later)));
+  // Hunted Shot and plain Strikes with the one weapon roll the same attacks at the same MAP in any
+  // order (the cost proxy only differs by how each step was scored): the prey-only shots go first,
+  // so the Strikes left can turn to another enemy once the prey drops.
   let best = deal(strikes);
   for (const order of permutations(strikes)) {
-    const dependencyBroken = order.some((step, index) => order.slice(index + 1).some((later) => stepDependsOnStep(step, later)));
-    if (dependencyBroken) continue;
+    if (dependencyBroken(order)) continue;
     const candidate = deal(order);
     if (candidate.cost < best.cost) best = candidate;
   }
-  return best.dealt;
+  const lockedFirst = preyLockedFirstOrder(strikes);
+  if (!lockedFirst || dependencyBroken(lockedFirst) || !Number.isFinite(best.cost)) return best.dealt;
+  const locked = deal(lockedFirst);
+  if (!Number.isFinite(locked.cost)) return best.dealt;
+  // Same attacks, same MAP: the plan keeps the cheapest deal's value, credited to the prey-only shots.
+  const credit = locked.cost - best.cost;
+  if (!(credit > 0)) return locked.dealt;
+  const first = locked.dealt.findIndex(isPreyLockedMultiStrike);
+  return locked.dealt.map((step, index) => (index === first ? { ...step, score: step.score + credit } : step));
+}
+
+function isPreyLockedMultiStrike(step) {
+  const profile = step?.activityProfile ?? {};
+  return profile.mapAppliesPerStrike === true && profile.requiresDualBackingStrike !== true
+    && targetConditionRequirementOptions(step).length > 0;
+}
+
+// The order with target-locked multi-Strikes first, when every attack is one non-agile weapon's.
+function preyLockedFirstOrder(strikes) {
+  const locked = strikes.filter(isPreyLockedMultiStrike);
+  if (!locked.length || locked.length === strikes.length) return null;
+  const rest = strikes.filter((step) => !locked.includes(step));
+  if (!rest.every((step) => isStrikeAction(step) && step?.activityProfile?.includesStrike !== true)) return null;
+  // A multi-Strike fires its backing Strike's weapon (Hunted Shot: the reload-0 bow).
+  const backing = (step) => [step?.activityProfile?.backingStrike, step?.backingStrike].filter(Boolean);
+  if (strikes.some((step) => hasAgileTrait(step) || backing(step).some(hasAgileTrait))) return null;
+  const weapons = strikes.map((step) => [...weaponIdentityValues(step), ...backing(step).flatMap(weaponIdentityValues)]);
+  if (weapons.some((values) => !values.length)) return null;
+  if (!weapons.every((values) => values.some((value) => weapons[0].includes(value)))) return null;
+  return [...locked, ...rest];
 }
 
 function isMovementStep(step) {
@@ -701,7 +915,7 @@ function strikeWeaponKey(action) {
 // Out-of-range actions the planner may use once an earlier step closes the distance. A weapon that
 // already has a move-and-strike composite is left to the composite (it carries a checked attack
 // square); the rest are capped so they can't crowd the search.
-function approachPool(approachCandidates, eligibleCandidates, context, budget, searchPool) {
+export function approachPool(approachCandidates, eligibleCandidates, context, budget, searchPool) {
   // Nothing can close the distance without a plain move (or Reach Spell, for a spell) in the search.
   if (!searchPool.some(isPlainMovement) && !searchPool.some((candidate) => candidate?.activityProfile?.rangeBuff === true)) return [];
   // A weapon with a Stride -> Strike combo still earns its second Strike once the combo is in reach.
@@ -727,8 +941,23 @@ function approachPool(approachCandidates, eligibleCandidates, context, budget, s
       return (restores(right) + Number(right.actionCost === 2)) - (restores(left) + Number(left.actionCost === 2));
     })
     .slice(0, 2);
-  const queues = [0, 1, 2].map((key) => eligible.filter((candidate) => kind(candidate) === key && !patientHeals.includes(candidate)));
-  const picked = [...patientHeals];
+  // An area attack that catches nobody from here (a breath weapon 50 ft off) only pays off after a
+  // move; it scores -999 until re-aimed, so it needs its own slot too: the best-damage one.
+  const areaAttacks = eligible
+    .filter((candidate) => !patientHeals.includes(candidate) && isAreaAttack(candidate))
+    .slice(0, 1);
+  // Among Strikes, a Strike that also reloads (Reloading Strike) goes first: it is the gunslinger loop.
+  const reloadsToo = (candidate) => (/reload/.test(normalizeSlug(candidate?.slug ?? candidate?.name)) && candidate?.activityProfile?.includesStrike === true ? 1 : 0);
+  // Among the rest, one that Raises a Shield as part of it (Shielding Taunt) does two actions' work in one.
+  const raisesShieldToo = (candidate) => (raisesShield(candidate) && !isRaiseAShieldStep(candidate) ? 1 : 0);
+  // Equal scores (every out-of-range spell is -999) fall back to the action's own average damage, not
+  // listing order: Implosion before Fly.
+  const ownDamage = (candidate) => Number(candidate?.damageProfile?.average ?? candidate?.averageDamage) || 0;
+  const tiedOnDamage = (left, right) => ((Number(right.score) || 0) === (Number(left.score) || 0) ? ownDamage(right) - ownDamage(left) : 0);
+  const queues = [0, 1, 2].map((key) => eligible.filter((candidate) => kind(candidate) === key && !patientHeals.includes(candidate) && !areaAttacks.includes(candidate))
+    .toSorted((left, right) => (reloadsToo(right) - reloadsToo(left)) || (raisesShieldToo(right) - raisesShieldToo(left))
+      || (key === 1 ? tiedOnDamage(left, right) : 0)));
+  const picked = [...patientHeals, ...areaAttacks];
   while (picked.length < MAX_APPROACH_CANDIDATES && queues.some((queue) => queue.length)) {
     for (const queue of queues) if (queue.length && picked.length < MAX_APPROACH_CANDIDATES) picked.push(queue.shift());
   }
@@ -761,19 +990,66 @@ function rangedStandOffRange(tactic, candidates) {
 
 // A dying ally is an emergency: when this creature can heal or stabilize them (now or after
 // moving), a plan that doesn't is worse than any damage it deals.
-const DYING_NEGLECT_PENALTY = 120;
-const DYING_APPROACH_BONUS = 50;
-function dyingAllyNeglect(context, steps, candidates) {
+export function dyingAllyNeglect(context, steps, candidates) {
   const dying = contextAllies(context).filter((ally) => entityHasAnyCondition(ally, ["dying"]) && !entityHasAnyCondition(ally, ["healed"]));
   if (!dying.length) return 0;
   const helps = (step) => step?.role === "healing" || normalizedActionFacts(step).role === "healing" || /(?:^|-)(?:heal|stabilize|battle-medicine|treat-wounds|administer-first-aid|soothe)$/.test(normalizeSlug(step?.slug ?? step?.id));
-  if (steps.some(helps)) return 0;
+  const dyingIds = new Set(dying.map((ally) => String(ally?.id ?? "")).filter(Boolean));
+  const patientOf = (step) => String(step?.preferredTarget?.id ?? step?.suggestedTarget?.id ?? "");
+  // Healing the dying ally this turn is worth at least as much as walking toward them. A potion
+  // drunk yourself is no help to them.
+  if (steps.some((step) => helps(step) && !healsOnlySelf(step))) return 0;
   if (!(candidates ?? []).some(helps)) return 0;
   // Too far to heal this turn: closing the distance (a Stride toward them) is the help on offer, so
-  // that next turn's heal lands.
-  const dyingIds = new Set(dying.map((ally) => String(ally?.id ?? "")).filter(Boolean));
+  // that next turn's heal lands. When a Stride already brings the heal into reach, walking over and
+  // doing something else neglects them.
   const towardDying = steps.filter((step) => /-toward-/.test(String(step?.id ?? "")) && dyingIds.has(String(step?.suggestedTarget?.id ?? ""))).length;
-  return towardDying ? Math.min(2, towardDying) * DYING_APPROACH_BONUS : -DYING_NEGLECT_PENALTY;
+  if (towardDying && !dyingHealLandsThisTurn(context, dying, candidates, helps, patientOf)) return Math.min(2, towardDying) * W.dyingApproachBonus;
+  // A Stride-then-heal priced where it lands (pricedAtPatient) already carries the rescue in its own
+  // score; for a dying ally out of danger (dying 1, no foe over them) the penalty on top would count it
+  // twice and bury a turn that kills (run7 Summoner_17-r3).
+  const offered = (candidates ?? []).filter((candidate) => helps(candidate) && dyingIds.has(patientOf(candidate)) && Number(candidate?.score) > HARD_BLOCK_SCORE);
+  if (offered.length && offered.every((candidate) => candidate?.pricedAtPatient === true)
+    && !dying.some((ally) => dyingAllyInDanger(context, ally))) return 0;
+  // A foe standing over the dying ally makes waiting worse: each hit on them raises dying.
+  const metrics = movementGridMetrics();
+  const threatened = dying.some((ally) => contextEnemies(context).some((enemy) => allyThreatensTarget(enemy, ally, metrics)));
+  return -W.dyingNeglectPenalty - (threatened ? W.dyingThreatenedNeglectPenalty : 0);
+}
+
+function healsOnlySelf(step) {
+  return step?.suggestedTarget?.type === "self" && step?.targetingProfile?.area !== true;
+}
+
+// Bringing a dying ally back up (Hit Points, not Stabilize's 0 HP) ends the death spiral and returns
+// their turns: worth more than one round of damage, so a plan that does it is credited. A Medicine
+// check (Battle Medicine) can fail and leave them dying: not a sure rescue.
+const LEAVES_AT_ZERO_HP = /(?:^|-)(?:stabilize|administer-first-aid|battle-medicine|treat-wounds)$/;
+// Only while they are in danger (dyingAllyInDanger): dying 1 with no foe over them can wait a round
+// for a turn that kills.
+export function dyingAllyRescueCredit(context, steps) {
+  const dyingIds = new Set(contextAllies(context)
+    .filter((ally) => entityHasAnyCondition(ally, ["dying"]) && !entityHasAnyCondition(ally, ["healed"]) && dyingAllyInDanger(context, ally))
+    .map((ally) => String(ally?.id ?? "")).filter(Boolean));
+  if (!dyingIds.size) return 0;
+  const revives = (step) => (step?.role === "healing" || normalizedActionFacts(step).role === "healing")
+    && !LEAVES_AT_ZERO_HP.test(normalizeSlug(step?.slug ?? step?.id))
+    && dyingIds.has(String(step?.preferredTarget?.id ?? step?.suggestedTarget?.id ?? ""));
+  return steps.some(revives) ? W.dyingRescueBonus : 0;
+}
+
+// A heal on a dying ally that one Stride (Speed) brings into its reach, with an action left after it.
+function dyingHealLandsThisTurn(context, dying, candidates, helps, patientOf) {
+  const speed = Number(context?.profile?.speed ?? context?.actor?.profile?.speed) || 25;
+  const budget = Number(actionBudget(context)?.totalActions) || 3;
+  return (candidates ?? []).some((candidate) => {
+    if (!helps(candidate)) return false;
+    const patient = dying.find((ally) => String(ally?.id ?? "") === patientOf(candidate));
+    if (!patient) return false;
+    const reach = Number(candidate?.targetingProfile?.maxRange ?? candidate?.range?.max) || 5;
+    const cost = Number(candidate?.actionCost) || 1;
+    return Number(patient.distance) <= reach + speed && cost + 1 <= budget;
+  });
 }
 
 // Steps are scored on the turn's starting board, where a Sudden Charge backed by the fist is a
@@ -802,20 +1078,41 @@ function withDrawnWeaponBacking(steps) {
 
 // An ally one hit from going down (under a quarter HP, not yet dying): when this creature can heal
 // them this turn, a plan that heals nobody that hurt is worse, nearly as bad as leaving a dying ally.
-const CRITICAL_ALLY_HP = 0.25;
-const CRITICAL_ALLY_NEGLECT_PENALTY = 110;
+const CRITICAL_ALLY_HP = 0.3;
+const CRITICAL_PINNED_ALLY_HP = 0.4;
 function criticalAllyNeglect(context, steps, candidates) {
   const critical = contextAllies(context).filter((ally) => {
     const hp = entityHpPercent(ally);
-    return Number.isFinite(hp) && hp > 0 && hp < CRITICAL_ALLY_HP && !entityHasAnyCondition(ally, ["dying", "dead"]);
+    // Grabbed, restrained or burning (persistent damage) at a third of HP is just as close to dropping.
+    const pinned = entityHasAnyCondition(ally, ["grabbed", "restrained", "persistent-damage", "prone"]);
+    return Number.isFinite(hp) && hp > 0 && hp < (pinned ? CRITICAL_PINNED_ALLY_HP : CRITICAL_ALLY_HP)
+      && !entityHasAnyCondition(ally, ["dying", "dead"]);
   });
   if (!critical.length) return 0;
   const criticalIds = new Set(critical.map((ally) => String(ally?.id ?? "")).filter(Boolean));
   const heals = (step) => step?.role === "healing" || normalizedActionFacts(step).role === "healing";
   const target = (step) => String(step?.suggestedTarget?.id ?? step?.preferredTarget?.id ?? "");
   if (steps.some((step) => heals(step) && criticalIds.has(target(step)))) return 0;
-  if (!(candidates ?? []).some((candidate) => heals(candidate) && criticalIds.has(target(candidate)))) return 0;
-  return -CRITICAL_ALLY_NEGLECT_PENALTY;
+  // A heal that can reach an ally (not a self-only potion) counts, whoever it was first aimed at.
+  const allyHeal = (candidate) => heals(candidate) && (criticalIds.has(target(candidate))
+    || (candidate?.targetingProfile?.ally === true && candidate?.targetingProfile?.selfOnly !== true));
+  if (!(candidates ?? []).some(allyHeal)) return 0;
+  return -W.criticalAllyNeglectPenalty;
+}
+
+// One hit from dropping yourself (under a quarter HP) with a potion, elixir or heal to hand: a turn
+// that only attacks leaves you to the next enemy swing.
+const CRITICAL_SELF_HP = 0.25;
+function criticalSelfNeglect(context, steps, candidates) {
+  const profile = context?.profile ?? context?.actor?.profile;
+  const hp = entityHpPercent(profile);
+  if (!Number.isFinite(hp) || hp <= 0 || hp >= CRITICAL_SELF_HP) return 0;
+  const heals = (step) => step?.role === "healing" || normalizedActionFacts(step).role === "healing";
+  if (steps.some(heals)) return 0;
+  const selfHeal = (candidate) => heals(candidate) && (candidate?.targetingProfile?.self === true
+    || candidate?.suggestedTarget?.type === "self" || candidate?.targetingProfile?.ally !== true);
+  if (!(candidates ?? []).some(selfHeal)) return 0;
+  return -W.criticalSelfNeglectPenalty;
 }
 
 // Spellstrike is scored on the turn's starting board, where a spent one is heavily penalised. When
@@ -851,6 +1148,21 @@ function approachReaches(context, candidate) {
   return Number(target?.distance ?? Infinity) <= range;
 }
 
+// A heal offered for a dying ally out of reach is reached by a plain Stride; narrowing the field to
+// the top dozen can drop a low-scored Stride (nobody to walk toward but the patient), and with it
+// every Stride-then-heal plan. Keep it.
+export function withStrideToDyingPatient(context, sortedCandidates, eligibleCandidates, approachCandidates) {
+  const plainStride = (candidate) => isPlainMovement(candidate) && /(?:^|-)stride$/.test(normalizeSlug(candidate?.slug ?? candidate?.id));
+  if (sortedCandidates.some(plainStride)) return sortedCandidates;
+  const dyingIds = new Set(contextAllies(context).filter((ally) => entityHasAnyCondition(ally, ["dying"]))
+    .map((ally) => String(ally?.id ?? "")).filter(Boolean));
+  const healsDying = (approachCandidates ?? []).some((candidate) => candidate?.needsApproach
+    && normalizedActionFacts(candidate).role === "healing" && Number(candidate?.score) > HARD_BLOCK_SCORE
+    && dyingIds.has(String(candidate?.suggestedTarget?.id ?? "")));
+  const stride = healsDying ? eligibleCandidates.find(plainStride) : null;
+  return stride ? [...sortedCandidates, stride] : sortedCandidates;
+}
+
 // An out-of-reach heal needs a Stride toward its patient, not toward the enemy the plain Stride
 // is aimed at: offer a copy of the Stride aimed at each such patient.
 function strideTowardPatients(searchPool, approach) {
@@ -873,7 +1185,17 @@ function strideTowardPatients(searchPool, approach) {
 
 // An area attack that catches nobody yet (a 15-foot cone, everyone 25 feet off) needs a Stride that
 // ends close enough to aim it, not the plain Stride's stand-off square: offer that copy per target.
-function strideIntoArea(searchPool, approach) {
+// An area aimed at enemies: enemy-flagged, or a damaging area with no target flags (an NPC breath
+// weapon or cone carries none).
+function isAreaAttack(candidate) {
+  const profile = candidate?.targetingProfile ?? {};
+  if (profile.area !== true) return false;
+  if (profile.enemy === true) return true;
+  if (profile.ally === true || profile.self === true) return false;
+  return candidate?.role === "area-damage" || normalizedActionFacts(candidate).role === "area-damage";
+}
+
+export function strideIntoArea(searchPool, approach) {
   const stride = searchPool.find((candidate) => isPlainMovement(candidate) && /(?:^|-)stride$/.test(normalizeSlug(candidate?.slug ?? candidate?.id)));
   if (!stride) return [];
   const targets = new Map();
@@ -881,20 +1203,51 @@ function strideIntoArea(searchPool, approach) {
     const profile = candidate?.targetingProfile ?? {};
     const target = candidate?.suggestedTarget;
     const size = Number(profile.distance) || 0;
-    if (profile.area !== true || profile.enemy !== true || size <= 0 || !target?.id) continue;
+    if (!isAreaAttack(candidate) || size <= 0 || !target?.id) continue;
     // Close enough that the template still reaches past the nearest creature to the ones behind it.
     const reach = Math.max(5, (Number(profile.maxRange ?? candidate?.range?.max) || 0) + size - 5);
     const known = targets.get(target.id);
-    if (!known || reach < known.reach) targets.set(target.id, { target, reach });
+    if (!known || reach < known.reach) targets.set(target.id, { target, reach, area: candidate });
   }
-  return [...targets.values()].map(({ target, reach }) => ({
+  return [...targets.values()].map(({ target, reach, area }) => ({
     ...stride,
+    intoAreaFor: area,
     id: `${stride.id ?? stride.slug}-into-area-${target.id}`,
     suggestedTarget: target,
     preferredTarget: target,
     activityProfile: { ...(stride.activityProfile ?? {}), approachReach: reach },
     reason: t("Plan.StrideIntoArea", "Stride within area range of {name}.", { name: target.name }),
     reasons: [t("Plan.StrideIntoArea", "Stride within area range of {name}.", { name: target.name })],
+  }));
+}
+
+// A ranged striker's Stride stops at stand-off range, so a melee payoff (Reloading Strike's rapier,
+// a plain rapier) never comes into reach: offer a copy of the Stride that ends in melee reach.
+function isMeleePayoff(candidate) {
+  if (!candidate?.needsApproach) return false;
+  if (candidate.activityProfile?.pricedAsMeleeStrike === true) return true;
+  if (candidate.source === "strike") return candidate.isRanged !== true && !(Number(candidate.range?.increment) > 0);
+  return candidate.targetingProfile?.reach === true && candidate.targetingProfile?.enemy === true && isAttackPayoff(candidate);
+}
+
+export function strideIntoMelee(searchPool, approach, standOffRange, meleeReach = 5) {
+  if (!standOffRange) return [];
+  const stride = searchPool.find((candidate) => isPlainMovement(candidate) && /(?:^|-)stride$/.test(normalizeSlug(candidate?.slug ?? candidate?.id)));
+  if (!stride) return [];
+  const targets = new Map();
+  for (const candidate of approach) {
+    if (!isMeleePayoff(candidate)) continue;
+    const target = candidate.suggestedTarget ?? stride.suggestedTarget;
+    if (target?.id && String(target.type ?? "enemy") === "enemy") targets.set(target.id, target);
+  }
+  return [...targets.values()].map((target) => ({
+    ...stride,
+    id: `${stride.id ?? stride.slug}-into-melee-${target.id}`,
+    suggestedTarget: target,
+    preferredTarget: target,
+    activityProfile: { ...(stride.activityProfile ?? {}), approachReach: meleeReach },
+    reason: t("Plan.StrideIntoMelee", "Stride into melee with {name}.", { name: target.name }),
+    reasons: [t("Plan.StrideIntoMelee", "Stride into melee with {name}.", { name: target.name })],
   }));
 }
 
@@ -905,6 +1258,15 @@ function isAttackPayoff(step) {
 function isPlainMovement(step) {
   if (step?.activityProfile?.includesStrike === true) return false;
   return /(?:^|-)(?:stride|step)$/.test(normalizeSlug(step?.slug ?? step?.id));
+}
+
+// A prepared spell the reader saw with every copy unexpended: nothing of it has been cast today.
+function preparedSpellNeverCast(step) {
+  const resource = step?.spellResource;
+  if (resource?.type !== "prepared") return false;
+  const available = Number(resource.preparedAvailable);
+  const total = Number(resource.preparedTotal);
+  return Number.isFinite(available) && Number.isFinite(total) && total > 0 && available >= total;
 }
 
 function isAttackSetup(step) {
@@ -933,11 +1295,20 @@ export function orphanSetupSteps(steps, candidates = []) {
     if (/(?:^|-)(?:bespell-strikes|bespell-weapon)$/.test(normalizeSlug(step?.slug ?? step?.id))) {
       return !later.some((next) => next?.source === "strike" || next?.activityProfile?.includesStrike === true);
     }
-    // Drain Bonded Item (and kin) only pays off when a slotted spell is cast after it this turn.
+    // Drain Bonded Item (and kin) only pays off when a slotted spell is cast after it this turn, and Drain
+    // only recasts "one spell you prepared today and already cast": a prepared spell with every copy
+    // still unexpended spends its own slot anyway.
     if (step?.activityProfile?.recoversSpellResource === true && step?.activityProfile?.npcFamily !== "recharge") {
       return !later.some((next) => String(next?.source ?? "").startsWith("spell")
         && Number(next?.castRank ?? next?.rank) > 0
-        && !candidateTraitSlugs(next).some((trait) => trait === "cantrip" || trait === "focus"));
+        && !candidateTraitSlugs(next).some((trait) => trait === "cantrip" || trait === "focus")
+        && !preparedSpellNeverCast(next));
+    }
+    // A spell discount (Quickened Casting, Apparition's Quickening: "if your next action is to cast" an
+    // eligible spell) is spent by the very next action; anything else wastes it (and the daily use).
+    if (step?.activityProfile?.actionDiscount === true) {
+      const next = later[0];
+      return !(next && (next.activityProfile?.previousActionRequirements ?? []).includes("quickened-casting"));
     }
     // SF2e Attune: switching aspect only pays off with a Strike in the new aspect (from unattuned it
     // brings the manifestations back, which is worth it on its own).
@@ -997,8 +1368,20 @@ export function planScore(context, steps, sortedCandidates, budget) {
 
   return stepScore
     + targetConditionChainBonus(context, steps)
-    - orphanSetupSteps(steps, sortedCandidates).length * ORPHAN_SETUP_PENALTY
-    - (budget.totalActions - totalCost) * UNUSED_ACTION_PENALTY;
+    - orphanSetupSteps(steps, sortedCandidates).length * W.orphanSetupPenalty
+    - (budget.totalActions - totalCost) * W.unusedActionPenalty
+    - trailingReloadDiscount(steps);
+}
+
+// A reload after the turn's last shot only loads the gun for next turn: worth less than a second
+// shot now (Strike, Reload, Strike beats Strike, Covered Reload, Demoralize), but more than a
+// filler Recall Knowledge or Demoralize: ending loaded saves next turn's first action.
+function trailingReloadDiscount(steps) {
+  const isShot = (step) => isStrikeAction(step) || step?.activityProfile?.includesStrike === true;
+  const lastShot = steps.findLastIndex(isShot);
+  if (lastShot < 0) return 0;
+  return steps.slice(lastShot + 1).filter(isReloadStep)
+    .reduce((total, step) => total + Math.max(0, Number(step.score) || 0) * W.trailingReloadShare, 0);
 }
 
 // SF2e Aim: ranged Strikes after it shoot the creature it marked. The search may have picked their
@@ -1023,6 +1406,7 @@ export function aimTargetsFollowMark(context, steps) {
 }
 
 function toPlan(context, steps, sortedCandidates, budget, resolvedTactic = null, simulation = null) {
+  const scoring = planScoringMode(context);
   const executionOrder = aimTargetsFollowMark(context, pressStepsAfterAttack(applyTurnIntentToPlan(context?.turnIntent, orderPlanSteps(steps))));
   const simulated = simulation ? simulation.rescorer.simulate(context, simulation.initialState, executionOrder) : executionOrder;
   const drawnBacking = withDrawnWeaponBacking(rebalancePlanMap(simulated));
@@ -1040,10 +1424,21 @@ function toPlan(context, steps, sortedCandidates, budget, resolvedTactic = null,
     ? nextTurnReadiness(context, simulation.initialState, orderedSteps, sortedCandidates, endState)
     : { saved: 0, scoreDelta: 0 };
   const tacticalScore = planScore(context, orderedSteps, sortedCandidates, budget) + danger.scoreDelta + readiness.scoreDelta
-    + dyingAllyNeglect(context, orderedSteps, sortedCandidates) + criticalAllyNeglect(context, orderedSteps, sortedCandidates)
+    + emptyGunAtEnd(context, orderedSteps, sortedCandidates)
+    + dyingAllyNeglect(context, orderedSteps, sortedCandidates) + dyingAllyRescueCredit(context, orderedSteps)
+    + criticalAllyNeglect(context, orderedSteps, sortedCandidates)
+    + criticalSelfNeglect(context, orderedSteps, sortedCandidates)
     + drawnBacking.credit + spellstrikeRechargeCredit(context, orderedSteps)
     + (simulation ? defenderCoverage(context, simulation.initialState, orderedSteps, resolvedTactic?.effectiveRole ?? resolvedTactic?.role, endState).scoreDelta : 0)
     + (simulation ? nearDeathExposure(context, simulation.initialState, orderedSteps, resolvedTactic?.effectiveTemperament ?? resolvedTactic?.temperament, endState).scoreDelta : 0);
+  // Outcome scoring (dev flag): the legacy score stands; outcome adds kill chance, target choice
+  // and end-square safety (see outcomePlanDelta).
+  const outcome = scoring === "outcome"
+    ? evaluatePlanOutcome(context, simulation?.initialState ?? null, orderedSteps, endState, { tactic: resolvedTactic })
+    : null;
+  const outcomeDelta = outcome
+    ? outcomePlanDelta(context, orderedSteps, sortedCandidates, { outcome, tactic: resolvedTactic })
+    : 0;
   const tacticPlanAdjustment = tacticPersonalityPlanAdjustment(context, orderedSteps, resolvedTactic, sortedCandidates);
   const componentScoreDelta = orderedSteps.reduce(
     (total, step) => total + (Number(step?.preference?.scoreDelta) || 0),
@@ -1060,10 +1455,12 @@ function toPlan(context, steps, sortedCandidates, budget, resolvedTactic = null,
     steps: orderedSteps,
     totalCost,
     actionBudget: budget,
+    scoring,
     orphanSetups: orphanSetupSteps(orderedSteps, sortedCandidates).length,
     danger,
     readiness,
-    score: tacticalScore + tacticPlanAdjustment.scoreDelta - componentScoreDelta + preferenceScoreDelta,
+    score: tacticalScore + outcomeDelta + tacticPlanAdjustment.scoreDelta - componentScoreDelta + preferenceScoreDelta,
+    ...(outcome ? { outcome } : {}),
     tactic: tacticPlanAdjustment,
     preference: {
       ...directPreference,
@@ -1145,10 +1542,13 @@ function dedupePlans(plans) {
   return deduped;
 }
 
-function planUsesFullBudget(plan, budget) {
+function planUsesFullBudget(plan, budget, ignoreProvokes = false) {
   const hasNegativeStep = (plan?.steps ?? [])
     .some((step) => Number.isFinite(step?.score) && step.score < 0);
-  return !hasNegativeStep && !(plan?.orphanSetups > 0) && Number(plan?.totalCost) >= Number(budget?.totalActions);
+  // A turn filled only by walking through a known Reactive Strike hasn't earned the full-budget preference:
+  // the provoke is a priced cost, and the margin would otherwise outweigh it (274 beat a safe 329).
+  const provokes = !ignoreProvokes && Number(plan?.danger?.provoked) > 0;
+  return !hasNegativeStep && !provokes && !(plan?.orphanSetups > 0) && Number(plan?.totalCost) >= Number(budget?.totalActions);
 }
 
 function comparePlanQuality(left, right, budget) {
@@ -1159,11 +1559,20 @@ function comparePlanQuality(left, right, budget) {
   // arbitrary): plans with a wasted step (orphan setup, negative step) rank below clean ones; among
   // clean plans, leaving an action unused costs a fixed margin, so a 2-action Cataclysm still beats
   // a 3-action Mist but not a near-equal full turn.
+  // A move scored below zero (it ends in danger) isn't wasted when it brings an attack in range:
+  // its cost is already in the plan's score (Stride + Thunderstrike over a lone Ray of Frost).
+  const wastedStep = (step, steps) => Number.isFinite(step?.score) && step.score < 0
+    && !(BASIC_MOVE_SLUGS.has(step?.slug) && hasOffensiveFollowUp(steps.slice(steps.indexOf(step) + 1)));
   const tier = (plan) => ((plan?.orphanSetups > 0)
-    || (plan?.steps ?? []).some((step) => Number.isFinite(step?.score) && step.score < 0) ? 1 : 0);
+    || (plan?.steps ?? []).some((step) => wastedStep(step, plan.steps)) ? 1 : 0);
   const tierDelta = tier(left) - tier(right);
   if (tierDelta !== 0) return tierDelta;
-  const rankScore = (plan) => Number(plan.score) - (planUsesFullBudget(plan, budget) ? 0 : FULL_BUDGET_PREFERENCE_MARGIN);
+  // A full turn that provokes keeps half the margin: none of it let a priced provoke beat a safe 2-action
+  // pair (274 over 329), all of it cost a full turn 60 more than its priced provoke (304 lost to 258).
+  const fullBudgetMargin = (plan) => (planUsesFullBudget(plan, budget) ? 0
+    : planUsesFullBudget(plan, budget, true) ? W.fullBudgetMargin / 2
+      : W.fullBudgetMargin);
+  const rankScore = (plan) => Number(plan.score) - fullBudgetMargin(plan);
   const delta = rankScore(right) - rankScore(left);
   if (delta !== 0) return delta;
   return right.totalCost - left.totalCost;
@@ -1198,6 +1607,16 @@ function plannerStateKey({ startIndex, normalCost, quickenedEligibleActions, fre
 
 function partialPlanValue(steps) {
   return steps.reduce((total, step) => total + (Number(step?.score) || 0), 0);
+}
+
+// A widened variant (another target, area placement or end square) keeps its action's id, so the
+// plan key adds what makes it different; ordinary steps key by action as before.
+function searchStepKey(step) {
+  const key = actionKey(step);
+  if (!step?.widenedFrom && !step?.endSquareOrigin) return key;
+  const target = step.preferredTarget ?? step.suggestedTarget;
+  const center = step.activityProfile?.areaPlacementCenter ?? step.activityProfile?.areaPlacementAimPoint;
+  return [key, target?.id ?? "", step.destination ? `${step.destination.x},${step.destination.y}` : "", center ? `${center.x},${center.y}` : "", step.activityProfile?.areaHitCount ?? ""].join("@");
 }
 
 function createSearch(maxStates) {
@@ -1309,7 +1728,7 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
   // (and not lucky enough to win a "one per category" diversity slot) never reaches the search at
   // all, so it can never appear in any generated plan or alt-plan cycle slot — keep the full,
   // pre-narrowing list around so the coverage backfill below can still reach it.
-  const eligibleCandidates = candidates
+  const eligibleCandidates = withoutPointlessReloads(candidates)
     .filter((candidate) => autoFillEligibleCandidate(context, candidate))
     .filter((candidate) => bossAutoFillCandidateAllowed(resolvedTactic, candidate))
     .filter((candidate) => turnIntentCandidateAllowed(context?.turnIntent, candidate))
@@ -1326,6 +1745,12 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       withQuickenedCastingDiscountCandidates(selectPlanningCandidates(eligibleCandidates)),
     ),
   );
+  sortedCandidates = withChannelElementsFirst(context, sortedCandidates, eligibleCandidates);
+  sortedCandidates = withSelfHealFirstNearDeath(context, sortedCandidates, eligibleCandidates);
+  sortedCandidates = withSelfStateOpenersFirst(context, sortedCandidates);
+  sortedCandidates = withFreeSetupsKept(sortedCandidates, eligibleCandidates);
+  sortedCandidates = withReloadFeatsFirst(sortedCandidates);
+  sortedCandidates = withStrideToDyingPatient(context, sortedCandidates, eligibleCandidates, approachCandidates);
   // Escape must survive candidate narrowing and lead the search while Restrained.
   const requiredEscape = requiresEscape ? eligibleCandidates.find((candidate) => candidate.slug === "escape") : null;
   if (requiredEscape) {
@@ -1337,7 +1762,16 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
   }
 
   const approach = approachPool(approachCandidates, eligibleCandidates, context, budget, sortedCandidates);
-  sortedCandidates = [...sortedCandidates, ...strideTowardPatients(sortedCandidates, approach), ...strideIntoArea(sortedCandidates, approach), ...approach];
+  const meleeReach = Number(context.profile?.reach ?? context.profile?.meleeReach) || 5;
+  sortedCandidates = [...sortedCandidates, ...strideTowardPatients(sortedCandidates, approach), ...strideIntoArea(sortedCandidates, approach),
+    ...strideIntoMelee(sortedCandidates, approach, standOffRange, meleeReach), ...approach];
+  // A turn-start quickening (no quickened action yet, nothing spent this turn) widens the budget once it is planned.
+  // Restrained, it can't be a manipulate action (Clockwork Celerity is): Escape comes first, and by then the turn has begun.
+  const quickeningAllowed = budget.quickenedActions > 0 || budget.spent > 0 || reservedSteps.length ? null
+    : sortedCandidates
+      .filter((candidate) => !(requiresEscape && (candidate?.traits ?? []).map(normalizeSlug).includes("manipulate")))
+      .map((candidate) => plannedQuickeningAllowed(context, candidate)).find(Boolean) ?? null;
+  const quickenedContext = quickeningAllowed ? { ...context, quickenedAllowed: quickeningAllowed } : context;
   const rescorer = createPlanRescorer(context, initialPlanState);
   const rescore = rescorer.rescore;
   const simulation = { rescorer, initialState: initialPlanState };
@@ -1346,8 +1780,29 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
   const areaHitCache = new Map();
   const seenPlans = new Set();
   const attackPathAvailable = hasAttackPathAvailable(initialProjectedContext, sortedCandidates);
+  const intoTheFrayFree = intoTheFrayAvailable(context);
+  // Every reload weapon starts loaded: a reload before anything has fired loads a loaded gun.
+  const reloadWeaponsLoaded = eligibleCandidates.some((candidate) => candidate?.source === "strike" && candidate?.startsLoaded === true)
+    && !eligibleCandidates.some((candidate) => candidate?.startsUnloaded === true);
 
   const mainSearch = createSearch(MAX_SEARCH_STATES);
+  const outcomeMode = planScoringMode(context) === "outcome";
+  const rangedStrike = sortedCandidates.find((candidate) => candidate?.source === "strike" && candidate?.isRanged === true) ?? null;
+  // Wall-aware squares a move from here can end on (canvas only), per search.
+  const reachableCache = new Map();
+  // A movement action's chosen square, per action and starting square.
+  const destinationCache = new Map();
+  function reachableFrom(projected, feet) {
+    const origin = projected?.token?.center;
+    if (!origin || !globalThis.canvas?.grid) return [];
+    const key = [origin.x, origin.y, feet].join("|");
+    if (!reachableCache.has(key)) {
+      const token = globalThis.canvas.tokens?.get?.(projected.token.id) ?? null;
+      reachableCache.set(key, movementReachableCenters(origin, feet, movementGridMetrics(), token, projected));
+    }
+    return reachableCache.get(key);
+  }
+  const actorSpeed = (projected) => Number(projected?.profile?.speed ?? projected?.actor?.profile?.speed) || 25;
 
   function visit(startIndex, steps, normalCost, quickenedEligibleActions, freeSteps, usedActions, planState, targetPlans = plans, cap = MAX_PLANS, candidatePool = sortedCandidates, search = mainSearch, seen = seenPlans) {
     if (search.expanded >= search.maxStates) {
@@ -1379,8 +1834,11 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       && planSpellshapesAreUseful(context, orderPlanSteps(steps))
       && planAttackRollSetupsAreUseful(orderPlanSteps(steps))
       && planAreasHitEnemies(context, orderPlanSteps(steps), reservedSteps, areaHitCache)
+      // A planned quickening (an unstable Clockwork Celerity) is only worth it when it can be taken at turn start
+      // and its extra action is spent.
+      && (!steps.some((step) => plannedQuickeningAllowed(context, step)) || (quickeningAllowed && normalCost > budget.normalActions))
     ) {
-      const key = steps.map(actionKey).join("|");
+      const key = steps.map(searchStepKey).join("|");
         if (!seen.has(key)) {
           seen.add(key);
         offerPlan(targetPlans, toPlan(context, [...steps], sortedCandidates, budget, resolvedTactic, simulation), cap, budget);
@@ -1448,6 +1906,34 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       // On a real canvas, a plain Stride/Step gets an actual destination square, so distances to
       // every creature, danger and next-turn readiness use real geometry (and the draft step
       // arrives with it preset).
+      // A Stride into an area attack's range ends where that area catches the most enemies.
+      if (linkedCandidate.intoAreaFor && !linkedCandidate.destination && projectedContext.token?.center && globalThis.canvas?.grid) {
+        const from = projectedContext.token.center;
+        const areaKey = ["area", actionKey(linkedCandidate.intoAreaFor), from.x, from.y].join("|");
+        if (!destinationCache.has(areaKey)) {
+          const enemyValues = contextEnemies(projectedContext);
+          const allyValues = contextAllies(projectedContext);
+          const squares = reachableFrom(projectedContext, actorSpeed(projectedContext));
+          // Cheap bound: enemies whose square lies within the area's reach from there.
+          const gridSize = Number(globalThis.canvas.grid.size) || 100;
+          const gridFeet = Number(globalThis.canvas.scene?.grid?.distance) || 5;
+          const areaReach = (Number(maxRange(linkedCandidate.intoAreaFor)) || 0) + (Number(linkedCandidate.intoAreaFor.targetingProfile?.distance) || 0) + gridFeet;
+          const centers = enemyValues.map((enemy) => enemy.center ?? enemy.token?.center).filter(Boolean);
+          // Ties: nearer the enemies' middle (a cone or burst from there spreads over the group).
+          const middle = centers.length ? { x: centers.reduce((sum, center) => sum + center.x, 0) / centers.length, y: centers.reduce((sum, center) => sum + center.y, 0) / centers.length } : null;
+          const estimate = (square) => {
+            const inReach = centers.filter((center) => Math.hypot(center.x - square.x, center.y - square.y) / gridSize * gridFeet <= areaReach).length;
+            if (!inReach || !middle) return inReach;
+            const fromMiddle = Math.hypot(middle.x - square.x, middle.y - square.y) / gridSize * gridFeet;
+            return inReach + 0.5 * (1 - Math.min(1, fromMiddle / 200));
+          };
+          destinationCache.set(areaKey, bestAreaSquare(squares, (square) => scoredAreaPlacement(linkedCandidate.intoAreaFor,
+            { ...projectedContext, token: { ...projectedContext.token, center: { x: square.x, y: square.y } } },
+            { enemyValues, allyValues, maxCastRange: maxRange(linkedCandidate.intoAreaFor) }), { estimate }));
+        }
+        const square = destinationCache.get(areaKey);
+        if (square) linkedCandidate = { ...linkedCandidate, destination: { x: square.x, y: square.y }, plannedDestination: true };
+      }
       if (isPlainMovement(linkedCandidate) && !linkedCandidate.destination && projectedContext.token?.center) {
         const target = projectedTargetOf(projectedContext, linkedCandidate);
         const step = /(?:^|-)step$/.test(normalizeSlug(linkedCandidate.slug ?? linkedCandidate.id));
@@ -1460,6 +1946,21 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
         const destination = target ? cachedMoveDestination(projectedContext, target, step ? 5 : speed, reach) : null;
         if (destination) linkedCandidate = { ...linkedCandidate, destination: { x: destination.x, y: destination.y }, plannedDestination: true };
       }
+      // Outcome scoring: an action that moves as part of it gets a chosen end square.
+      if (outcomeMode && includesMovement(linkedCandidate) && !linkedCandidate.destination && projectedContext.token?.center) {
+        const from = projectedContext.token.center;
+        const destinationKey = [actionKey(linkedCandidate), from.x, from.y].join("|");
+        if (!destinationCache.has(destinationKey)) {
+          destinationCache.set(destinationKey, movementActionDestination(projectedContext, linkedCandidate, { reachable: reachableFrom(projectedContext, actorSpeed(projectedContext)), rangedStep: rangedStrike }));
+        }
+        const destination = destinationCache.get(destinationKey);
+        if (destination) linkedCandidate = { ...linkedCandidate, destination: { x: destination.x, y: destination.y }, plannedDestination: true };
+      }
+      // An end-square variant was measured from the turn's starting square.
+      if (linkedCandidate.endSquareOrigin) {
+        const at = projectedContext.token?.center;
+        if (!at || at.x !== linkedCandidate.endSquareOrigin.x || at.y !== linkedCandidate.endSquareOrigin.y) continue;
+      }
       if (entityHasAnyCondition(projectedContext.profile ?? projectedContext.actor?.profile, ["restrained"]) && linkedCandidate.slug !== "escape") continue;
       if (!readMovementAvailability(projectedContext, linkedCandidate).available) continue;
       const key = actionKey(candidate);
@@ -1468,6 +1969,11 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       const currentUses = usedActions.get(key) ?? 0;
       const repeatableAction = isRepeatablePlanningAction(projectedContext, linkedCandidate, attackPathAvailable);
       if (currentUses > 0 && !repeatableAction) continue;
+      // The same feat or action reached through a composite ("Stride -> Flurry of Blows") is still one
+      // use of it: Flurry of Blows twice in a turn is not allowed either way.
+      const abilityKey = !repeatableAction && ["action", "feat"].includes(linkedCandidate.item?.type) && linkedCandidate.item?.id
+        ? `item:${linkedCandidate.item.id}` : null;
+      if (abilityKey && usedActions.has(abilityKey)) continue;
       if (currentUses >= 3) continue;
       if (strikeAction && planState.strikeCount >= MAX_STRIKE_STEPS) continue;
       // Press: only once the turn already has a multiple attack penalty.
@@ -1475,6 +1981,14 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       if (!projectedFollowUpSatisfied(context, linkedCandidate, steps)) continue;
       if (!previousActionSatisfied(projectedContext, linkedCandidate, prerequisiteSteps)) continue;
       if (!targetConditionSatisfied(projectedContext, linkedCandidate, steps)) continue;
+      if (!kineticGateSatisfied(projectedContext, linkedCandidate, [...reservedSteps, ...steps])) continue;
+      if (!selfStateSatisfied(projectedContext, linkedCandidate, [...reservedSteps, ...steps])) continue;
+      if (redundantReload(linkedCandidate, [...reservedSteps, ...steps], reloadWeaponsLoaded)) continue;
+      // A melee+ranged pair with the gun empty pays for its own Reload first; other held-gun shots wait for one.
+      const mixedPairNeedsReload = linkedCandidate?.activityProfile?.mixedStrikePair === true
+        && firesEmptyHeldGun(linkedCandidate, [...reservedSteps, ...steps], reloadWeaponsLoaded);
+      if (!mixedPairNeedsReload && firesEmptyHeldGun(linkedCandidate, [...reservedSteps, ...steps], reloadWeaponsLoaded)) continue;
+      if (redundantDraw(linkedCandidate, [...reservedSteps, ...steps])) continue;
       if (hasPlanConflict(projectedContext, linkedCandidate, steps, attackPathAvailable)) continue;
       const nextPlanState = advancePlanState(context, planState, linkedCandidate);
       if (!nextPlanState.resourceLegal) continue;
@@ -1490,21 +2004,31 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       const firstShotUnloaded = firesWeapon && linkedCandidate?.startsUnloaded === true && currentUses === 0
         && !weaponFiredEarlier(linkedCandidate, [...reservedSteps, ...steps])
         && ![...reservedSteps, ...steps].some((step) => step?.executable === "reload-weapon" && strikeWeaponKey(step) === strikeWeaponKey(linkedCandidate));
-      const repeatReloadCost = firesWeapon && (currentUses > 0 || npcReloadRequired || firstShotUnloaded || weaponFiredEarlier(linkedCandidate, [...reservedSteps, ...steps]))
+      const repeatReloadCost = mixedPairNeedsReload ? (Number(linkedCandidate.activityProfile.pairedReload) || 1) : firesWeapon && !reloadedSinceLastShot(linkedCandidate, [...reservedSteps, ...steps])
+        && (currentUses > 0 || npcReloadRequired || firstShotUnloaded || weaponFiredEarlier(linkedCandidate, [...reservedSteps, ...steps]))
         ? (Number(reloadCost(linkedCandidate)) > 0 ? reloadCost(linkedCandidate) : firstShotUnloaded ? 1 : 0) : 0;
       // A thrown weapon or bomb leaves your hand: throwing again needs another one drawn first.
       const redrawCost = firesWeapon && repeatReloadCost === 0 && isThrownOrBombStrike(linkedCandidate)
         && (currentUses > 0 || weaponFiredEarlier(linkedCandidate, [...reservedSteps, ...steps])) ? 1 : 0;
-      const candidateActionCost = Number(linkedCandidate.actionCost) + repeatReloadCost + redrawCost;
+      // Into the Fray (Drifter): the first action of the first turn may be a free Stride toward a foe.
+      const frayStride = intoTheFrayFree && !reservedSteps.length && !steps.length && linkedCandidate?.slug === "stride"
+        && Number(linkedCandidate.actionCost) === 1 && String(linkedCandidate?.suggestedTarget?.type ?? "enemy") !== "ally";
+      // Channel Elements: "as a part of this action, you can use a 1-action Elemental Blast or a
+      // 1-action stance impulse". The matching step right after it is part of that one action.
+      const previousStep = [...reservedSteps, ...steps].at(-1);
+      const folded = !frayStride && repeatReloadCost === 0 && redrawCost === 0 && foldsIntoPrevious(previousStep, linkedCandidate);
+      const candidateActionCost = frayStride || folded ? 0 : Number(linkedCandidate.actionCost) + repeatReloadCost + redrawCost;
 
       let nextNormalCost = normalCost + candidateActionCost;
-      const nextQuickenedEligibleActions = quickenedEligibleActions + quickenedCapacity(candidate, repeatReloadCost, context);
+      const nextQuickenedEligibleActions = quickenedEligibleActions + (folded ? 0 : quickenedCapacity(candidate, repeatReloadCost, quickenedContext));
+      const plannedQuickened = quickeningAllowed
+        && [...steps, linkedCandidate].some((step) => plannedQuickeningAllowed(context, step)) ? 1 : 0;
       const quickenedApplied = Math.min(
-        budget.quickenedActions,
+        budget.quickenedActions + plannedQuickened,
         nextQuickenedEligibleActions,
         Math.max(0, nextNormalCost - budget.normalActions),
       );
-      const nextFreeSteps = freeSteps + (candidateActionCost === 0 ? 1 : 0);
+      const nextFreeSteps = freeSteps + (candidateActionCost === 0 && !folded ? 1 : 0);
       if (
         nextNormalCost - quickenedApplied > budget.normalActions
         || nextFreeSteps > MAX_FREE_STEPS
@@ -1522,6 +2046,7 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
             : redrawCost > 0 ? t("Plan.DrawThen", "Draw -> {name}", { name: linkedCandidate.name }) : linkedCandidate.name,
           ...(redrawCost > 0 ? { redrawCost } : {}),
           actionCost: candidateActionCost,
+          ...(folded ? { foldedInto: actionKey(previousStep) } : {}),
           reloadCost: repeatReloadCost,
           activityProfile: repeatReloadCost > 0
             ? {
@@ -1545,11 +2070,16 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
             projectedVolley > 0 ? t("Plan.VolleyMoved", "Volley -2 when fired from the moved-in position.") : "",
           ].filter(Boolean).join(" "),
         }
-        : linkedCandidate;
+        : frayStride
+          ? { ...linkedCandidate, actionCost: 0, intoTheFray: true, name: t("Plan.IntoTheFrayStride", "Into the Fray: Stride"), reason: t("Plan.IntoTheFrayReason", "Into the Fray: a free Stride toward a foe on the first turn.") }
+          : folded
+            ? { ...linkedCandidate, actionCost: 0, foldedInto: actionKey(previousStep) }
+            : linkedCandidate;
 
       usedActions.set(key, currentUses + 1);
+      if (abilityKey) usedActions.set(abilityKey, 1);
       steps.push(plannedCandidate);
-      const nextStartIndex = linkedCandidate.slug === "escape" || (requiresPreviousAction(linkedCandidate) && candidateActionCost === 0)
+      const nextStartIndex = linkedCandidate.slug === "escape" || frayStride || folded || (requiresPreviousAction(linkedCandidate) && candidateActionCost === 0)
         ? 0
         : repeatableAction ? index : index + 1;
       visit(
@@ -1569,6 +2099,7 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       steps.pop();
       if (currentUses) usedActions.set(key, currentUses);
       else usedActions.delete(key);
+      if (abilityKey) usedActions.delete(abilityKey);
     }
   }
 
@@ -1581,6 +2112,33 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
   }
 
   visit(0, [], 0, 0, 0, new Map(reservedUses), initialPlanState);
+
+  // Outcome scoring: after today's search, try other targets and area placements while the state
+  // budget lasts (the main search's plans are kept, so no turn plans worse than before).
+  let widenedStates = null;
+  // Plain moves to chosen end squares (reach, first increment, flank, out of reach).
+  function endSquareVariants() {
+    const origin = initialProjectedContext?.token?.center;
+    if (!origin) return [];
+    const reach = Number(initialProjectedContext.profile?.reach ?? initialProjectedContext.profile?.meleeReach) || 5;
+    return sortedCandidates.filter((candidate) => isPlainMovement(candidate) && !candidate.destination).slice(0, 2).flatMap((candidate) => {
+      const target = projectedTargetOf(initialProjectedContext, candidate);
+      if (!target) return [];
+      const step = /(?:^|-)step$/.test(normalizeSlug(candidate.slug ?? candidate.id));
+      const squares = candidateEndSquares(initialProjectedContext, rangedStrike ?? candidate, target, { reach, reachable: reachableFrom(initialProjectedContext, step ? 5 : actorSpeed(initialProjectedContext)) });
+      return squares.map((square) => ({ ...candidate, destination: { x: square.x, y: square.y }, plannedDestination: true, endSquareKind: square.kind, endSquareOrigin: { x: origin.x, y: origin.y } }));
+    });
+  }
+  if (outcomeMode) {
+    widenedStates = 0;
+    const variants = [...targetVariants(initialProjectedContext ?? context, sortedCandidates), ...placementVariants(sortedCandidates), ...endSquareVariants()];
+    const states = widenedStateBudget(mainSearch.expanded);
+    if (variants.length && states > 0) {
+      const widenSearch = createSearch(states);
+      visit(0, [], 0, 0, 0, new Map(reservedUses), initialPlanState, plans, MAX_PLANS, [...variants, ...sortedCandidates], widenSearch, new Set());
+      widenedStates = widenSearch.expanded;
+    }
+  }
 
   // Two ways a fully legal candidate can end up in zero generated plans, both silently, no matter
   // how many alt-plan cycle slots exist:
@@ -1642,7 +2200,8 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
   const diagnostics = {
     eligibleCandidates: eligibleCandidates.length,
     searchedCandidates: sortedCandidates.length,
-    statesExpanded: mainSearch.expanded,
+    statesExpanded: mainSearch.expanded + (widenedStates ?? 0),
+    widenedStates,
     statesPruned: mainSearch.pruned,
     searchLimitHit: mainSearch.limitHit,
     planCap: MAX_PLANS,

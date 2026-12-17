@@ -224,7 +224,7 @@ function hasEnemiesOnlyArea(spell) {
   // spell; it does not make Fireball safe, or resolve legacy alignment immunities.
   if (/^(?:all\s+)?(?:enemies|foes)(?:\s+in\s+(?:the|this)\s+area)?$/.test(targetText(spell))) return true;
   const text = spellText(spell).replace(/@damage\[.*?\](?:\{[^}]*\})?(?=\s|[.,;])/gi, "damage");
-  return /\bdeal(?:s)?\s+[^.!?]{0,160}\bdamage\s+to\s+(?:all\s+)?(?:enemies|foes)\s+in\s+(?:the|this)\s+area\b/.test(text);
+  return /\bdeal(?:s)?\s+[^.!?]{0,160}\bdamage\s+to\s+(?:all\s+)?(?:your\s+)?(?:enemies|foes)\s+in\s+(?:the|this)\s+area\b/.test(text);
 }
 
 function targetsSelfOnly(spell, rangeProfile) {
@@ -232,6 +232,10 @@ function targetsSelfOnly(spell, rangeProfile) {
   const target = targetText(spell);
   if (target.includes("self") || target.includes("you")) return true;
   if (target || rangeProfile.maxRange || rangeProfile.touch) return false;
+  // No range, no target and no area: PF2e spells written that way (Elemental Form, Harmonize Self,
+  // Shield) affect only the caster.
+  const stated = spell?.system && "range" in spell.system && "target" in spell.system;
+  if (stated && !String(systemValue(spell.system.range) ?? "").trim() && !spell.system.area) return true;
 
   const text = spellText(spell);
   const selfBenefit = /\byou gain\b|\byou ignore\b|\byour (?:speed|movement|ac|armor class|saving throws?|saves|attacks?|strikes?)\b/.test(text);
@@ -292,9 +296,11 @@ function readDurationProfile(spell) {
   // its text (e.g. Sure Strike has a turn-long duration but is not sustainable). Trust the
   // boolean; only fall back to the duration string itself starting with "sustained".
   const sustained = durationData?.sustained === true || /^sustained\b/.test(duration);
+  // "Until the start of your next turn" (Guidance, Shield) ends before the fight goes on: one round.
+  const oneRound = !sustained && /until the (?:start|end) of (?:your|its|the target's|their) next turn/.test(duration);
   return {
     duration: duration || null,
-    lastingDuration: !instantaneous,
+    lastingDuration: !instantaneous && !oneRound,
     sustained,
   };
 }
@@ -504,7 +510,27 @@ export function classifySpell(spell) {
   if (result.targetingProfile?.area === true && hasEnemiesOnlyArea(spell)) {
     result.targetingProfile = { ...result.targetingProfile, enemiesOnly: true };
   }
+  const targetCount = result.targetingProfile?.enemy === true && result.targetingProfile.area !== true
+    && result.targetingProfile.maxTargets === undefined ? readTargetCount(spell) : null;
+  if (targetCount > 1) result.targetingProfile = { ...result.targetingProfile, maxTargets: targetCount, targetCountFromText: true };
   return result;
+}
+
+// "Any number of creatures" (Weird): every creature in range. A finite stand-in, so the manual target
+// picker (which takes an integer count) still lets you pick them all.
+export const ANY_NUMBER_OF_TARGETS = 99;
+const COUNT_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+// How many creatures an enemy-targeted spell's Targets line allows: "up to 5 creatures", "any number
+// of creatures". Chain Lightning's "plus any number of additional creatures" are chain links, not this.
+function readTargetCount(spell) {
+  const text = targetText(spell);
+  if (!text || /\badditional\b/.test(text)) return null;
+  if (/\bany number of (?:\w+ )?creatures\b/.test(text)) return ANY_NUMBER_OF_TARGETS;
+  const upTo = text.match(/\bup to (\d+|two|three|four|five|six|seven|eight|nine|ten) (?:\w+ )?creatures\b/);
+  if (!upTo) return null;
+  const count = COUNT_WORDS[upTo[1]] ?? Number(upTo[1]);
+  return Number.isFinite(count) && count > 1 ? count : null;
 }
 
 function classifySpellBase(spell) {
@@ -524,7 +550,7 @@ function classifySpellBase(spell) {
   if (healing) {
     return inferred("healing", {
       activityProfile: { ...baseProfile(["healing"]), ...spellFacts },
-      targetingProfile: { ally: true, self: true },
+      targetingProfile: targetsSelfOnly(spell, rangeProfile) ? { self: true } : { ally: true, self: true },
       damageProfile,
       confidence: "high",
       reasons: [t("SpellReason.Healing", "Spell can restore Hit Points to an ally.")],
@@ -618,6 +644,17 @@ function classifySpellBase(spell) {
       targetingProfile: stealthDefense.ally ? { ally: true, self: true } : { self: true },
       confidence: "medium",
       reasons: [t("SpellReason.Stealth", "Spell improves stealth or makes the target harder to see.")],
+    });
+  }
+
+  // "You Command your familiar" (Patron's Puppet): the familiar's actions are the whole effect, and the
+  // planner does not play the familiar, so Auto-fill would spend the resource for nothing it can see.
+  if (selfOnly && !damageProfile && !saveProfile && /\bcommand(?:s)? your familiar\b/.test(spellText(spell))) {
+    return inferred("setup", {
+      activityProfile: { ...baseProfile(["setup"]), ...spellFacts, commandsFamiliar: true, combatUse: "browse-only" },
+      targetingProfile: { self: true },
+      confidence: "medium",
+      reasons: [t("SpellReason.CommandFamiliar", "Spell commands your familiar, which Auto-fill does not plan.")],
     });
   }
 

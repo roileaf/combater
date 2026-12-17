@@ -20,6 +20,8 @@ export const THAUMATURGE_ACTIONS = [
     confidence: 'high',
     activityProfile: {
       includes: ['setup'],
+      // Requirements: "you haven't used Exploit Vulnerability this round" (AoN Actions 3547).
+      forbidsPriorActionThisRound: ['exploit-vulnerability'],
     },
     targetingProfile: {
       enemy: true,

@@ -127,6 +127,7 @@ function planWhyView(plan, cycle, position) {
   } else if (saved < 0) {
     outcomes.push({ tone: "neutral", icon: "fa-backward", text: t("Panel.WhyReadyWorse", "Needs {count} more Stride next turn", { count: -saved }) });
   }
+  for (const text of plan.outcome?.reasons ?? []) outcomes.push({ tone: "good", icon: "fa-crosshairs", text });
   if (!comparison && !outcomes.length) return { visible: false };
   return {
     visible: true,

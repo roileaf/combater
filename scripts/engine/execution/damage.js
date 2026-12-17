@@ -230,25 +230,41 @@ function isActorDamageMessage(message, actor) {
 // adds elite/weak and the creature's damage bonuses, and PF2e Toolbelt's Target Helper carries the
 // card's saves onto the damage. Not clicked when the card or link isn't there, so the caller rolls
 // instead; once clicked, PF2e owns it (its damage dialog may be cancelled) and nothing else is rolled.
-async function clickCardDamageLink({ actor, cardMessage, timeout = 15000 }) {
+async function clickCardDamageLink({ actor, cardMessage, event = null, timeout = 15000 }) {
   const notClicked = { clicked: false, messageId: null };
   const hooks = globalThis.Hooks;
   if (!cardMessage?.id || typeof hooks?.on !== "function" || typeof hooks?.off !== "function") return notClicked;
   const link = await cardDamageLink(cardMessage.id);
   if (typeof link?.click !== "function") return notClicked;
   let hookId = null;
+  let closeHookId = null;
   const created = new Promise((resolve) => {
     hookId = hooks.on("createChatMessage", (message) => {
       if (message?.id !== cardMessage.id && isActorDamageMessage(message, actor)) resolve(message);
     });
+    // The damage dialog closed without a roll (cancelled): stop waiting now, not after the timeout.
+    // A roll posts its message before the dialog's close hook runs, so a rolled one is still caught.
+    closeHookId = hooks.on("closeDamageModifierDialog", () => { wait(250).then(() => resolve(null)); });
   });
   try {
-    link.click();
+    clickLink(link, event);
     const message = await Promise.race([created, wait(timeout).then(() => null)]);
     return { clicked: true, messageId: message?.id ?? null };
   } finally {
     hooks.off("createChatMessage", hookId);
+    hooks.off("closeDamageModifierDialog", closeHookId);
   }
+}
+
+// Click as the step's event did: a run that skips roll dialogs (shift) skips the damage dialog too.
+function clickLink(link, event) {
+  const MouseEventClass = globalThis.MouseEvent;
+  const modifiers = { shiftKey: event?.shiftKey === true, ctrlKey: event?.ctrlKey === true, altKey: event?.altKey === true, metaKey: event?.metaKey === true };
+  if (typeof MouseEventClass !== "function" || typeof link.dispatchEvent !== "function" || !Object.values(modifiers).some(Boolean)) {
+    link.click();
+    return;
+  }
+  link.dispatchEvent(new MouseEventClass("click", { bubbles: true, cancelable: true, ...modifiers }));
 }
 
 function rollsFromCardLink(action, count, cardMessage) {
@@ -256,11 +272,11 @@ function rollsFromCardLink(action, count, cardMessage) {
   return count === 1 && Boolean(cardMessage?.id) && type !== "spell";
 }
 
-export async function rollActionDamageMessages({ actor, action, target = null, after = null, cardMessage = null }) {
+export async function rollActionDamageMessages({ actor, action, target = null, after = null, cardMessage = null, event = null }) {
   if (damageWaitsForTrigger(action)) return [];
   const count = damageRollCount(action);
   if (rollsFromCardLink(action, count, cardMessage)) {
-    const clicked = await clickCardDamageLink({ actor, cardMessage }).catch(() => null);
+    const clicked = await clickCardDamageLink({ actor, cardMessage, event }).catch(() => null);
     if (clicked?.clicked) return clicked.messageId ? [clicked.messageId] : [];
   }
   const base = Number.isFinite(after) ? after : null;

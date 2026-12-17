@@ -1,3 +1,4 @@
+import { canReleaseGrip } from "../rules/grip-release.js";
 import { GENERIC_ACTIONS } from "../catalog/generic-actions.js";
 import { contextActorDocument } from "../engine/actor-context.js";
 import { slugify } from "../engine/action/text.js";
@@ -227,7 +228,7 @@ export function readGenericActionAvailability(slug, context) {
 
 export function readActionRequirementAvailability(action, context) {
   const profile = contextProfile(context);
-  if (action?.activityProfile?.requiresFreeHand === true && freeHands(profile) < 1) {
+  if (action?.activityProfile?.requiresFreeHand === true && freeHands(profile) < 1 && !canReleaseGrip(profile, action)) {
     return availability(false, t("Avail.NoFreeHand", "No free hand available."));
   }
   return availability(true, "");

@@ -66,6 +66,7 @@ export const BARD_SUBCLASS_TACTICS = {
       "courageous-advance": 16
     },
     "includesStrike": 8,
+    "meleeStrike": 8,
     "roles": {
       "buff": 10,
       "mobility-attack": 8

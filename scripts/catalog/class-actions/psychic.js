@@ -21,9 +21,13 @@ export const PSYCHIC_ACTIONS = [
     confidence: 'high',
     activityProfile: {
       includes: ['damage'],
+      // "Requirements Your psyche is unleashed."
+      requiresSelfState: 'unleashPsycheActive',
     },
     targetingProfile: {
       enemy: true,
+      // "Target one creature within 30 feet."
+      maxRange: 30,
     },
   },
   {

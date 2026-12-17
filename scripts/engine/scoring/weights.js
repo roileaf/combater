@@ -1,7 +1,8 @@
 // Shared, cross-cutting scoring/planning constants. These were previously duplicated
 // independently across scoring.js, scoring/gates.js, scoring/tactics.js, and planner.js -- each
 // file defining or inlining the same value with no shared source, so changing one meant hunting
-// for the others by grep rather than by import.
+// for the others by grep rather than by import. Tunable judgment weights live in planner/weights.js.
+import { W } from "../planner/weights.js";
 
 // A candidate scored at or below this is never legal for the planner to pick. Every kind of hard
 // rejection (missing required skill training, a hard scoring gate, a blocked-candidate result)
@@ -14,14 +15,12 @@ export const MAP_PENALTY_BY_ATTACK_INDEX = Object.freeze({
   2: { standard: 10, agile: 8 },
 });
 
-const MAP_SCORE_WEIGHT = 3;
-
-// Second attacks (MAP -4/-5) cost a flat 3 points per point of penalty -- tuned against the attack
+// Second attacks (MAP -4/-5) cost a flat W.mapPointsPerPenalty (3) points per point of penalty -- tuned against the attack
 // scores. A third attack (-8/-10) is a different animal: ~5% less to hit per point leaves it near
 // 15-25%, so it loses that share of its value and a heavily-buffed Strike can't shrug it off.
 export function mapScoreCost(candidate, penalty) {
   if (!(penalty > 0)) return 0;
-  if (penalty < 8) return penalty * MAP_SCORE_WEIGHT;
+  if (penalty < 8) return penalty * W.mapPointsPerPenalty;
   const attackValue = Math.max(0, (Number(candidate?.score) || 0) - 46);
-  return Math.round(Math.max(penalty * MAP_SCORE_WEIGHT, attackValue * Math.min(0.9, penalty * 0.05 / 0.6)));
+  return Math.round(Math.max(penalty * W.mapPointsPerPenalty, attackValue * Math.min(0.9, penalty * 0.05 / 0.6)));
 }

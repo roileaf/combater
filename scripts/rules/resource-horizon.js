@@ -154,7 +154,8 @@ export function resourceHorizonAdjustment(context, action) {
   const mode = normalizeResourceHorizon(context?.resourceHorizon);
   if (mode === 'normal') return { scoreDelta: 0, reasons: [] };
   const resource = normalizedActionFacts(action).economy.resource;
-  if (!resource) return { scoreDelta: 0, reasons: [] };
+  // A thrown weapon's count only limits this turn's throws: nothing to save for later rounds.
+  if (!resource || resource.kind === 'thrown') return { scoreDelta: 0, reasons: [] };
 
   const forecast = encounterForecast(context);
   const rawDelta =

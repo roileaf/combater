@@ -1,4 +1,5 @@
 import { scoredAreaPlacement } from "./area.js";
+import { canvasGridDistance, canvasGridSize } from "../../rules/canvas-geometry.js";
 import { aggroProfile } from "../../rules/aggro.js";
 import {
   actionGrantsQuickened,
@@ -9,6 +10,8 @@ import {
 } from "./buffs.js";
 import { attackableEnemies } from "./targets.js";
 import { contextAllies, contextEnemies } from "../target-pool.js";
+import { seriousFight } from "./spells.js";
+import { healingRecipientAllowed } from "./gates.js";
 import {
   canUseTargetDefenses,
   damageAdjustment,
@@ -33,8 +36,10 @@ import {
   plural,
   profileReach,
   selfReference,
+  strikeDamageScore,
 } from "./tactic-helpers.js";
 import { pf2eSave, t } from "../../i18n.js";
+import { W } from "../planner/weights.js";
 
 function saveIntelCategory(action) {
   return action?.saveProfile?.stat === "perception" ? "perception" : "saves";
@@ -42,39 +47,135 @@ function saveIntelCategory(action) {
 
 // Only something that gives back Hit Points brings a dying ally back up; Clear Mind or Cleanse
 // Affliction remove conditions and leave them at 0 HP.
-function restoresHitPoints(action) {
+// Past each damage cap, a bigger spell still scores more, at half rate: a rank-5 Cone of Cold
+// (about 42 damage) has to beat a cantrip that already reaches the cap at 9th level.
+function damageTail(average, cap) {
+  return Math.round(Math.min(60, Math.max(0, Number(average) - cap)) * 0.5);
+}
+
+export function restoresHitPoints(action) {
   const slug = String(action?.slug ?? "").toLowerCase();
-  if (/^(heal|harm|soothe|vital-beacon|life-boost|breath-of-life|heal-companion)$/.test(slug)) return true;
+  if (/^(heal|harm|soothe|vital-beacon|life-boost|breath-of-life|heal-companion|battle-medicine|treat-wounds)$/.test(slug)) return true;
   const item = action?.effectiveItem ?? action?.item;
   const text = String(item?.system?.description?.value ?? "").replace(/<[^>]+>/g, " ").toLowerCase();
   return /\b(?:regains?|restores?|heals?)\b[^.]{0,80}\bhit points\b|\bhit points\b[^.]{0,40}\b(?:regain|restored)\b|@damage\[[^\]]*healing/.test(text);
 }
 
+// Battle Medicine / Treat Wounds heal by the DC the healer can reliably hit: trained DC 15 2d8,
+// expert DC 20 +10, master DC 30 +30, legendary DC 40 +50; about 85% of attempts succeed.
+const MEDICINE_HEAL_BY_RANK = [0, 9, 19, 39, 59];
+const MEDICINE_SUCCESS = 0.85;
+
+// The HP a heal restores on average, or null when it can't be read.
+export function healAmount(action, profile) {
+  const slug = String(action?.slug ?? "").toLowerCase();
+  if (/(?:^|-)(?:battle-medicine|treat-wounds)$/.test(slug)) {
+    const rank = Math.max(0, Math.min(4, Number(profile?.skills?.medicine?.rank) || 0));
+    return rank ? MEDICINE_HEAL_BY_RANK[rank] * MEDICINE_SUCCESS : null;
+  }
+  const average = Number(damageAverage(action));
+  return Number.isFinite(average) && average > 0 ? average : null;
+}
+
+// Points per HP restored, by the patient's HP share: nothing when barely scratched, 1 when lightly
+// hurt, 2 at half, rising to 7 as they near a hit from dropping (a fifth of their HP).
+export function healUrgencyPerHp(share) {
+  const value = Number(share);
+  if (!Number.isFinite(value) || value >= 0.75) return 0;
+  if (value > 0.5) return 1;
+  return 2 + 5 * Math.min(1, (0.5 - value) / 0.3);
+}
+
+function hpOf(entity) {
+  const value = Number(entity?.hp?.value ?? entity?.hpValue);
+  const max = Number(entity?.hp?.max ?? entity?.maxHp ?? entity?.hpMax);
+  return Number.isFinite(value) && Number.isFinite(max) && max > 0 ? { value, max } : null;
+}
+
+// A heal that restores under a quarter of the patient's HP barely changes whether they drop: a
+// Moderate Elixir of Life (~25 HP) on a level-17 ally with 229 HP is a tenth. Scales the heal's
+// value down in proportion; 1 when the amount or the patient's HP can't be read.
+const MEANINGFUL_HEAL_SHARE = 0.25;
+export function healShareFactor(action, profile, patient) {
+  const amount = healAmount(action, profile);
+  const hp = hpOf(patient);
+  if (!amount || !hp) return 1;
+  return Math.min(1, amount / hp.max / MEANINGFUL_HEAL_SHARE);
+}
+
+// What restoring the patient's HP is worth: the amount (capped by what's missing) times urgency.
+function healValue(action, profile, patient) {
+  const amount = healAmount(action, profile);
+  if (!amount) return 0;
+  const hp = hpOf(patient);
+  const restored = hp ? Math.min(amount, Math.max(0, hp.max - hp.value)) : amount;
+  return Math.min(W.healValueCap, Math.round(restored * healUrgencyPerHp(hpPercent(patient)) * healShareFactor(action, profile, patient)));
+}
+
+// Who this heal goes to (the step's own target): a dying ally in reach, Stabilize's dying ally
+// anywhere, a bleeding ally, then the most hurt of an injured ally in reach and yourself.
+export function healingPatient(context, action) {
+  const profile = context?.profile ?? context?.actor?.profile ?? {};
+  const rangeKnown = action?.targetingProfile?.reach === true || Number(action?.targetingProfile?.maxRange) > 0
+    || String(action?.skill ?? action?.statistic ?? "").toLowerCase() === "medicine";
+  const ally = (entity) => ({ type: "ally", entity });
+  // In range, and not already healed earlier in this plan: spread heals across the party.
+  const healingAllies = contextAllies(context)
+    .filter((entry) => !rangeKnown || !Number.isFinite(Number(entry?.distance)) || inActionReach(profile, action, entry))
+    .filter((entry) => !hasCondition(entry, "healed"))
+    .filter((entry) => healingRecipientAllowed(action, entry));
+  const dying = healingAllies.find((entry) => hasCondition(entry, "dying"));
+  if (dying) return ally(dying);
+  // Stabilize has no one else to go to: name the dying ally even out of reach (a Stride comes first).
+  if (/(?:^|-)stabilize$/.test(String(action?.slug ?? action?.id ?? "").toLowerCase())) {
+    const farDying = contextAllies(context).filter((entry) => hasCondition(entry, "dying") && healingRecipientAllowed(action, entry))
+      .toSorted((left, right) => (Number(left?.distance) || Infinity) - (Number(right?.distance) || Infinity))[0];
+    if (farDying) return ally(farDying);
+  }
+  const bleeding = healingAllies.find((entry) => hasCondition(entry, "persistent-bleed"));
+  if (bleeding) return ally(bleeding);
+  const injuredAlly = healingAllies
+    .filter((entry) => hpPercent(entry) < 0.75)
+    .toSorted((left, right) => hpPercent(left) - hpPercent(right))[0];
+  const selfHurt = hpPercent(profile) < 0.75 && !hasCondition(profile, "healed");
+  if (injuredAlly && (!selfHurt || hpPercent(injuredAlly) < hpPercent(profile))) return ally(injuredAlly);
+  return { type: "self", entity: profile };
+}
+
 function healingTactic(acc, { context, action, profile }) {
   if (!isCurated(action)) return;
+  // Valued for the creature the heal actually goes to, not the neediest one anywhere on the board.
+  const patient = healingPatient(context, action);
+  const toSelf = patient.type === "self";
   // Restoring HP to a dying ally beats Stabilize (+40), which leaves them unconscious at 0 HP.
   const slug = String(action?.slug ?? "").toLowerCase();
-  const dying = contextAllies(context).find((ally) => hasCondition(ally, "dying") && !hasCondition(ally, "healed"));
+  const dying = !toSelf && hasCondition(patient.entity, "dying") ? patient.entity : null;
   if (dying && !/stabilize/.test(slug) && restoresHitPoints(action)) {
-    acc.score += 50;
+    // More HP back is a bigger buffer before the next hit drops them again; the heal value below
+    // is capped, and on a creature at 0 HP every heal reaches the cap. Measured against their max HP,
+    // or the healer's own when an ally's isn't shown (party members are the same level).
+    const amount = healAmount(action, profile);
+    const hp = hpOf(dying) ?? hpOf(profile);
+    acc.score += 50 + (amount && hp ? Math.min(40, Math.round((amount / hp.max) * 100)) : 0);
     acc.reasons.push(t("ScoreReason.HealsDyingAlly", "Brings {name} back up.", { name: dying.name }));
   }
-  const injuredAlly = contextAllies(context).filter((ally) => !hasCondition(ally, "dead") && hpPercent(ally) < 0.5)
-    .toSorted((left, right) => hpPercent(left) - hpPercent(right))[0];
-  if (hpPercent(profile) < 0.5) {
-    acc.score += 34;
+  const injuredAlly = !toSelf && !hasCondition(patient.entity, "dead") && hpPercent(patient.entity) < 0.5 ? patient.entity : null;
+  if (toSelf && hpPercent(profile) < 0.5) {
+    const share = healShareFactor(action, profile, profile);
+    acc.score += Math.round(34 * share) + healValue(action, profile, profile);
     acc.reasons.push(t("ScoreReason.BadlyInjured", "{name} is badly injured.", { name: selfReference(context).name }));
     // Near death, healing yourself beats one more attack: the next hit ends your turns entirely.
     if (hpPercent(profile) < 0.25 && restoresHitPoints(action)) {
-      acc.score += 40;
+      acc.score += Math.round(40 * share);
       acc.reasons.push(t("ScoreReason.HealSelfCritical", "{name} could drop on the next hit.", { name: selfReference(context).name }));
     }
   } else if (injuredAlly) {
-    acc.score += 34;
+    const share = healShareFactor(action, profile, injuredAlly);
+    acc.score += Math.round(34 * share) + healValue(action, profile, injuredAlly);
     acc.reasons.push(t("ScoreReason.BadlyInjured", "{name} is badly injured.", { name: injuredAlly.name }));
     // An ally one hit from going down: as urgent as healing yourself at that point.
     if (hpPercent(injuredAlly) < 0.25 && restoresHitPoints(action)) {
-      acc.score += 60;
+      acc.score += Math.round(60 * share);
       acc.reasons.push(t("ScoreReason.HealAllyCritical", "{name} could drop on the next hit.", { name: injuredAlly.name }));
     }
   } else {
@@ -83,7 +184,7 @@ function healingTactic(acc, { context, action, profile }) {
   }
   // The 2-action Heal adds 8 HP per rank on top of the dice, from 30 ft: worth more than the touch
   // version when someone needs it.
-  if (/^(heal|harm)$/.test(slug) && Number(action?.actionCost) === 2 && (dying || injuredAlly || hpPercent(profile) < 0.5)) {
+  if (/^(heal|harm)$/.test(slug) && Number(action?.actionCost) === 2 && (dying || injuredAlly || (toSelf && hpPercent(profile) < 0.5))) {
     const bonus = 8 * (Number(action?.castRank ?? action?.rank) || 1);
     acc.score += Math.min(40, 10 + bonus);
     acc.reasons.push(t("ScoreReason.HealBonus", "Adds {bonus} HP over the touch version.", { bonus }));
@@ -106,12 +207,43 @@ function healingTactic(acc, { context, action, profile }) {
 function damageTactic(acc, { action, target, targetDamageAdjustment }) {
   if (!isCurated(action) || !(target && inRange(action, target) && !action.activityProfile?.drawsWeapon)) return;
   const average = damageAverage(action);
-  acc.score += Number.isFinite(average) ? 18 + Math.min(28, Math.round(average * 1.2)) : 18;
+  acc.score += Number.isFinite(average) ? 18 + Math.min(28, Math.round(average * 1.2)) + damageTail(average, 28 / 1.2) : 18;
   acc.reasons.push(t("ScoreReason.CanDamage", "{action} can damage {target}.", { action: action.name, target: target.name }));
   if (targetDamageAdjustment) {
     acc.score += targetDamageAdjustment.scoreDelta;
     acc.reasons.push(...targetDamageAdjustment.reasons);
   }
+  // Damage with no attack roll and no save (Force Barrage) can't miss: when it covers the HP the
+  // party has seen the foe has left, it ends that foe.
+  const seenHp = seenHitPoints(target);
+  if (cannotMiss(action) && Number.isFinite(average) && seenHp !== null && seenHp > 0 && cheapestSureFinish(action, average, seenHp)
+    && !(Number(targetDamageAdjustment?.scoreDelta) < 0)) {
+    acc.score += W.sureFinishBonus;
+    acc.reasons.push(t("ScoreReason.SureFinish", "Can't miss and covers the {hp} HP {target} has left.", { hp: Math.round(seenHp), target: target.name }));
+  }
+}
+
+// Its average covers the HP left, and (for a spell that grows with actions, Force Barrage) one action
+// fewer would not: the cheapest cast that ends the foe, so the rest of the turn goes to another foe.
+function cheapestSureFinish(action, average, seenHp) {
+  if (!(average >= seenHp)) return false;
+  const cost = Number(action?.actionCost);
+  if (action?.activityProfile?.damageScalesWithActions !== true || !(cost > 1)) return true;
+  return !(average * (cost - 1) / cost >= seenHp);
+}
+
+// The foe's remaining HP as the party has seen it (its health band), or null.
+function seenHitPoints(target) {
+  const seen = Number(target?.hpValue);
+  return Number.isFinite(seen) ? seen : null;
+}
+
+// No attack roll and no saving throw: the damage simply happens.
+function cannotMiss(action) {
+  const traits = [...(action?.traits ?? []), ...(action?.activityProfile?.traits ?? [])].map((trait) => String(trait).toLowerCase());
+  if (traits.includes("attack") || action?.activityProfile?.spellAttack === true || action?.attack === true) return false;
+  if (action?.saveProfile || action?.source === "strike" || action?.activityProfile?.includesStrike === true) return false;
+  return action?.activityProfile?.spell === true;
 }
 
 function setupTactic(acc, { action, target }) {
@@ -202,7 +334,7 @@ function areaDamageTactic(acc, { context, action, profile }) {
     // Every creature caught takes the damage: worth it per enemy (a basic save averages a bit over
     // half), so a 9d6 breath over three PCs outweighs two single Strikes.
     const average = damageAverage(action);
-    if (Number.isFinite(average) && average > 0) acc.score += Math.round(Math.min(30, average) * 0.6 * enemiesInArea.length);
+    if (Number.isFinite(average) && average > 0) acc.score += Math.round((Math.min(30, average) * 0.6 + damageTail(average, 30) * 0.6) * enemiesInArea.length);
     const centerName = placement.centerTarget?.name ? ` near ${placement.centerTarget.name}` : "";
     acc.reasons.unshift(t("ScoreReason.CanHit", "{p0} can hit {p1} {p2}{p3}.", { p0: action.name, p1: enemiesInArea.length, p2: plural(enemiesInArea.length, "enemy", "enemies"), p3: centerName }));
   } else {
@@ -251,13 +383,13 @@ function soldierAreaTactics(acc, action, enemiesInArea) {
   }
 }
 
-function saveDamageTactic(acc, { action, target, targetSaveScore, targetDamageAdjustment }) {
+function saveDamageTactic(acc, { context, action, target, targetSaveScore, targetDamageAdjustment }) {
   if (!isCurated(action) || !target) return;
   const requiredCondition = action.activityProfile?.requiresTargetCondition;
   const needsSetup = requiredCondition && !hasRequiredCondition(target, requiredCondition);
   const average = damageAverage(action);
   acc.score += requiredCondition ? 52 : 34;
-  if (Number.isFinite(average)) acc.score += Math.min(30, Math.round(average));
+  if (Number.isFinite(average)) acc.score += Math.min(30, Math.round(average)) + damageTail(average, 30);
   acc.reasons.unshift(needsSetup
     ? t("ScoreReason.WantsATarget", "{p0} wants a {p1} target.", { p0: action.name, p1: requiredCondition })
     : t("ScoreReason.CanForceASave", "{p0} can force a {p1} save.", { p0: action.name, p1: action.saveProfile?.stat ?? "save" }));
@@ -268,6 +400,72 @@ function saveDamageTactic(acc, { action, target, targetSaveScore, targetDamageAd
   if (targetDamageAdjustment) {
     acc.score += targetDamageAdjustment.scoreDelta;
     acc.reasons.push(...targetDamageAdjustment.reasons);
+  }
+  // Chain Lightning: "arcs to another creature within 30 feet of the first target, jumps to another
+  // creature within 30 feet of that target, and so on." Each further foe the chain reaches takes it too.
+  const perFoe = Number.isFinite(average) && average > 0 ? Math.round(Math.min(30, average) * 0.6 + damageTail(average, 30) * 0.6) : 0;
+  const hop = chainHopFeet(action);
+  if (hop) {
+    const links = chainedFoes(context, target, hop);
+    if (links.length) {
+      acc.score += links.length * (18 + perFoe);
+      acc.reasons.push(t("ScoreReason.ChainReaches", "The chain also reaches {count} more {noun}.", { count: links.length, noun: plural(links.length, "enemy", "enemies") }));
+    }
+    return;
+  }
+  // Weird ("any number of creatures"), or "up to 5 creatures": each other foe in range it can also
+  // target takes its own save, the same as a chain link.
+  const maxTargets = Number(action.targetingProfile?.maxTargets);
+  if (action.targetingProfile?.targetCountFromText === true && maxTargets > 1) {
+    const others = attackableEnemies(context)
+      .filter((enemy) => enemy?.id !== target?.id && Number(enemy?.hpPercent ?? 1) > 0 && inRange(action, enemy))
+      .slice(0, maxTargets - 1);
+    if (others.length) {
+      acc.score += others.length * (18 + perFoe);
+      acc.reasons.push(t("ScoreReason.AlsoTargets", "Also targets {count} more {noun} in range.", { count: others.length, noun: plural(others.length, "enemy", "enemies") }));
+    }
+  }
+}
+
+const CHAIN_HOP_TEXT = /\b(?:arcs|jumps|leaps|chains|bounces) to another creature within (\d+) feet\b/;
+// Read once per item: the description never changes during a turn, and this runs on every score.
+const chainHopCache = new WeakMap();
+export function chainHopFeet(action) {
+  const item = action?.effectiveItem ?? action?.item;
+  if (item && typeof item === "object") {
+    if (!chainHopCache.has(item)) chainHopCache.set(item, readChainHopFeet(item));
+    return chainHopCache.get(item);
+  }
+  return readChainHopFeet(item);
+}
+
+function readChainHopFeet(item) {
+  const text = String(item?.system?.description?.value ?? item?.description ?? "").replace(/<[^>]+>/g, " ").toLowerCase();
+  const feet = Number(text.match(CHAIN_HOP_TEXT)?.[1]);
+  return Number.isFinite(feet) && feet > 0 ? feet : null;
+}
+
+// Standing foes the chain can hop to from the first target, each within the hop of the last.
+export function chainedFoes(context, first, hop) {
+  const centerOf = (entity) => {
+    const center = entity?.center ?? entity?.token?.center;
+    return Number.isFinite(Number(center?.x)) && Number.isFinite(Number(center?.y)) ? { x: Number(center.x), y: Number(center.y) } : null;
+  };
+  const gridSize = canvasGridSize();
+  const gridFeet = canvasGridDistance() || 5;
+  const feetBetween = (left, right) => Math.hypot(left.x - right.x, left.y - right.y) / gridSize * gridFeet;
+  let current = centerOf(first);
+  if (!current || !(gridSize > 0)) return [];
+  const pool = attackableEnemies(context)
+    .filter((enemy) => enemy?.id !== first?.id && Number(enemy?.hpPercent ?? 1) > 0 && centerOf(enemy));
+  const links = [];
+  for (;;) {
+    const next = pool
+      .filter((enemy) => !links.includes(enemy) && feetBetween(current, centerOf(enemy)) <= hop)
+      .toSorted((left, right) => feetBetween(current, centerOf(left)) - feetBetween(current, centerOf(right)))[0];
+    if (!next) return links;
+    links.push(next);
+    current = centerOf(next);
   }
 }
 
@@ -377,6 +575,19 @@ function defenseTactic(acc, { action, profile, pressure }) {
       acc.score += rangedAttackPenalty - 10;
       acc.reasons.unshift(t("ScoreReason.NoThreatForProne", "No current threat makes dropping prone worthwhile."));
     }
+  } else if (action.activityProfile?.stance === true && action.source === "system-inferred") {
+    // A protective stance read from its text (Air Shroud, Thermal Nimbus) is worth what it does
+    // against this board: a ranged-attack penalty against foes with an open line, aura damage
+    // against foes inside the aura. Resistances need the foes' damage types, which aren't known.
+    const text = String(action?.effectiveItem?.system?.description?.value ?? action?.item?.system?.description?.value ?? "").replace(/<[^>]+>/g, " ").toLowerCase();
+    const rangedPenalty = /\branged\b[^.]{0,60}\bpenalty\b|\bpenalty\b[^.]{0,60}\branged\b/.test(text);
+    const auraDamage = /\b(?:starts|ends) its turn in your\b[^.]{0,60}\baura\b[^.]*\btakes?\b[^.]{0,80}\bdamage\b/.test(text);
+    const threats = (rangedPenalty ? (pressure.lineThreats?.length ?? 0) : 0)
+      + (auraDamage ? (pressure.meleeThreats?.length ?? 0) : 0);
+    acc.score += threats > 0 ? Math.round((6 + Math.min(3, threats) * 6) * (hpPercent(profile) < 0.5 ? 1.5 : 1)) : -44;
+    acc.reasons.unshift(threats > 0
+      ? t("ScoreReason.StanceMeetsThreats", "{p0} works against {n} foe(s) here.", { p0: action.name, n: threats })
+      : t("ScoreReason.StanceMeetsNoThreat", "{p0} protects against nothing on this board.", { p0: action.name }));
   } else {
     acc.score += hpPercent(profile) < 0.5 ? 34 : 18;
     // Only a reaction waits for a trigger; Stride Away and Raise a Shield are plain actions.
@@ -401,6 +612,38 @@ function multiAllyBuffRecipients(context, action) {
       || (Array.isArray(ally?.traits) && ally.traits.map((trait) => String(trait).toLowerCase()).includes(qualifier)))).length;
 }
 
+// A buff lasting a minute or more (Heroism, Bless, Haste) keeps paying every round of the fight,
+// where a damage spell pays once. Worth most early in a fight that matters (a boss, a horde);
+// nothing once the foes are nearly down.
+export function lastingBuffValue(context, action, recipient) {
+  const item = action?.effectiveItem ?? action?.item;
+  const duration = String(item?.system?.duration?.value ?? "").toLowerCase();
+  const sustained = item?.system?.duration?.sustained === true;
+  if (!/minute|hour|day|until|unlimited/.test(duration) && !sustained) return 0;
+  // Guidance: "until the start of your next turn" is one round, not the fight.
+  if (/until the (start|end) of (your|its|the target's|their) next turn/.test(duration) && !sustained) return 0;
+  if (recipient?.entity && targetAlreadyHasBuff(recipient.entity, action)) return 0;
+  const enemies = contextEnemies(context).filter((enemy) => Number(enemy?.hpPercent ?? 1) > 0);
+  if (!enemies.length || enemies.every((enemy) => Number(enemy?.hpPercent ?? 1) < 0.35)) return 0;
+  const round = Number(context?.combat?.round ?? globalThis.game?.combat?.round) || 1;
+  const early = round <= 2 ? 1 : round === 3 ? 0.6 : 0.3;
+  // Heroism on the cloistered cleric herself: its +1 to hit barely matters to a save-spell caster.
+  const profile = action?.activityProfile ?? {};
+  const wasted = recipient?.type === "self" && (profile.attackBuff || profile.damageBuff) && !profile.acBuff
+    && recipient.entity && isPrimarySpellcaster(recipient.entity) ? 0.3 : 1;
+  // Haste on a martial ally: an extra Strike or Stride every round, not a static bonus.
+  const recurring = actionGrantsQuickened(action) && recipient?.type === "ally" && recipient.entity
+    && !isPrimarySpellcaster(recipient.entity) ? 2 : 1;
+  return Math.round((seriousFight(context, enemies) ? 70 : 25) * early * wasted * recurring);
+}
+
+function oneRoundBuff(action) {
+  const item = action?.effectiveItem ?? action?.item;
+  if (item?.system?.duration?.sustained === true) return false;
+  const duration = String(item?.system?.duration?.value ?? "").toLowerCase();
+  return /until the (start|end) of (your|its|the target's|their) next turn/.test(duration);
+}
+
 function buffTactic(acc, { context, action }) {
   if (!isCurated(action)) return;
   // recipient.value (buffs.js) already scores attackBuff/damageBuff, extraAction, defensive
@@ -411,6 +654,24 @@ function buffTactic(acc, { context, action }) {
   const grantsQuickened = actionGrantsQuickened(action);
   const buffValue = Number(recipient?.value) || 0;
   acc.score += buffValue;
+  // An aura buff (Bless) another party member already has up: a second one doesn't stack.
+  const item = action?.effectiveItem ?? action?.item;
+  const aura = Boolean(item?.system?.area) || action?.targetingProfile?.area === true;
+  if (aura && contextAllies(context).some((ally) => hpPercent(ally) > 0 && targetAlreadyHasBuff(ally, action))) {
+    acc.score -= 60;
+    acc.reasons.push(t("ScoreReason.AuraBuffAlreadyUp", "An ally already has {name} up; it doesn't stack.", { name: action.name }));
+    return;
+  }
+  // Guidance-style: one roll, gone by your next turn. Worth less than Raise a Shield or Shield.
+  if (oneRoundBuff(action)) {
+    acc.score -= 50;
+    acc.reasons.push(t("ScoreReason.BuffLastsOneRound", "{name} lasts one round.", { name: action.name }));
+  }
+  const lasting = buffValue > 0 ? lastingBuffValue(context, action, recipient) : 0;
+  if (lasting > 0) {
+    acc.score += lasting;
+    acc.reasons.push(t("ScoreReason.BuffLastsTheFight", "{name} lasts the whole fight.", { name: action.name }));
+  }
   // "Each ogre ally who hears this command becomes quickened": every qualifying ally in range gains
   // it, so the value scales with them, not just the single best recipient.
   const reached = multiAllyBuffRecipients(context, action);
@@ -443,11 +704,29 @@ function stealthDefenseTactic(acc, { context, action }) {
   acc.reasons.unshift(t("ScoreReason.CanMakeHarderToTarget", "{p0} can make {p1} harder to target.", { p0: action.name, p1: recipientName }));
 }
 
+// Manifest Eidolon (3 actions): the eidolon appears adjacent and takes a single action, then fights
+// beside the summoner every later round. Priced from its own Strikes over the fight left (the foes'
+// mean HP share), plus that free action: a Strike when a foe is in its reach, else a Stride.
+function manifestEidolonValue(context, eidolon) {
+  const average = Math.max(0, ...(eidolon?.strikes ?? []).map((strike) => Number(strike?.damageAverage) || 0));
+  const enemies = attackableEnemies(context).filter((enemy) => Number(hpPercent(enemy) ?? 1) > 0);
+  if (!average || !enemies.length) return 0;
+  const strikeValue = 46 + strikeDamageScore(average);
+  const fightLeft = enemies.reduce((sum, enemy) => sum + Math.min(1, Number(hpPercent(enemy) ?? 1)), 0) / enemies.length;
+  const reach = Math.max(5, ...(eidolon.strikes ?? []).map((strike) => Number(strike?.range) || 5));
+  const freeStrike = enemies.some((enemy) => Number(enemy?.distance) <= 5 + reach);
+  return Math.round(strikeValue * W.manifestEidolonFutureStrikes * fightLeft + (freeStrike ? strikeValue : 10));
+}
+
 function summonTactic(acc, { context, action }) {
   if (!isCurated(action)) return;
   acc.score += 14;
-  // Nothing summoned yet: the first summon sets up every later turn (Undead, Arise! before Attack!).
-  if (!(context?.summons ?? []).length) {
+  // The summoner's own eidolon, read off its actor: what it will do is the price, not a flat first-summon bonus.
+  if (action?.activityProfile?.manifestsCompanion && context?.unmanifestedEidolon && !(context?.eidolons ?? []).length) {
+    acc.score += manifestEidolonValue(context, context.unmanifestedEidolon);
+    acc.reasons.push(t("ScoreReason.EidolonFightsFromHere", "{name} fights beside you from this turn on.", { name: context.unmanifestedEidolon.name ?? "Eidolon" }));
+  } else if (!(context?.summons ?? []).length) {
+    // Nothing summoned yet: the first summon sets up every later turn (Undead, Arise! before Attack!).
     acc.score += 40;
     acc.reasons.push(t("ScoreReason.FirstSummon", "Nothing summoned yet; these fight from next turn on."));
   }

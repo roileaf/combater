@@ -139,6 +139,12 @@ function hasEntry(actor, patterns) {
   });
 }
 
+// A whole word, not a substring: "rage" is inside "courageous-anthem".
+function hasWordEntry(actor, word) {
+  const pattern = new RegExp(`(?:^|[^a-z0-9])${normalize(word)}(?:[^a-z0-9]|$)`);
+  return stateEntries(actor).some((entry) => pattern.test(itemText(entry)));
+}
+
 function hasFlagPath(actor, path, expected = true) {
   let value = actor;
   for (const key of path) value = value?.[key];
@@ -276,7 +282,7 @@ export function readCombatState(actor) {
     mutagenActive: hasEntry(actor, ["mutagen"]),
     overdriveActive: hasEntry(actor, ["overdrive"]),
     panacheActive: hasEntry(actor, ["panache"]),
-    rageActive: hasEntry(actor, ["rage"]),
+    rageActive: hasWordEntry(actor, "rage"),
     smiteActive: hasEntry(actor, ["smite"]),
     spellstrikeCharged,
     spellstrikeNeedsRecharge,

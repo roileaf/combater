@@ -160,6 +160,8 @@ export function readFlankStrikeActivities(context, readyStrikes) {
         strikeReach: reach,
         attackCenter,
         setsUpFlank: true,
+        // Moving into the flank is what makes the Strikes off-guard: it goes before them.
+        preMovementSetup: true,
         flankAllyId: ally?.id ?? ally?.token?.id ?? null,
         flankAllyName: ally?.name ?? null,
         targetOffGuard: true,

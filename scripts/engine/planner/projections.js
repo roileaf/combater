@@ -9,6 +9,7 @@ import {
 } from "./rules.js";
 import { t } from "../../i18n.js";
 import { distanceFromCenterToTarget } from "../../readers/action/reach.js";
+import { W } from "./weights.js";
 
 const BASE_ACTIONS = 3;
 const GENERATED_STRIKE_COMPOSITE_PREFIXES = [
@@ -22,10 +23,7 @@ const GENERATED_STRIKE_COMPOSITE_PREFIXES = [
   "flank-strike-",
 ];
 // The Strike after Striding into a flank hits an off-guard target (-2 AC, about +10% to hit).
-const FLANK_FOLLOW_UP_OFF_GUARD_BONUS = 12;
 const COMPOSITE_MOVE_PART_NAMES = new Set(["crawl", "draw", "interact", "stand", "step", "stride", "stride-away"]);
-const QUICKENED_CASTING_DISCOUNT_BONUS = 8;
-const LINGERING_COMPOSITION_BONUS = 8;
 
 function planNumericPoint(value) {
   const x = Number(value?.x);
@@ -86,10 +84,29 @@ export function projectedVolleyPenalty(candidate, steps) {
 }
 
 
-function isDiscountEligibleSpell(candidate) {
+function isCantripCandidate(candidate) {
+  return candidate?.isCantrip === true || (Array.isArray(candidate?.traits) && candidate.traits.includes("cantrip"));
+}
+
+// Without a discount profile: Quickened Casting's "arcane spontaneous spell". A discount that names its
+// tradition (Apparition's Quickening: the animist's divine spells) and a rank cap ("at least 2 ranks lower
+// than your highest-rank spell slot"; cantrips always qualify) is read from its own profile. The top slot is
+// the highest rank among the spells on offer, which never overstates it.
+function isDiscountEligibleSpell(candidate, discount = null, topRank = NaN) {
   if (!isSpellAction(candidate)) return false;
-  return String(candidate?.spellcastingEntryTradition ?? "").toLowerCase() === "arcane"
-    && String(candidate?.spellcastingEntryType ?? "").toLowerCase() === "spontaneous";
+  const profile = discount?.activityProfile ?? {};
+  const tradition = String(candidate?.spellcastingEntryTradition ?? "").toLowerCase();
+  if (profile.discountTradition) {
+    if (tradition !== String(profile.discountTradition).toLowerCase()) return false;
+  } else if (tradition !== "arcane" || String(candidate?.spellcastingEntryType ?? "").toLowerCase() !== "spontaneous") {
+    return false;
+  }
+  const below = Number(profile.discountMaxRankBelowTop);
+  if (below > 0 && !isCantripCandidate(candidate)) {
+    const rank = Number(candidate?.castRank ?? candidate?.rank);
+    if (!Number.isFinite(topRank) || !Number.isFinite(rank) || rank > topRank - below) return false;
+  }
+  return true;
 }
 
 
@@ -198,7 +215,7 @@ function projectedFollowUpStrikeCandidate(candidate) {
     available: true,
     range: Number.isFinite(range) && range >= 0 ? { ...(candidate.range ?? {}), max: range } : candidate.range,
     score: flank
-      ? followUpStrikeScore({ ...candidate, score: undefined }) + FLANK_FOLLOW_UP_OFF_GUARD_BONUS
+      ? followUpStrikeScore({ ...candidate, score: undefined }) + W.flankFollowUpOffGuardBonus
       : followUpStrikeScore(candidate),
     ...(flank ? { role: "damage", requiresDestination: false, destination: undefined } : {}),
     reason: t("Plan.ProjectedFollowUpStrike", "{name} is in range after the movement.", { name: strikeLeafName(candidate) }),
@@ -240,8 +257,8 @@ function projectedTakeCoverAfterProneCandidate(candidate) {
 }
 
 
-function projectedQuickenedCastingSpellCandidate(candidate) {
-  if (!isDiscountEligibleSpell(candidate)) return null;
+function projectedQuickenedCastingSpellCandidate(candidate, discount = null, topRank = NaN) {
+  if (!isDiscountEligibleSpell(candidate, discount, topRank)) return null;
   const baseCost = Number(candidate.actionCost);
   if (!Number.isFinite(baseCost) || baseCost < 2) return null;
   const discountedCost = baseCost - 1;
@@ -250,7 +267,7 @@ function projectedQuickenedCastingSpellCandidate(candidate) {
     id: `${candidate.id ?? candidate.slug ?? candidate.name}-quickened-casting`,
     actionCost: discountedCost,
     cost: discountedCost,
-    score: Number(candidate.score) + QUICKENED_CASTING_DISCOUNT_BONUS,
+    score: Number(candidate.score) + W.quickenedCastingDiscountBonus,
     reason: t("Plan.QuickenedCastingDiscount", "{name} costs 1 fewer action after Quickened Casting.", { name: candidate.name }),
     activityProfile: {
       ...(candidate.activityProfile ?? {}),
@@ -261,9 +278,12 @@ function projectedQuickenedCastingSpellCandidate(candidate) {
 
 
 export function withQuickenedCastingDiscountCandidates(candidates) {
+  const ranks = candidates.filter((candidate) => isSpellAction(candidate) && !isCantripCandidate(candidate))
+    .map((candidate) => Number(candidate?.castRank ?? candidate?.rank)).filter(Number.isFinite);
+  const topRank = ranks.length ? Math.max(...ranks) : NaN;
   return candidates.flatMap((candidate) => {
     if (!isActionDiscountCandidate(candidate)) return [candidate];
-    const discounted = candidates.map(projectedQuickenedCastingSpellCandidate).filter(Boolean);
+    const discounted = candidates.map((spell) => projectedQuickenedCastingSpellCandidate(spell, candidate, topRank)).filter(Boolean);
     return discounted.length ? [candidate, ...discounted] : [candidate];
   });
 }
@@ -281,7 +301,7 @@ function projectedLingeringCompositionCantripCandidate(candidate) {
   return {
     ...candidate,
     id: `${candidate.id ?? candidate.slug ?? candidate.name}-lingering-composition`,
-    score: Number(candidate.score) + LINGERING_COMPOSITION_BONUS,
+    score: Number(candidate.score) + W.lingeringCompositionBonus,
     reason: t("Plan.LingeringCompositionExtend", "{name} lasts longer after Lingering Composition.", { name: candidate.name }),
     activityProfile: {
       ...(candidate.activityProfile ?? {}),

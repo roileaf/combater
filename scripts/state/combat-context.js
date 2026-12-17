@@ -2,6 +2,7 @@ import { readActorProfile, readConditions, readEffects } from "../readers/actor-
 import { readVisionerDetectionState } from "../integrations/visioner.js";
 import { readBestiaryKnowledge, withBestiaryKnowledge } from "../integrations/bestiary.js";
 import { collectionValues } from "../foundry-data.js";
+import { actorStrikeOptions } from "../readers/action/reader.js";
 import { movementActionsSpent } from "./token-refresh.js";
 import { movementFootprintCentersForToken } from "../rules/token-geometry.js";
 import { isPlannableActor } from "../rules/actor-eligibility.js";
@@ -515,6 +516,11 @@ function tokenEntry(token, originToken, { canSeeDefenses = false, combatant = nu
     attackTargetable: attackTargetableDetectionState(visionerDetectionState)
       && attackTargetableConditions(conditions),
     hpPercent: hpPercent(actor),
+    // A wounded creature's exact HP left: the GM planning an NPC knows it, and so does the party for its
+    // own characters. A player sees a foe's health bar only (hpPercent), never the number.
+    ...((canSeeDefenses || actor?.hasPlayerOwner === true || actor?.type === "character")
+      && hpPercent(actor) < 1 && Number.isFinite(Number(actor?.system?.attributes?.hp?.value))
+      ? { hpValue: Number(actor.system.attributes.hp.value) } : {}),
     conditions,
     effects,
     // Paralyzed and the like, or (by setting) no reaction yet before its first turn.
@@ -788,6 +794,27 @@ function isSummonersEidolon(actor, candidate) {
   return sharesNonDefaultOwner(actor, candidate) || (!hasPlayerOwner(actor) && !hasPlayerOwner(candidate));
 }
 
+// The summoner's eidolon while it is not on the board (Manifest Eidolon brings it into an adjacent
+// square): its Strikes and Speed price the manifest. null when the summoner has no eidolon actor at
+// all (Manifest Eidolon would bring nothing); undefined for anyone else or once it stands on the board.
+function unmanifestedEidolonFor(actor, eidolons) {
+  if (String(actor?.class?.slug ?? "").toLowerCase() !== "summoner" || eidolons.length) return undefined;
+  const eidolon = collectionValues(globalThis.game?.actors).find((candidate) => isSummonersEidolon(actor, candidate));
+  if (!eidolon) return null;
+  let strikes = [];
+  try {
+    strikes = actorStrikeOptions(eidolon).map((strike) => ({
+      name: strike.name,
+      damageAverage: Number(strike.damageProfile?.average) || 0,
+      range: Number(strike.range?.max ?? strike.range?.increment) || 5,
+    }));
+  } catch {
+    strikes = [];
+  }
+  const speed = Number(eidolon.system?.attributes?.speed?.total ?? eidolon.system?.attributes?.speed?.value) || 25;
+  return { id: eidolon.id, name: eidolon.name, speed, strikes };
+}
+
 function isCommandableMinion(actor, candidate) {
   if (!candidate || candidate === actor) return false;
   if (isEidolonActor(candidate)) return false;
@@ -901,10 +928,13 @@ export function readCombatContext(refreshSource = "manual", options = {}) {
       allies,
       enemies,
       targets,
+      // false: no user target, so targets holds the nearest enemy as a default.
+      targetsFromUser: matchedTargetTokens.length > 0,
       bystanders,
     },
     minions,
     eidolons,
+    unmanifestedEidolon: unmanifestedEidolonFor(actor, eidolons),
     summons: tokens.filter((token) => summonIdentity(tokenActor(token)).summoned)
       .filter((token) => isAllyDisposition(token, activeDisposition))
       .filter((token) => !tokenMatchesIdentity(token, activeToken) && isTargetableCombatToken(token))

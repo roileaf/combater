@@ -20,6 +20,9 @@ function projectionSignature(state) {
     serialized.targetConditions,
     serialized.approaches,
     state?.uncertainSetup === true,
+    serialized.battleForm,
+    serialized.selfStrikeBuffs,
+    serialized.actorStates,
   ]);
 }
 
@@ -39,6 +42,18 @@ function changedTarget(candidate, projectedTarget) {
   const before = targetId(candidate?.preferredTarget ?? candidate?.suggestedTarget);
   const after = targetId(projectedTarget);
   return Boolean(before && after && before !== after);
+}
+
+// An approach candidate was blocked at turn start because it was out of reach; re-scoring it there
+// can miss that (Reloading Strike re-scores ~120 from 15 ft), which would leave it blocked after the
+// move. Price it up from the score it was blocked at instead. One already priced for where it lands
+// (a potion for a dying ally, scored next to them) is measured from that price (patientPrice): the
+// difference from its turn-start score would count the heal twice, and a later demotion (the
+// potion kept behind your own Heal) carries through.
+export function approachBaseScore(candidate, rescoredBase) {
+  if (!candidate?.needsApproach) return rescoredBase;
+  if (candidate?.pricedAtPatient === true && Number.isFinite(Number(candidate?.patientPrice))) return Number(candidate.patientPrice);
+  return Number(candidate?.score) <= HARD_BLOCK_SCORE || candidate?.pricedAtPatient === true ? Number(candidate.score) : rescoredBase;
 }
 
 const AREA_PLACEMENT_KEYS = ["areaHitCount", "areaPlacementCenter", "areaPlacementAimPoint", "areaPlacementOptions"];
@@ -75,7 +90,7 @@ export function createPlanRescorer(baseContext, baseState) {
     const cacheKey = `${key}|${signature}`;
     if (!cache.has(cacheKey)) {
       const projected = scoreCandidate(scoringContext(projectedContext), rescoringInput(candidate));
-      const base = baseScore(candidate, key);
+      const base = approachBaseScore(candidate, baseScore(candidate, key));
       cache.set(cacheKey, { projected, rawDelta: projected.score - base, baseBlocked: base <= HARD_BLOCK_SCORE });
     }
     const { projected, rawDelta, baseBlocked } = cache.get(cacheKey);

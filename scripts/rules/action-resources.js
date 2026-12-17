@@ -190,13 +190,58 @@ function spellResource(action) {
   return null;
 }
 
+function consumableWeapon(item) {
+  const traits = item?.system?.traits?.value ?? item?.traits ?? [];
+  return Array.isArray(traits) && traits.some((trait) => String(trait?.value ?? trait).toLowerCase() === 'consumable');
+}
+
+function firesWeapon(action) {
+  return action?.source === 'strike' || action?.activityProfile?.includesStrike === true;
+}
+
+function itemTraits(item) {
+  const traits = item?.system?.traits?.value ?? item?.traits ?? [];
+  return Array.isArray(traits) ? traits.map((trait) => String(trait?.value ?? trait).toLowerCase()) : [];
+}
+
+// A thrown Strike (a thrown weapon's ranged usage) leaves the weapon by the target: the turn can throw
+// only as many as are carried. A returning weapon flies back to your hand.
+function thrownWeaponResource(action, item) {
+  if (item?.type !== 'weapon' || !firesWeapon(action)) return null;
+  const thrownUsage = action?.altUsage === 'thrown'
+    || (itemTraits(item).some((trait) => trait.startsWith('thrown')) && (action?.isRanged === true || Number(action?.range?.increment) > 0));
+  if (!thrownUsage) return null;
+  const runes = item?.system?.runes?.property ?? [];
+  if (Array.isArray(runes) && runes.some((rune) => String(rune?.slug ?? rune).toLowerCase() === 'returning')) return null;
+  const quantity = Number(item?.quantity ?? item?.system?.quantity);
+  if (!Number.isFinite(quantity)) return null;
+  return { kind: 'thrown', poolKey: `thrown:${itemIdentity(action, item)}`, remaining: quantity, max: quantity };
+}
+
 export function readActionResource(action) {
   const resolved = action?.action ?? action;
   const spell = spellResource(resolved);
   if (spell) return spell;
 
+  // Quick Bomber throws the bomb backing it: one of that stack per throw.
+  const bomb = resolved?.activityProfile?.bomb === true ? resolved.activityProfile.backingStrike?.item : null;
+  if (bomb?.type === 'weapon' && consumableWeapon(bomb) && firesWeapon(resolved)) {
+    return { kind: 'consumable', poolKey: `item:${itemIdentity({ item: bomb }, bomb)}`, ...itemResourceCounts(bomb) };
+  }
+
   const item = resolved?.consumableItem ?? resolved?.item;
   if (!item) return null;
+  // A thrown bomb (a weapon with the consumable trait) is used up by the Strike that throws it; a Draw isn't.
+  if (item.type === 'weapon' && consumableWeapon(item)) {
+    if (!firesWeapon(resolved)) return null;
+    return {
+      kind: 'consumable',
+      poolKey: `item:${itemIdentity(resolved, item)}`,
+      ...itemResourceCounts(item),
+    };
+  }
+  const thrown = thrownWeaponResource(resolved, item);
+  if (thrown) return thrown;
   if (item.type === 'consumable' || resolved?.type === 'consumable') {
     return {
       kind: 'consumable',

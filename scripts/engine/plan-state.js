@@ -3,6 +3,7 @@ import { normalizedActionFacts } from "./action/facts.js";
 import { reservePlanResource } from "./planner/resource-budget.js";
 import { footprintPathDistanceFeet } from "../rules/token-geometry.js";
 import { raisesShield } from "./action/raises-shield.js";
+import { actorInBattleForm, battleFormForStep } from "../rules/battle-forms.js";
 
 const ESCAPE_REMOVED_CONDITIONS = ["grabbed", "grappled", "immobilised", "immobilized", "restrained"];
 const RAISE_SHIELD_SLUGS = new Set(["raise-a-shield"]);
@@ -166,6 +167,13 @@ function emptyPlanState(context) {
     targetAliases: targets.targetAliases,
     raisedShieldActive: currentCombatState.raisedShieldActive === true,
     shieldSpellActive: currentCombatState.shieldSpellActive === true,
+    // The battle form a planned step puts the actor in (its Strikes replace the caster's from then on).
+    battleForm: null,
+    // Lasting self Strike buffs a planned step turns on (Overdrive): Strikes after it are boosted Strikes.
+    selfStrikeBuffs: new Set(),
+    // Reader combat-state flags a planned step turns on or spends (Rage: rageActive; a bravado action:
+    // panacheActive; a finisher spends it), so Strikes after it are priced as the live board would.
+    actorStates: new Map(),
     position: initialPosition(context),
     positionChanged: false,
     attackCount: 0,
@@ -377,6 +385,56 @@ function grantsShieldSpell(step) {
     || action?.isCantrip === true;
 }
 
+// A battle-form step puts the actor in the form unless it already wears one (then its Strikes are the form's
+// own, already read, and nothing is boosted twice).
+function plannedBattleForm(context, step) {
+  const profile = context?.profile ?? context?.actor?.profile;
+  const form = battleFormForStep(step, profile?.level);
+  return form && !actorInBattleForm(profile) ? form : null;
+}
+
+// A step that buffs only the actor's own attacks or damage (Overdrive: "Your Strikes deal extra damage ... for
+// 1 minute") keeps that buff on for the Strikes planned after it.
+function plannedSelfStrikeBuff(step) {
+  const profile = stepProfile(step);
+  if (profile.damageBuff !== true && profile.attackBuff !== true) return null;
+  const targeting = actionForStep(step)?.targetingProfile ?? {};
+  if (targeting.self !== true || targeting.ally === true || targeting.enemy === true) return null;
+  return primaryStepSlug(step) || null;
+}
+
+function withSelfStrikeBuff(buffs, step) {
+  const slug = plannedSelfStrikeBuff(step);
+  if (!slug || buffs?.has?.(slug)) return buffs ?? new Set();
+  return new Set([...(buffs ?? []), slug]);
+}
+
+// Rage (AoN Actions 2802) lasts the fight; a bravado action (AoN Traits 801) gains panache on a success,
+// so it is an uncertain setup unless it is Gain Panache itself; a finisher (trait) spends panache.
+function stepActorStateChanges(step) {
+  const profile = stepProfile(step);
+  const slug = primaryStepSlug(step);
+  const traits = normalizedValues([...values(actionForStep(step)?.traits), ...values(actionForStep(step)?.item?.system?.traits?.value)]);
+  const changes = new Map();
+  let uncertain = false;
+  if (profile.grantsActorState) changes.set(String(profile.grantsActorState), true);
+  if (slug === "rage") changes.set("rageActive", true);
+  if (profile.gainPanache === true || traits.includes("bravado")) {
+    changes.set("panacheActive", true);
+    uncertain = slug !== "gain-panache";
+  }
+  if (profile.finisher === true || traits.includes("finisher")) changes.set("panacheActive", false);
+  return { changes, uncertain };
+}
+
+function withActorStateChanges(state, step) {
+  const { changes, uncertain } = stepActorStateChanges(step);
+  if (!changes.size) return state;
+  const actorStates = new Map(state.actorStates ?? []);
+  for (const [key, value] of changes) actorStates.set(key, value);
+  return { ...state, actorStates, ...(uncertain ? { uncertainSetup: true } : {}) };
+}
+
 function reserveResource(state, step) {
   if (String(step?.execution?.status ?? "").toLowerCase() === "done") return state;
   const nextReservations = reservePlanResource(state.resourceReservations, step);
@@ -512,6 +570,7 @@ export function advancePlanState(context, currentState, step) {
   state = known.state;
 
   if (checkSetupCondition(step)) state = { ...state, uncertainSetup: true };
+  state = withActorStateChanges(state, step);
   const approach = position ? null : stepApproachDistance(context, state, step, known.key);
   if (approach !== null) {
     state = { ...state, approaches: new Map(state.approaches).set(known.key, approach) };
@@ -521,6 +580,8 @@ export function advancePlanState(context, currentState, step) {
     ...state,
     raisedShieldActive: state.raisedShieldActive || grantsRaisedShield(step),
     shieldSpellActive: state.shieldSpellActive || grantsShieldSpell(step),
+    battleForm: state.battleForm ?? plannedBattleForm(context, step),
+    selfStrikeBuffs: withSelfStrikeBuff(state.selfStrikeBuffs, step),
     position: position ?? state.position,
     positionChanged: state.positionChanged || Boolean(position),
     attackCount: state.attackCount + attacksTowardMap(step),
@@ -559,6 +620,9 @@ export function serializePlanState(state) {
     ),
     raisedShieldActive: state?.raisedShieldActive === true,
     shieldSpellActive: state?.shieldSpellActive === true,
+    battleForm: state?.battleForm?.id ?? null,
+    selfStrikeBuffs: sortedSet(state?.selfStrikeBuffs),
+    actorStates: Object.fromEntries(sortedEntries(state?.actorStates)),
     resources: Object.fromEntries(sortedEntries(state?.resourceReservations)),
     resourceLegal: state?.resourceLegal !== false,
     resourceConflicts: [...(state?.resourceConflicts ?? [])],
@@ -599,6 +663,17 @@ function conditionsFromSet(original, active) {
   return next;
 }
 
+// The combat state the reader gives a live buff (combat-state.js reads an active Overdrive effect as
+// overdriveActive), so a Strike planned after the buffing step is priced as the live board would price it.
+function plannedStrikeBuffState(buffs) {
+  const slugs = sortedSet(buffs);
+  if (!slugs.length) return {};
+  return {
+    plannedStrikeBuffs: slugs,
+    ...(slugs.includes("overdrive") ? { overdriveActive: true } : {}),
+  };
+}
+
 function projectProfile(profile, state) {
   if (!profile) return profile;
   return {
@@ -608,6 +683,9 @@ function projectProfile(profile, state) {
       ...(profile.combatState ?? {}),
       ...(state.raisedShieldActive ? { raisedShieldActive: true } : {}),
       ...(state.shieldSpellActive ? { shieldSpellActive: true } : {}),
+      ...(state.battleForm ? { plannedBattleForm: state.battleForm } : {}),
+      ...plannedStrikeBuffState(state.selfStrikeBuffs),
+      ...Object.fromEntries(state.actorStates ?? []),
     },
   };
 }

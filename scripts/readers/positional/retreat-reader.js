@@ -42,8 +42,14 @@ function rangedRetreatStrikePlan(context, profile, strike) {
     const currentDistance = distanceFromCenterToTarget(context, origin, target);
     if (!Number.isFinite(currentDistance) || currentDistance > threatReach) continue;
 
-    const attackCenter = reachableAttackCenters(context, target, speed, reach)
+    const escapes = reachableAttackCenters(context, target, speed, reach)
       .filter((center) => distanceFromCenterToTarget(context, center, target) > threatReach)
+      // A "retreat" that ends where it began is no retreat.
+      .filter((center) => Math.hypot(Number(center.x) - Number(origin.x), Number(center.y) - Number(origin.y)) > 1);
+    // Prefer a square out of every foe's reach, not just the one being escaped.
+    const clear = escapes.filter((center) => contextEnemies(context).every((enemy) => enemy === target || !canAttackTarget(enemy)
+      || !(distanceFromCenterToTarget(context, center, enemy) <= targetThreatReach(enemy))));
+    const attackCenter = (clear.length ? clear : escapes)
       .toSorted((left, right) => {
         const tactical = compareTacticalCenters(context, left, right, { target, preferFartherFromTarget: true });
         if (tactical !== 0) return tactical;
@@ -102,6 +108,8 @@ export function readRangedRetreatStrikeActivities(context, readyStrikes) {
       available: true,
       item: strike.item ?? null,
       averageDamage: candidateAverageDamage(strike) || null,
+      // An empty reload weapon: the planner charges its Reload before this shot.
+      ...(strike.startsUnloaded ? { startsUnloaded: true } : {}),
       preferredTarget: target,
       role: "mobility-attack",
       activityProfile: {
@@ -189,6 +197,7 @@ export function readSkirmishStrikeActivities(context, readyStrikes) {
       detected: true,
       available: true,
       item: strike.item ?? null,
+      ...(strike.startsUnloaded ? { startsUnloaded: true } : {}),
       preferredTarget: target,
       role: "mobility-attack",
       activityProfile: {

@@ -173,6 +173,18 @@ export function damageAverage(action) {
   return normalizedActionFacts(action).effects.damageAverage;
 }
 
+// The least damage this cast can deal (every die rolling 1), or its average when no formula is known.
+// Force Barrage's 1d4+1 shards: at least 2 each.
+export function minimumDamage(action, actionCost = Number(action?.actionCost)) {
+  const formula = String(action?.damageProfile?.formula ?? "");
+  const dice = [...formula.matchAll(/(\d+)d\d+/g)].reduce((total, [, count]) => total + Number(count), 0);
+  const flat = (formula.replace(/\d+d\d+/g, "").match(/[+-]\s*\d+/g) ?? []).reduce((total, part) => total + Number(part.replace(/\s/g, "")), 0);
+  const scales = action?.activityProfile?.damageScalesWithActions === true ? Math.max(1, Number(actionCost) || 1) : 1;
+  if (dice > 0 || flat > 0) return (dice + flat) * scales;
+  const average = Number(action?.damageProfile?.average ?? action?.activityProfile?.averageDamage);
+  return Number.isFinite(average) ? average * scales : null;
+}
+
 export function damageTypes(action) {
   return [...normalizedActionFacts(action).effects.damageTypes];
 }
@@ -234,11 +246,25 @@ function hasImmunity(entries, types) {
   return defenseEntries(entries).some((entry) => types.some((type) => matchesDamageType(entry, type)));
 }
 
+// Vitality damage harms only undead and creatures with void healing (Eradicate Undeath, Heal's
+// damage mode). A creature whose traits are known and include neither takes none of it; one whose
+// traits are unknown is left alone.
+function unharmedByVitality(target) {
+  const actor = target?.token?.actor ?? target?.actor ?? null;
+  const traits = (Array.isArray(target?.traits) && target.traits.length ? target.traits : actor?.system?.traits?.value ?? [])
+    .map((trait) => String(trait?.value ?? trait).toLowerCase());
+  if (!traits.length && actor?.type !== "character") return false;
+  if (traits.includes("undead")) return false;
+  const hp = actor?.system?.attributes?.hp ?? {};
+  return !(hp.negativeHealing || hp.voidHealing || target?.voidHealing);
+}
+
 // Every damage type the action deals is (visibly) immune: the attack does nothing to this target.
 export function targetFullyImmuneToDamage(context, action, target) {
   if (!target) return false;
   const types = damageTypes(action);
   if (!types.length) return false;
+  if (types.every((type) => type === "vitality") && unharmedByVitality(target)) return true;
   const immunities = visibleDefenseEntries(context, target, "immunities", target.immunities, { showValue: false });
   return types.every((type) => hasImmunity(immunities, [type]));
 }

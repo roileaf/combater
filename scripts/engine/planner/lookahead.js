@@ -1,6 +1,7 @@
 import { advancePlanState, projectContextFromPlanState } from "../plan-state.js";
 import { contextEnemies } from "../target-pool.js";
 import { normalizedActionFacts } from "../action/facts.js";
+import { W } from "./weights.js";
 
 // Next turn: how many Strides will you need before you can attack? A plan that ends in reach (or
 // range) of an enemy sets up a full attack routine next round; one that ends farther away costs
@@ -9,7 +10,6 @@ import { normalizedActionFacts } from "../action/facts.js";
 
 // A Stride saved next turn is a whole action for attacking then: worth about a Strike's share, so
 // closing on a far enemy beats an idle defensive action this turn.
-const POINTS_PER_STRIDE_SAVED = 30;
 const MAX_STRIDES = 3;
 
 function speedOf(context) {
@@ -64,5 +64,35 @@ export function nextTurnReadiness(context, initialState, steps, candidates = [],
   const before = byRanges.get(ranges);
   const after = stridesToAttack(projectContextFromPlanState(context, state), ranges);
   const saved = before - after;
-  return { saved, before, after, scoreDelta: saved * POINTS_PER_STRIDE_SAVED };
+  return { saved, before, after, scoreDelta: saved * W.pointsPerStrideSaved };
+}
+
+// A composite that Strikes with a ranged reload weapon (Stride Away -> Pistol) fires it just the same.
+function compositeFiresReloadWeapon(step) {
+  const profile = step?.activityProfile ?? {};
+  if (profile.includesStrike !== true || profile.reload === true || profile.reloadsBeforeOwnStrike === true) return false;
+  const item = step?.item ?? null;
+  return item?.isRanged === true && Number(item?.system?.reload?.value ?? item?.reload) > 0;
+}
+
+function firesReloadWeapon(step) {
+  return (step?.source === "strike" && step?.isRanged === true && Number(step?.reload) > 0)
+    || (step?.source !== "strike" && compositeFiresReloadWeapon(step));
+}
+
+function reloadsGun(step) {
+  return step?.activityProfile?.reload === true || step?.isReload === true
+    || /(?:^|-)reload(?:$|-)/.test(String(step?.slug ?? "").toLowerCase());
+}
+
+// The plan fires a reload weapon and leaves it empty, though a reload was on offer: next turn (and
+// any reaction) starts with a Reload.
+export function emptyGunAtEnd(_context, steps = [], candidates = []) {
+  if (!Array.isArray(steps) || !steps.length) return 0;
+  const lastShot = steps.findLastIndex(firesReloadWeapon);
+  if (lastShot < 0) return 0;
+  if (steps.findLastIndex(reloadsGun) > lastShot) return 0;
+  const reloadOnOffer = (Array.isArray(candidates) ? candidates : [])
+    .some((candidate) => candidate?.available !== false && !candidate?.needsApproach && reloadsGun(candidate));
+  return reloadOnOffer ? (-W.emptyGunEndPenalty) : 0;
 }

@@ -21,6 +21,10 @@ export const FIGHTER_ACTIONS = [
       focusedStrike: true,
       mapAttacks: 2,
     },
+    targetingProfile: {
+      enemy: true,
+      reach: true,
+    },
     executable: 'open-item',
     confidence: 'high',
   },

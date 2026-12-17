@@ -47,6 +47,16 @@ export function canStandBeforeMovement(profile) {
     && !movementBlockingCondition(profile, { slug: "stand", traits: ["move"] });
 }
 
+// The creature a reader found in reach is a preference only when the user targeted it: the first
+// enemy in token order is not a choice, and a preference skips the whole target ranking.
+export function userChosenTarget(context, target) {
+  if (!target) return null;
+  // The context's targets are the nearest enemy when the user targeted nobody.
+  if (context?.battlefield?.targetsFromUser === false || context?.targetsFromUser === false) return null;
+  const key = targetKey(target) ?? target.id ?? null;
+  return contextTargets(context).some((chosen) => chosen === target || (key && (targetKey(chosen) ?? chosen?.id) === key)) ? target : null;
+}
+
 export function uniqueTargets(context) {
   const seen = new Set();
   const targets = [];
@@ -97,4 +107,24 @@ export function movementBlockingCondition(profile, action) {
   const slug = String(action?.slug ?? "").toLowerCase();
   if (hasCondition(profile, "prone") && !PRONE_ALLOWED_MOVE_ACTION_SLUGS.has(slug)) return "prone";
   return null;
+}
+
+// "...and as a part of this action, you can use a 1-action Elemental Blast or a 1-action stance
+// impulse" (Channel Elements): the activity includes one follow-up action at no extra cost. A
+// capitalised phrase names an action (matched by slug), a lowercase one lists traits.
+export function readFoldedFollowUps(html) {
+  const text = String(html ?? "")
+    .replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+  const match = text.match(/as (?:a )?part of this action,? you (?:can|may) use (an? 1-action [^.]+)\./i);
+  if (!match) return [];
+  return match[1].split(/\s+or\s+/i).flatMap((part) => {
+    const phrase = part.replace(/^an?\s+1-action\s+/i, "").trim();
+    if (!phrase || /\d-action/i.test(phrase)) return [];
+    if (/^[A-Z]/.test(phrase)) {
+      return [{ slug: phrase.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), actionCost: 1 }];
+    }
+    return [{ traits: phrase.toLowerCase().split(/\s+/).filter(Boolean), actionCost: 1 }];
+  });
 }

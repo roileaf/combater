@@ -6,7 +6,7 @@ import { collectionValues, systemValue, traitSlugs } from "../../foundry-data.js
 import { parseActionText as parseActionTextValue, slugify as slugifyText } from "../../engine/action/text.js";
 import { contextActorDocument } from "../../engine/actor-context.js";
 import { pf2eRuntime } from "../../runtime/pf2e-runtime.js";
-import { classifySystemAction } from "../../engine/action/classifier.js";
+import { classifySystemAction, readPreviousActionGate } from "../../engine/action/classifier.js";
 import { canAttackTarget, contextAllies, contextEnemies, contextTargets } from "../../engine/target-pool.js";
 import {
   addConsumableInteractProfile,
@@ -45,7 +45,9 @@ import {
   contextProfile,
   hasCondition,
   meleeReach,
+  readFoldedFollowUps,
   uniqueTargets,
+  userChosenTarget,
 } from "./reader-helpers.js";
 import {
   actionCanReach,
@@ -57,6 +59,7 @@ import {
   bestReadyStrikeAverageDamageFromOptions,
   bestReadyStrikeFromOptions,
   heldMeleeBackingStrikesFromOptions,
+  withBombBackingStrike,
 } from "../../engine/backing-strike.js";
 import { eventKeysForText, triggerMatchesContext } from "../../rules/event-context.js";
 import { rechargeAvailability } from "../../engine/npc-recharge-state.js";
@@ -120,6 +123,9 @@ export function readActionSources(context, spells = []) {
   clearActionReachBuildCache();
   const actor = contextActorDocument(context);
   const generatedStrikes = actorStrikeOptions(actor, context);
+  // Unready Strikes too: a Draw -> Strike is priced with the stowed weapon's own damage, and Quick Bomber
+  // throws the best carried bomb.
+  const allStrikes = actorStrikeOptions(actor, context, { includeUnready: true });
   // readGeneratedActivities reads actor.system.actions, which for a PC is normally just its
   // Strikes -- feat-driven multiattacks like Flurry of Blows live as Items and only surface via
   // readActorItemActions. Both feed the stride+multiattack combo builder below, so both are
@@ -144,8 +150,7 @@ export function readActionSources(context, spells = []) {
     ...generatedStrikes,
     ...readElementalBlastActions(actor, context),
     ...readAreaFireActions(pf2eRuntime.readActor(actor).actions, { damageProfile: readStrikeDamageProfile, actor }),
-    // Unready Strikes too: a Draw -> Strike is priced with the stowed weapon's own damage.
-    ...readWeaponActions(actor, context, generatedStrikes, actorStrikeOptions(actor, context, { includeUnready: true })),
+    ...readWeaponActions(actor, context, generatedStrikes, allStrikes),
     ...readSwapItemActions(actor),
     ...readDropProneAction(actor, context),
     ...readPositionalMovementActions(context, generatedStrikes, [...generatedActivities, ...itemActions], spells),
@@ -156,7 +161,7 @@ export function readActionSources(context, spells = []) {
     ...readLeadByExampleActions(actor, generatedStrikes),
     ...readSolarianActions(actor, generatedStrikes),
     ...readSf2eAutomationActions(actor),
-  ].map(withDirectiveAllies).map(withExploitRaise);
+  ].map(withDirectiveAllies).map(withExploitRaise).map((action) => withBombBackingStrike(action, allStrikes));
 }
 
 function readStandStrideActivities(context) {
@@ -217,7 +222,52 @@ function diceAverage(formula) {
 // Average expected damage of a strike, read from whichever shape the system uses
 // (NPC `damageRolls`, weapon `damage`, or a derived formula). Returns null when no
 // damage data is present so scoring can skip the bonus rather than guess.
-function readStrikeDamageProfile(strike) {
+// PF2e property runes that add 1d6 energy damage to every Strike.
+const ENERGY_RUNES = { corrosive: "acid", flaming: "fire", frost: "cold", shock: "electricity", thundering: "sonic" };
+function energyRuneEntries(item) {
+  const property = Array.isArray(item?.system?.runes?.property) ? item.system.runes.property : [];
+  return property.filter((rune) => ENERGY_RUNES[rune]).map((rune) => ({ formula: "1d6", type: ENERGY_RUNES[rune], average: 3.5 }));
+}
+
+function actorAbilityMod(actor, key) {
+  const value = Number(actor?.abilities?.[key]?.mod ?? actor?.system?.abilities?.[key]?.mod);
+  return Number.isFinite(value) ? value : 0;
+}
+
+// Melee and thrown Strikes add Strength; propulsive ranged weapons add half a positive Strength.
+function weaponAttributeDamage(strike, actor) {
+  if (!actor) return 0;
+  const item = strike?.item;
+  const traits = (item?.system?.traits?.value ?? []).map((trait) => String(trait).toLowerCase());
+  const thrown = strike?.combaterAltUsage === "thrown" || item?.isThrown === true;
+  const ranged = !thrown && (strike?.combaterAltUsage === "melee" ? false : item?.isRanged === true || item?.isMelee === false);
+  const str = actorAbilityMod(actor, "str");
+  if (!ranged) return str;
+  return traits.includes("propulsive") && str > 0 ? Math.floor(str / 2) : 0;
+}
+
+function actorFeatSlugs(actor) {
+  const items = actor?.itemTypes?.feat ?? Array.from(actor?.items ?? []);
+  return new Set(items.map((item) => item?.slug ?? item?.system?.slug).filter(Boolean));
+}
+
+// Weapon specialization: 2/3/4 extra damage at expert/master/legendary, doubled by greater weapon
+// specialization. The rank is the one the Strike's attack breakdown shows.
+const SPECIALIZATION_BY_RANK = { expert: 2, master: 3, legendary: 4 };
+function weaponSpecializationDamage(strike, actor) {
+  if (!actor) return 0;
+  const feats = actorFeatSlugs(actor);
+  if (!feats.has("weapon-specialization")) return 0;
+  const rank = String(strike?.breakdown ?? "").match(/\b(Expert|Master|Legendary)\b/i)?.[1]?.toLowerCase();
+  const bonus = SPECIALIZATION_BY_RANK[rank] ?? 0;
+  return feats.has("greater-weapon-specialization") ? bonus * 2 : bonus;
+}
+
+export function strikeAverageDamage(strike, actor = null) {
+  return readStrikeDamageProfile(strike, actor)?.average ?? null;
+}
+
+function readStrikeDamageProfile(strike, actor = null) {
   const item = strike?.item;
   const rolls = item?.system?.damageRolls;
   if (rolls && typeof rolls === "object") {
@@ -251,13 +301,16 @@ function readStrikeDamageProfile(strike) {
   const dieFaces = Number(String(damage?.die ?? "").replace(/\D/g, ""));
   const diceCount = Number(damage?.dice);
   if (Number.isFinite(dieFaces) && dieFaces > 0 && Number.isFinite(diceCount) && diceCount > 0) {
-    const average = diceCount * ((dieFaces + 1) / 2) + (Number(damage?.modifier) || 0);
+    const flat = (Number(damage?.modifier) || 0) + weaponAttributeDamage(strike, actor) + weaponSpecializationDamage(strike, actor);
+    const base = diceCount * ((dieFaces + 1) / 2) + flat;
     const type = String(damage?.damageType ?? damage?.type ?? "").toLowerCase() || null;
+    const runes = energyRuneEntries(item);
+    const average = base + runes.reduce((total, entry) => total + entry.average, 0);
     return {
       average,
       type,
-      types: type ? [type] : [],
-      entries: [{ formula: `${diceCount}d${dieFaces}${damage?.modifier ? `+${damage.modifier}` : ""}`, type, average }],
+      types: [...new Set([type, ...runes.map((entry) => entry.type)].filter(Boolean))],
+      entries: [{ formula: `${diceCount}d${dieFaces}${flat ? `${flat > 0 ? "+" : ""}${flat}` : ""}`, type, average: base }, ...runes],
     };
   }
 
@@ -319,7 +372,7 @@ export function actorStrikeOptions(actor, context = null, { includeUnready = fal
       const traits = readStrikeTraits(strike);
       const range = readStrikeRange(strike, traits, actor);
       const reload = readStrikeReload(strike, traits);
-      const damageProfile = readStrikeDamageProfile(strike);
+      const damageProfile = readStrikeDamageProfile(strike, actor);
       const attackEffects = Array.isArray(strike.item?.system?.attackEffects?.value)
         ? strike.item.system.attackEffects.value : [];
       const action = {
@@ -355,10 +408,13 @@ export function actorStrikeOptions(actor, context = null, { includeUnready = fal
         ...(strike.ammunition?.requiresReload === true && Array.isArray(strike.ammunition?.loaded)
           && !strike.ammunition.loaded.some((round) => Number(round?.quantity ?? 1) > 0)
           ? { startsUnloaded: true } : {}),
+        ...(strike.ammunition?.requiresReload === true && Array.isArray(strike.ammunition?.loaded)
+          && strike.ammunition.loaded.some((round) => Number(round?.quantity ?? 1) > 0)
+          ? { startsLoaded: true } : {}),
         detected: true,
         available: strikeAvailability.available,
         unavailableReason: strikeAvailability.reason,
-        preferredTarget: strikeAvailability.target,
+        preferredTarget: userChosenTarget(context, strikeAvailability.target),
         strike,
         item: strike.item ?? null,
         variants: strike.variants ?? [],
@@ -697,8 +753,9 @@ function readActorItemActions(actor, context) {
     const trigger = readTrigger(source);
     const triggerAvailability = readTriggerAvailability(trigger, context);
     const traits = traitSlugs(source);
+    const foldsFollowUp = readFoldedFollowUps(descriptionHtml(source));
     const activityProfile = addItemTraitProfile(
-      addConsumableInteractProfile(tactic?.activityProfile, parsedCost),
+      addConsumableInteractProfile(foldsFollowUp.length ? { ...(tactic?.activityProfile ?? {}), foldsFollowUp } : tactic?.activityProfile, parsedCost),
       traits,
     );
     if (hideNonCombatSystemAction(slug, traits, tactic)) return [];
@@ -773,7 +830,7 @@ function readActorItemActions(actor, context) {
         : starlitRange ? { ...(tactic?.targetingProfile ?? {}), enemy: true, maxRange: starlitRange } : tactic?.targetingProfile ?? null,
       saveProfile: tactic?.saveProfile ?? null,
       damageProfile: tactic?.damageProfile ?? null,
-      gatingProfile: tactic?.gatingProfile ?? null,
+      gatingProfile: curated ? curatedGatingProfile(curated, source, parsedCost) : tactic?.gatingProfile ?? null,
       setupFor: tactic?.setupFor ?? [],
       reasons: tactic?.reasons ?? [],
       category: systemValue(item.system?.category),
@@ -820,6 +877,17 @@ export function readTrigger(item) {
   const text = stripEnrichment(htmlToText(html));
   const textMatch = text.match(/(?:^|[.\n]\s+)Trigger\s+(.+?)(?:\s+Requirements\b|\s+Frequency\b|\s+Effect\b|\.|$)/);
   return textMatch?.[1] ? normalizeWhitespace(textMatch[1]) : "";
+}
+
+// Curated entries skip the classifier, so they lose the item's own "your most recent action
+// was to cast a non-cantrip spell" requirement. Read it back from the item text.
+export function curatedGatingProfile(curated, source, parsedCost) {
+  if (curated?.gatingProfile) return curated.gatingProfile;
+  const inferred = classifySystemAction(source, parsedCost)?.gatingProfile;
+  const previous = inferred?.previousActionRequirements ?? [];
+  if (previous.length) return { eventTriggers: inferred.eventTriggers ?? [], previousActionRequirements: previous };
+  // The classifier can't classify every curated action (Foretell Harm); its requirement still holds.
+  return readPreviousActionGate(source);
 }
 
 function readTriggerAvailability(trigger, context) {
