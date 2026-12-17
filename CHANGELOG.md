@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.9.2]
+
+### Fixed
+
+- **Stances on the first turn.** A stance lasts until you leave it, so it is now valued over the rest of the fight like Rage. A monk enters Tiger or Mountain Stance on turn one instead of trading it for a third Strike at −8.
+- **NPCs avoid Stand Still.** An NPC's movement now steers around every player reaction that Strikes a creature moving in reach (Stand Still, and other reactions triggered by a move action or leaving a square), not only Reactive Strike. A Step still provokes none of them.
+- **Dragons use Draconic Frenzy.** Multi-Strike NPC activities (Draconic Frenzy, Chilling Combo) are planned after a Stride and valued for all their Strikes, instead of two plain Jaws Strikes.
+- **Recall Knowledge** explains what is still unknown about the creature instead of always saying "defenses and weaknesses".
+
 ## [3.9.1]
 
 ### Changed
