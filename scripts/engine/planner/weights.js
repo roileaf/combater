@@ -33,7 +33,7 @@ export const DEFAULT_WEIGHTS = Object.freeze({
   // Per extra enemy that can reach you where the plan ends.
   pointsPerThreat: 3,
   // Per Reactive Strike the plan's movement or manipulate actions provoke.
-  pointsPerProvokedStrike: 75,
+  pointsPerProvokedStrike: 150,
   // Multiplier on end-square danger for back-line roles (casters, supports).
   backLineFactor: 3.2,
   // Per enemy that can reach you at the end while you are near death, scaled by urgency.

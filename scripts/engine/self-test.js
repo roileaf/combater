@@ -44,6 +44,7 @@ await import("./self-test/area-template-choice.test.js");
 await import("./self-test/flurry-reach.test.js");
 await import("./self-test/fascination-only.test.js");
 await import("./self-test/one-turn-buff.test.js");
+await import("./self-test/follow-up-strike-target.test.js");
 await import("./self-test/grip-release.test.js");
 await import("./self-test/heal-value.test.js");
 await import("./self-test/replay-parking.test.js");

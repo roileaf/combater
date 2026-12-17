@@ -310,6 +310,9 @@ export function manipulateActionMayProvoke(source) {
 export function movingActionMayProvoke(source) {
   const slug = String(source?.slug ?? source?.action?.slug ?? "").toLowerCase();
   if (slug === "step" || slug === "crawl") return false;
+  // A plain Strike after a move carries that move's landing square; it doesn't move itself.
+  if (String(source?.executable ?? "") === "strike" && !(Number(source?.activityProfile?.strideCount) > 0)
+    && !source?.destination && source?.requiresDestination !== true) return false;
   return source?.requiresDestination === true
     || Boolean(source?.destination)
     || Boolean(source?.activityProfile?.attackCenter)

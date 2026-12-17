@@ -1133,7 +1133,22 @@ function isSwarmContext(context) {
   return (raw instanceof Set ? [...raw] : Array.isArray(raw) ? raw : []).includes("swarm");
 }
 
-function approachReaches(context, candidate) {
+// A Strike with no target of its own, after a move toward a foe (Stride -> Katana at the Fighter):
+// it swings at that foe, not at the default target the re-score would otherwise pick.
+export function aimAtMoveTarget(context, candidate, mover) {
+  if (!candidate?.needsApproach || candidate.preferredTarget || candidate.suggestedTarget) return candidate;
+  // Only a melee Strike following a move-and-Strike (Stride -> Katana): the move was made for that foe.
+  if (!(Number(mover?.activityProfile?.strideCount) > 0) || mover?.activityProfile?.includesStrike !== true) return candidate;
+  if (candidate.source !== "strike" || candidate.isRanged === true) return candidate;
+  const reference = mover.preferredTarget ?? mover.suggestedTarget;
+  const ids = new Set(targetIdentity(reference ?? {}));
+  if (!ids.size || !contextEnemies(context).some((enemy) => targetIdentity(enemy).some((id) => ids.has(id)))) return candidate;
+  const ref = { id: reference.id, name: reference.name, type: "enemy" };
+  const aimed = { ...candidate, preferredTarget: ref, suggestedTarget: ref };
+  return approachReaches(context, aimed) ? aimed : candidate;
+}
+
+export function approachReaches(context, candidate) {
   // Swarming Bites hits whoever the swarm is on top of; no particular target.
   if (candidate?.activityProfile?.inOwnSpace === true) {
     return contextEnemies(context).some((enemy) => Number(enemy?.distance) <= 0);
@@ -1867,7 +1882,7 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
         if (!(scored.score > HARD_BLOCK_SCORE)) continue;
         linkedCandidate = { ...scored, needsApproach: true, rangeBoostedFrom: boosted.rangeBoostedFrom };
       } else {
-        const inherited = inheritPlannedTarget(projectedContext, candidate, prerequisiteSteps);
+        const inherited = inheritPlannedTarget(projectedContext, aimAtMoveTarget(projectedContext, candidate, mover), prerequisiteSteps);
         // Re-score against the board the earlier steps leave behind; the re-score already accounts
         // for conditions those steps applied, so the conditional-bonus adjustment is for the rest.
         const rescored = rescore(projectedContext, planState, inherited);
