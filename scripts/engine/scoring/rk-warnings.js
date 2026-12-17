@@ -1,4 +1,5 @@
 import { t } from "../../i18n.js";
+import { collectionValues } from "../../foundry-data.js";
 import {
   canUseIntelCategory,
   canUseIntelFact,
@@ -212,28 +213,78 @@ function actorActions(entity) {
   return [
     ...(Array.isArray(entity?.actions) ? entity.actions : []),
     ...(Array.isArray(entity?.abilities) ? entity.abilities : []),
-    ...(Array.isArray(actor?.items) ? actor.items : []),
-    ...(Array.isArray(actor?.itemTypes?.action) ? actor.itemTypes.action : []),
+    // A Foundry actor's items are a Collection, not an array; reaction feats (Stand Still) live there.
+    ...collectionValues(actor?.items),
   ].filter(Boolean);
 }
 
-function hasReactiveStrike(entity) {
-  if (entity?.reactiveStrike === true || entity?.hasReactiveStrike === true) return true;
-  return actorActions(entity).some((action) => {
-    const name = String(action?.name ?? action?.label ?? action?.slug ?? "").toLowerCase();
-    const role = String(action?.role ?? action?.activityProfile?.role ?? "").toLowerCase();
-    return role === "reaction-attack"
-      || name.includes("reactive strike")
-      || name.includes("attack of opportunity")
-      || name === "reactive-strike";
-  });
+function isReactiveStrikeAction(action) {
+  const name = String(action?.name ?? action?.label ?? action?.slug ?? "").toLowerCase();
+  const role = String(action?.role ?? action?.activityProfile?.role ?? "").toLowerCase();
+  return role === "reaction-attack"
+    || name.includes("reactive strike")
+    || name.includes("attack of opportunity")
+    || name === "reactive-strike";
 }
 
-export function reactiveStrikeKnown(context, entity) {
+function isReactionItem(action) {
+  const cost = action?.system?.actionType?.value ?? action?.actionType ?? action?.actionCost;
+  return String(cost ?? "").toLowerCase() === "reaction";
+}
+
+function plainText(value) {
+  const raw = value?.value ?? value ?? "";
+  return String(raw).replace(/<[^>]*>/g, " ").toLowerCase();
+}
+
+// Stand Still answers only a move action; Reactive Strike a move or manipulate action.
+const MOVE_ONLY_STRIKE_REACTIONS = new Set(["stand-still"]);
+
+// What a creature does to someone moving (or manipulating) in its reach: which of those its reactions
+// answer with a Strike. Reactive Strike by name; Stand Still curated; any other reaction read from its
+// Trigger text ("uses a move action", "leaves a square") when the reaction makes a Strike.
+const kindsCache = new WeakMap();
+function movementReactionKinds(entity) {
+  const kinds = new Set();
+  if (entity?.reactiveStrike === true || entity?.hasReactiveStrike === true) {
+    kinds.add("move");
+    kinds.add("manipulate");
+  }
+  for (const action of actorActions(entity)) {
+    if (isReactiveStrikeAction(action)) {
+      kinds.add("move");
+      kinds.add("manipulate");
+      continue;
+    }
+    if (!isReactionItem(action)) continue;
+    const slug = String(action?.system?.slug ?? action?.slug ?? action?.name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    if (MOVE_ONLY_STRIKE_REACTIONS.has(slug)) {
+      kinds.add("move");
+      continue;
+    }
+    const trigger = plainText(action?.system?.trigger ?? action?.trigger);
+    const description = plainText(action?.system?.description ?? action?.description);
+    if (!/\bstrike\b/.test(description)) continue;
+    if (/\bmove action\b|\bleaves? (?:a |its )?square\b|\bmoves? (?:away|out of)\b/.test(trigger)) kinds.add("move");
+    if (/\bmanipulate action\b/.test(trigger)) kinds.add("manipulate");
+  }
+  return kinds;
+}
+
+function reactsToMovement(entity, kind) {
+  if (!entity || typeof entity !== "object") return false;
+  if (!kindsCache.has(entity)) kindsCache.set(entity, movementReactionKinds(entity));
+  return kindsCache.get(entity).has(kind);
+}
+
+// Whether moving ("move") or a manipulate action ("manipulate") in this creature's reach draws a
+// Strike the planner knows about.
+export function reactiveStrikeKnown(context, entity, kind = "move") {
   // Paralyzed, Laughing Fit and the like: no reaction, so moving past it provokes nothing.
   if (entity?.reactionBlocked === true) return false;
-  if (isGM(context)) return hasReactiveStrike(entity);
+  if (isGM(context)) return reactsToMovement(entity, kind);
   // A player's plan only avoids a Reactive Strike the party has learned about (Intel: Actions).
+  if (kind === "move" && canUseIntelFact(context, entity, "actions", ["stand-still"])) return true;
   return canUseIntelFact(context, entity, "actions", ["reactive-strike", "attack-of-opportunity"])
     || entity?.reactiveStrikeKnown === true
     || entity?.knownReactiveStrike === true

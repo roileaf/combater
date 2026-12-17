@@ -38,6 +38,7 @@ await import("./self-test/area-ally-cost.test.js");
 await import("./self-test/foe-hp-hidden.test.js");
 await import("./self-test/planning-engine-setting.test.js");
 await import("./self-test/stance-lasting-value.test.js");
+await import("./self-test/movement-reactions.test.js");
 await import("./self-test/grip-release.test.js");
 await import("./self-test/heal-value.test.js");
 await import("./self-test/replay-parking.test.js");

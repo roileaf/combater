@@ -94,10 +94,12 @@ export function provokingEnemies(context, initialState, steps) {
   const provoked = [];
   for (const step of steps) {
     if (mayProvoke(step)) {
+      // Stand Still answers moving, not a manipulate action; Reactive Strike answers both.
+      const kind = movingActionMayProvoke(step) ? "move" : "manipulate";
       provoked.push(...contextEnemies(projectContextFromPlanState(context, state)).filter((enemy) => {
         const distance = Number(enemy?.distance);
         const reach = Number(enemy?.meleeReach ?? enemy?.reach ?? 5) || 5;
-        return Number.isFinite(distance) && distance <= reach && enemy?.hpPercent !== 0 && reactiveStrikeKnown(context, enemy);
+        return Number.isFinite(distance) && distance <= reach && enemy?.hpPercent !== 0 && reactiveStrikeKnown(context, enemy, kind);
       }));
     }
     state = advancePlanState(context, state, step);
