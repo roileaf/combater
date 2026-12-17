@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.9.4]
+
+### Fixed
+
+- **Sure Strike is a one-turn buff.** It was valued like Heroism for the whole fight, so NPC casters cast it every turn ahead of their real spells.
+- **NPC follow-up Strikes stay on target.** After a move-and-Strike, the next melee Strike aims at the same foe instead of being dropped as out of reach.
+- **Reactive Strike risk.** A plain Strike after a move no longer counts as moving, and NPCs weigh provoking a Reactive Strike more heavily.
+- **Walking in for one swing.** An NPC with a ranged Strike that already reaches a foe no longer spends two Strides to swing once in melee when the shots it gives up would deal more.
+
 ## [3.9.3]
 
 ### Fixed
