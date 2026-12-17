@@ -319,6 +319,13 @@ function transformationTactic(acc, { action }) {
 const AREA_DAMAGE_PER_ENEMY = 0.6;
 const BREATH_DAMAGE_PER_ENEMY = 1.6;
 
+// A creature's own area ability (a breath weapon, a Snow Oni's Falling Frozen Lightning), not a spell.
+function npcAreaAbility(action, profile) {
+  if (action?.activityProfile?.npcFamily === "breath-weapon") return true;
+  // A kineticist's impulses aren't spells either: only a creature's own abilities.
+  return profile?.actorType === "npc" && action?.source === "system-inferred" && action?.activityProfile?.spell !== true && !String(action?.source ?? "").startsWith("spell");
+}
+
 function areaDamageTactic(acc, { context, action, profile }) {
   if (!isCurated(action)) return;
   const placement = scoredAreaPlacement(action, context, {
@@ -340,7 +347,7 @@ function areaDamageTactic(acc, { context, action, profile }) {
     // Every creature caught takes the damage: worth it per enemy (a basic save averages a bit over
     // half), so a 9d6 breath over three PCs outweighs two single Strikes.
     const average = damageAverage(action);
-    const perEnemy = action.activityProfile?.npcFamily === "breath-weapon" ? BREATH_DAMAGE_PER_ENEMY : AREA_DAMAGE_PER_ENEMY;
+    const perEnemy = npcAreaAbility(action, profile) ? BREATH_DAMAGE_PER_ENEMY : AREA_DAMAGE_PER_ENEMY;
     if (Number.isFinite(average) && average > 0) acc.score += Math.round((Math.min(30, average) * perEnemy + damageTail(average, 30) * perEnemy) * enemiesInArea.length);
     const centerName = placement.centerTarget?.name ? ` near ${placement.centerTarget.name}` : "";
     acc.reasons.unshift(t("ScoreReason.CanHit", "{p0} can hit {p1} {p2}{p3}.", { p0: action.name, p1: enemiesInArea.length, p2: plural(enemiesInArea.length, "enemy", "enemies"), p3: centerName }));
@@ -490,8 +497,21 @@ function grabTactic(acc, { action, profile, target }) {
   }
 }
 
+// Fascinated ends as soon as anyone acts hostile toward the creature or its allies (PF2e
+// Fascinated condition): mid-fight, a spell whose only effect is fascination (Enthrall) is gone
+// with the next attack. A Despot horde cast Enthrall over Chilling Darkness.
+const LASTING_CONDITION_WORDS = /\b(?:frightened|stunned|slowed|paralyzed|immobilized|restrained|grabbed|blinded|confused|controlled|clumsy|enfeebled|stupefied|drained|sickened|dazzled|deafened|off-guard|prone|fleeing|doomed|unconscious|petrified)\b/i;
+function fascinationOnly(action) {
+  const text = String(action?.item?.system?.description?.value ?? action?.description ?? "").replace(/<[^>]+>/g, " ");
+  return /\bfascinated\b/i.test(text) && !LASTING_CONDITION_WORDS.test(text);
+}
+
 function controlOrDebuffTactic(acc, { context, action, profile, target, targetSaveScore, role }) {
   if (!isCurated(action)) return;
+  if (fascinationOnly(action)) {
+    acc.score -= 70;
+    acc.reasons.push(t("ScoreReason.FascinationEndsOnHostility", "{action} only fascinates; any hostile act ends it.", { action: action.name }));
+  }
   if (isAreaAction(action, role)) {
     const placement = scoredAreaPlacement(action, context, {
       enemyValues: attackableEnemies(context),

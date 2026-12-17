@@ -1528,7 +1528,8 @@
       "RecallResistances": "resistances",
       "RecallImmunities": "immunities",
       "RecallActions": "abilities",
-      "RecallStillUnknown": "Still unknown about {target}: {list}."
+      "RecallStillUnknown": "Still unknown about {target}: {list}.",
+      "FascinationEndsOnHostility": "{action} only fascinates; any hostile act ends it."
     },
     "Reject": {
       "Duplicate": "Duplicate detected action replaced by preferred source.",

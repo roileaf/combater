@@ -98,8 +98,10 @@ export function scoreActivityProfileTactics(context, action, {
       nextScore += W.walkInAttackBonus;
       nextReasons.unshift(t("ScoreReason.MovesIntoReachAndAttacks", "Moves into reach and attacks {p0}.", { p0: target.name }));
       // The backing weapon matters: Stride -> Greatsword should beat Stride -> Fist.
+      // A multi-Strike activity already counts each of its Strikes (extraStrikeValue): adding the
+      // weapon's damage again made Stride -> Stride -> Chilling Combo outscore Combo itself by 200.
       const average = Number(action.averageDamage);
-      if (Number.isFinite(average) && average > 0) {
+      if (Number.isFinite(average) && average > 0 && !(extraStrikeValue > 0)) {
         nextScore += strikeDamageScore(average);
         nextReasons.push(t("ScoreReason.AverageDamage", "Average damage about {amount}.", { amount: Math.round(average) }));
       }

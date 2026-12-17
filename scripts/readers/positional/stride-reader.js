@@ -232,9 +232,12 @@ export function readStrideMultiattackActivities(context, generatedActivities, re
       && Number(action.activityProfile?.strideCount) > 0;
     // A ranged multiattack (Hunted Shot) never wants to walk into melee reach first.
     const rangedOnly = String(action.activityProfile?.backingStrikeFilter ?? "").startsWith("ranged");
+    // Counted-Strike NPC activities (Chilling Combo "makes two fist Strikes", Draconic Frenzy) name no
+    // backing Strike but walk in just the same.
+    const countedStrikes = Number(action.activityProfile?.countedStrikes) >= 2 && action.activityProfile?.includesStrike === true;
     return action.available !== false
       && !rangedOnly
-      && ((action.activityProfile?.requiresBackingStrike && (stationaryMultiattack || intrinsicMoveAndStrike))
+      && (((action.activityProfile?.requiresBackingStrike || countedStrikes) && (stationaryMultiattack || intrinsicMoveAndStrike))
         || stationaryMeleeStrikeActivity(action));
   });
   if (!approachActivities.length) return [];

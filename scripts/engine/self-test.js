@@ -42,6 +42,7 @@ await import("./self-test/movement-reactions.test.js");
 await import("./self-test/draconic-frenzy.test.js");
 await import("./self-test/area-template-choice.test.js");
 await import("./self-test/flurry-reach.test.js");
+await import("./self-test/fascination-only.test.js");
 await import("./self-test/grip-release.test.js");
 await import("./self-test/heal-value.test.js");
 await import("./self-test/replay-parking.test.js");
