@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.9.0]
+
+### Added
+
+- **New planning engine (default).** Auto-fill now values a whole turn by what it does to the board: expected damage after hit chance, resistances and weaknesses; the chance to drop a foe and the damage it would have dealt next round; damage you'll take where you end; healing weighted by how close an ally is to dropping; and spell slots and consumables priced by how hard the fight is. It also tries a second and third target per attack, more area placements and chosen end squares (in reach, first range increment, flanking, out of reach). The previous plans are always considered too, so it only adds options. Pick **Legacy** under the new **Planning engine** world setting to go back.
+- **Every class plays its own tools.** Quick Bomber throws your best carried bomb and counts your bombs and thrown weapons. Kineticist Channel Elements includes its free Blast. Magus moves and Spellstrikes in one turn. Ranger fires Hunted Shot first. Overdrive, Rage, panache, taunts, banners and other lasting setups are valued over the fight, not just this turn.
+- **Spells read their real damage and targets.** Level-scaled formulas, Blazing Bolt and other spells whose damage was missed, and Chain Lightning or "any number of creatures" spells target every foe they can reach. Area spells avoid catching allies.
+
+### Changed
+
+- **Spell slots are spent more wisely.** Quickened Casting only before a spell it discounts, Drain Bonded Item only for a spell already cast, a cantrip that finishes a foe beats a slot, top slots go to boss and horde fights.
+- **Dying allies come first.** The planner walks over and gives a dying ally a potion or elixir, or the healer casts Heal and keeps the consumable for later.
+- Running Reload is only planned when a weapon actually needs reloading, and self-only lasting spells (like Untamed Shift) aren't recast while active.
+
+### Fixed
+
+- **Player plans no longer see a foe's exact HP.** They plan from the health bar, like the player does. The GM planning an NPC still sees exact HP.
+
 ## [3.8.4]
 
 ### Fixed
