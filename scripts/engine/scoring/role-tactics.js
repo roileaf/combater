@@ -649,6 +649,8 @@ export function lastingBuffValue(context, action, recipient) {
   if (!/minute|hour|day|until|unlimited/.test(duration) && !sustained) return 0;
   // Guidance: "until the start of your next turn" is one round, not the fight.
   if (/until the (start|end) of (your|its|the target's|their) next turn/.test(duration) && !sustained) return 0;
+  // Sure Strike: "until the end of your turn" is this turn only.
+  if (/until the end of (your|its|the|their) turn/.test(duration) && !sustained) return 0;
   if (recipient?.entity && targetAlreadyHasBuff(recipient.entity, action)) return 0;
   const enemies = contextEnemies(context).filter((enemy) => Number(enemy?.hpPercent ?? 1) > 0);
   if (!enemies.length || enemies.every((enemy) => Number(enemy?.hpPercent ?? 1) < 0.35)) return 0;
