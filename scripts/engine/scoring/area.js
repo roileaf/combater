@@ -462,7 +462,23 @@ function emptyPlacement(action, enemies = [], allies = []) {
   });
 }
 
-export function scoredAreaPlacement(action, context, { enemyValues = [], allyValues = [], maxCastRange = Infinity } = {}) {
+export function scoredAreaPlacement(action, context, options = {}) {
+  // Some areas come in more than one shape (Energy Projector: a 30-ft cone or a 60-ft line), and the
+  // picker lets the player choose: score the shape that catches the most enemies for the fewest allies.
+  const templates = action?.targetingProfile?.templates;
+  if (!Array.isArray(templates) || templates.length < 2) return singleShapePlacement(action, context, options);
+  let best = null;
+  for (const template of templates) {
+    const shaped = { ...action, targetingProfile: { ...action.targetingProfile, type: template.type, shape: template.type,
+      distance: template.distance, ...(template.width ? { width: template.width } : {}), templates: undefined } };
+    const placement = singleShapePlacement(shaped, context, options);
+    const value = placement.enemies.length * 2 - placement.allies.length * 3;
+    if (!best || value > best.value) best = { value, placement: { ...placement, areaTemplate: template } };
+  }
+  return best.placement;
+}
+
+function singleShapePlacement(action, context, { enemyValues = [], allyValues = [], maxCastRange = Infinity } = {}) {
   // These spells still cover allies geometrically, but cannot harm them.
   if (action?.targetingProfile?.enemiesOnly === true) allyValues = [];
   const type = String(action?.targetingProfile?.type ?? "area").toLowerCase();

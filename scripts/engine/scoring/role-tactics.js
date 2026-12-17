@@ -313,6 +313,12 @@ function transformationTactic(acc, { action }) {
   acc.reasons.unshift(t("ScoreReason.MayAlterMovementOrAttack", "{p0} may alter movement or attack options.", { p0: action.name }));
 }
 
+// Points per point of average damage, for each enemy the area catches. An NPC's breath weapon is its
+// big turn: at the spell rate a breath over four PCs (about 65 expected damage) scored below Draconic
+// Frenzy's three Strikes on one (about 45). Raising it for spells too threw area spells over better turns.
+const AREA_DAMAGE_PER_ENEMY = 0.6;
+const BREATH_DAMAGE_PER_ENEMY = 1.6;
+
 function areaDamageTactic(acc, { context, action, profile }) {
   if (!isCurated(action)) return;
   const placement = scoredAreaPlacement(action, context, {
@@ -334,7 +340,8 @@ function areaDamageTactic(acc, { context, action, profile }) {
     // Every creature caught takes the damage: worth it per enemy (a basic save averages a bit over
     // half), so a 9d6 breath over three PCs outweighs two single Strikes.
     const average = damageAverage(action);
-    if (Number.isFinite(average) && average > 0) acc.score += Math.round((Math.min(30, average) * 0.6 + damageTail(average, 30) * 0.6) * enemiesInArea.length);
+    const perEnemy = action.activityProfile?.npcFamily === "breath-weapon" ? BREATH_DAMAGE_PER_ENEMY : AREA_DAMAGE_PER_ENEMY;
+    if (Number.isFinite(average) && average > 0) acc.score += Math.round((Math.min(30, average) * perEnemy + damageTail(average, 30) * perEnemy) * enemiesInArea.length);
     const centerName = placement.centerTarget?.name ? ` near ${placement.centerTarget.name}` : "";
     acc.reasons.unshift(t("ScoreReason.CanHit", "{p0} can hit {p1} {p2}{p3}.", { p0: action.name, p1: enemiesInArea.length, p2: plural(enemiesInArea.length, "enemy", "enemies"), p3: centerName }));
   } else {
