@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.9.3]
+
+### Fixed
+
+- **Breath weapons.** NPC breath weapons are valued higher for each PC caught, and a breath that can be shaped as a cone or a line tries both and picks the one that catches the most foes.
+- **NPC area abilities.** Non-spell NPC area abilities (Falling Frozen Lightning, Devastating Blast, Sandstorm Wrath and the like) get the same per-PC value as breath weapons.
+- **Combo attacks after a move.** Chilling Combo and other activities that make several Strikes can now be planned together with a Step or Stride, so a Snow Oni steps in and uses its combo.
+- **Flurry of Blows uses fist reach.** A monk holding a reach weapon now walks within reach of its fists before a Flurry, instead of stopping at the weapon's reach where the fists can't hit.
+- **Fascination-only spells.** Spells like Enthrall, whose only effect ends on any hostile act, are valued much lower.
+- A move-and-Strike activity no longer counts its weapon's damage twice.
+
 ## [3.9.2]
 
 ### Fixed
