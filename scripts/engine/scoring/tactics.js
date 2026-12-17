@@ -1,5 +1,5 @@
 import { hazardDisableTactic } from "./hazard.js";
-import { isWeaponFocusedCaster } from "../../rules/class-tactics.js";
+import { hasActiveStance, isWeaponFocusedCaster } from "../../rules/class-tactics.js";
 import { battlefieldPressure } from "../../rules/battlefield-analysis.js";
 import { targetHasMarkState } from "../../rules/combat-state.js";
 import { planMinionSubturn } from "../../rules/minion-planner.js";
@@ -67,6 +67,29 @@ function rageLastingValue(context, profile) {
   const level = Number(actor?.level ?? actor?.system?.details?.level?.value ?? profile?.level) || 1;
   const bonus = level >= 15 ? 6 : level >= 7 ? 4 : 2;
   return bonus * 2 * 6 + Math.min(10, Math.ceil(level / 2));
+}
+
+// An attack stance lasts until you leave it, so like Rage it pays on later Strikes: about +2 damage a
+// Strike (a better unarmed die or a stance bonus), growing at 7th and 15th. Unlike Rage it never ends
+// on its own, and a stance user Strikes about three times a round: entered on the first turn it pays for
+// about three more rounds (nine Strikes), a round less for each round already fought, at least one.
+// Switching out of an active stance earns nothing lasting; no enemies left, nothing to pay on.
+const STANCE_STRIKES_PER_ROUND = 3;
+const STANCE_ROUNDS_FROM_FIRST_TURN = 3;
+function stanceLastingValue(context, profile, action) {
+  if (action?.activityProfile?.stance !== true || action?.role !== "setup") return 0;
+  // Entered only right after another action (Arcane Cascade after a spell or Spellstrike): the planner
+  // doesn't order that requirement yet, so no bonus that would pull the stance ahead of its opener.
+  const gating = action?.gatingProfile ?? action?.action?.gatingProfile;
+  if ((gating?.previousActionRequirements ?? []).length || action?.activityProfile?.afterSpellOnly === true) return 0;
+  if (hasActiveStance(profile)) return 0;
+  if (!contextEnemies(context).some((enemy) => !(Number(enemy?.hpPercent) <= 0))) return 0;
+  const actor = contextActorDocument(context);
+  const level = Number(actor?.level ?? actor?.system?.details?.level?.value ?? profile?.level) || 1;
+  const perStrike = level >= 15 ? 4 : level >= 7 ? 3 : 2;
+  const round = Math.max(1, Number(context?.combat?.round) || 1);
+  const rounds = Math.max(1, STANCE_ROUNDS_FROM_FIRST_TURN - (round - 1));
+  return perStrike * 2 * STANCE_STRIKES_PER_ROUND * rounds;
 }
 
 // Exploit Vulnerability lasts until you use it again (AoN Actions 3545); its personal antithesis gives the
@@ -795,6 +818,12 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
       score += lasting;
       reasons.push(t("ScoreReason.RageLastsTheFight", "Rage adds damage to every Strike for the rest of the fight."));
     }
+  }
+
+  const stanceLasting = stanceLastingValue(context, profile, action);
+  if (stanceLasting > 0) {
+    score += stanceLasting;
+    reasons.push(t("ScoreReason.StanceLastsTheFight", "The stance helps every Strike for the rest of the fight."));
   }
 
   if (isExploitVulnerabilityAction(action)) {

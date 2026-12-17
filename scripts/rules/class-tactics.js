@@ -186,7 +186,7 @@ function profileHasState(profile, patterns) {
   return entityHasCondition(profile, patterns) || entityHasEffect(profile, patterns);
 }
 
-function hasActiveStance(profile) {
+export function hasActiveStance(profile) {
   return values(profile?.combatState?.activeStances).length > 0 || profileHasState(profile, ["stance"]);
 }
 

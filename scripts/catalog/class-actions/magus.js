@@ -27,6 +27,8 @@ export const MAGUS_ACTIONS = [
     activityProfile: {
       includes: ['setup'],
       stance: true,
+      // Requirements: your most recent action was to cast a non-cantrip spell or Spellstrike.
+      afterSpellOnly: true,
     },
     setupFor: ['strike', 'damage', 'spellstrike'],
     executable: 'open-item',

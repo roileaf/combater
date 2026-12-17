@@ -1521,7 +1521,8 @@
       "BattleFormStrike": "Battle form Strike: +{attack} for about {amount} damage.",
       "StaysOutOfReach": "Badly hurt: stays out of the enemy's reach.",
       "MixedPairNeedsCombination": "{name} needs one weapon with both a melee and a ranged firearm Strike.",
-      "MixedPairNeedsFirearm": "{name} needs a melee Strike and a firearm."
+      "MixedPairNeedsFirearm": "{name} needs a melee Strike and a firearm.",
+      "StanceLastsTheFight": "The stance helps every Strike for the rest of the fight."
     },
     "Reject": {
       "Duplicate": "Duplicate detected action replaced by preferred source.",
