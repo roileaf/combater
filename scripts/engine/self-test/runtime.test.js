@@ -16126,6 +16126,7 @@ try {
       index: 0,
       score: 200,
       enemyCount: 2,
+      enemyIds: ["north-enemy", "south-enemy"],
       allyCount: 0,
       areaPlacementCenter: { x: 450, y: 150 },
       areaPlacementAimPoint: null,
@@ -16524,7 +16525,7 @@ try {
 
   const untargetedDraft = { steps: [{ instanceId: "tentacle-2", slug: "strike-tentacle", actionKey: "strike-tentacle" }] };
   const untargetedResolved = findProjectedDraftAction(staleTargetContext, untargetedDraft, untargetedDraft.steps[0]);
-  assert.equal(untargetedResolved.preferredTarget?.name, "Calder", "a step with no stored target is unaffected -- the freshly-scored best target still applies");
+  assert.equal(untargetedResolved.suggestedTarget?.name, "Calder", "a step with no stored target is unaffected -- the freshly-scored best target still applies");
 }
 
 // Regression: the same stale-retarget bug as above also hits generic melee maneuvers (Grapple,
@@ -16798,6 +16799,23 @@ assert.equal(
   fighterContext.actor.name,
   "a self-only buff with no enemy-targeting profile must still resolve to the actor itself, even though fighterContext.targets is non-empty — this is the regression guard for the fix above",
 );
+
+// Rage's damage bonus rides on every Strike for the rest of the fight: its score counts that, and
+// the bonus grows with level, so a second Strike this turn doesn't always win over Rage.
+{
+  const rageAt = (level, targets = fighterContext.targets) => scoreCandidate({
+    ...fighterContext,
+    targets,
+    battlefield: { ...(fighterContext.battlefield ?? {}), enemies: targets, targets },
+    actor: { ...fighterContext.actor, document: { system: {}, ...(fighterContext.actor.document ?? {}), level } },
+  }, selfOnlyBuffCandidate);
+  const lowRage = rageAt(1);
+  const highRage = rageAt(15);
+  assert.ok(lowRage.reasons.includes("Rage adds damage to every Strike for the rest of the fight."), `Rage counts its lasting damage, got ${lowRage.reasons.join(" / ")}`);
+  assert.ok(highRage.score - lowRage.score >= 40, `a 15th-level Rage is worth more than a 1st-level one (${lowRage.score} vs ${highRage.score})`);
+  const noEnemies = rageAt(5, []);
+  assert.ok(!noEnemies.reasons.includes("Rage adds damage to every Strike for the rest of the fight."), "no lasting value with no enemy left");
+}
 
 const outOfRangeCuratedDamageCandidate = {
   id: "tooth-tug",
@@ -17637,6 +17655,55 @@ assert.equal(repeatedReloadStrikePlan.totalCost, 3);
 assert.deepEqual(repeatedReloadStrikePlan.steps.map((step) => step.name), ["Crossbow", "Reload -> Crossbow"]);
 assert.deepEqual(repeatedReloadStrikePlan.steps.map((step) => step.actionCost), [1, 2]);
 assert.deepEqual(repeatedReloadStrikePlan.steps.map((step) => step.mapPenalty), [0, 5]);
+
+// Stride Away -> Crossbow with an empty crossbow: the composite carries startsUnloaded from its
+// Strike, so the plan pays for the Reload (3 actions) and the Reload atom comes before the Stride.
+const unloadedRetreatPlan = bestTurnPlan(fighterContext, [{
+  id: "stride-away-strike-crossbow",
+  name: "Stride Away -> Crossbow",
+  slug: "stride-away-strike-crossbow",
+  actionCost: 2,
+  source: "system-inferred",
+  executable: "open-item",
+  attackTrait: true,
+  startsUnloaded: true,
+  item: { id: "crossbow", name: "Crossbow", system: { reload: { value: "1" } } },
+  score: 90,
+  confidence: "medium",
+  reason: "Back off and shoot.",
+  activityProfile: { includes: ["stride", "strike"], includesStrike: true, retreatBeforeStrike: true, strideCount: 1, attackCenter: { x: -25, y: 0 } },
+}]);
+const unloadedRetreatStep = unloadedRetreatPlan.steps.find((step) => /Stride Away -> Crossbow/.test(step.name));
+assert.ok(unloadedRetreatStep, `the retreat shot should still be planned: ${unloadedRetreatPlan.steps.map((step) => step.name)}`);
+assert.equal(unloadedRetreatStep.name, "Reload -> Stride Away -> Crossbow", "an empty crossbow must be reloaded before the retreat shot");
+assert.equal(unloadedRetreatStep.actionCost, 3, "Reload (1) + Stride Away -> Crossbow (2)");
+const unloadedRetreatAtoms = builderAtomicActionsForStep(unloadedRetreatStep);
+assert.ok(/^reload/.test(unloadedRetreatAtoms[0].slug), `the Reload atom comes first: ${unloadedRetreatAtoms[0].slug}`);
+assert.deepEqual(unloadedRetreatAtoms.slice(1).map((atom) => atom.slug), ["stride", "strike"], "then the composite's own Stride and Strike");assert.equal(unloadedRetreatAtoms.reduce((sum, atom) => sum + Number(atom.actionCost), 0), 3, "atoms keep the full 3-action cost");
+// An empty pistol and Raconteur's Reload: the feat loads this turn's shot. The Strike pays no
+// Reload of its own, and a plain Reload only follows the shot (loading for next turn).
+{
+  const pistol = { id: "pistol", name: "Pistol", type: "weapon", system: { reload: { value: "1" } } };
+  const plan = bestTurnPlan(fighterContext, [{
+    id: "pistol-strike", name: "Pistol", slug: "strike", actionCost: 1, source: "strike", executable: "strike",
+    reload: 1, startsUnloaded: true, item: pistol, range: { max: 60 }, score: 150, confidence: "medium", reason: "Shoot.",
+  }, {
+    id: "raconteurs-reload", name: "Raconteur's Reload", slug: "raconteurs-reload", actionCost: 1, source: "custom-curated",
+    executable: "open-item", score: 120, confidence: "high", reason: "Reload and Feint.",
+    activityProfile: { includes: ["reload", "debuff"], reload: true },
+  }, {
+    id: "pistol-reload", name: "Reload Pistol", slug: "reload-pistol", actionCost: 1, source: "system-inferred",
+    executable: "reload-weapon", item: pistol, score: 100, confidence: "medium", reason: "Reload.",
+    activityProfile: { includes: ["reload"], reload: true, weaponId: "pistol" },
+  }]);
+  const names = plan.steps.map((step) => step.name);
+  assert.ok(!names.some((name) => /^Reload -> /.test(name)), `Raconteur's Reload already loaded the shot: ${names}`);
+  const shot = names.indexOf("Pistol");
+  assert.ok(names.includes("Raconteur's Reload") && shot >= 0, `the feat and the shot are both planned: ${names}`);
+  assert.ok(shot > names.indexOf("Raconteur's Reload"), `the feat comes before the shot: ${names}`);
+  if (names.includes("Reload Pistol")) assert.ok(names.indexOf("Reload Pistol") > shot, `a plain Reload only after the shot: ${names}`);
+}
+
 const repeatedReloadDisplaySteps = displayStepEntries(repeatedReloadStrikePlan.steps);
 assert.deepEqual(
   repeatedReloadDisplaySteps.map((entry) => entry.step.name),
@@ -25384,6 +25451,27 @@ assert.equal(
   oneEnemyScored.activityProfile.distinctTargets[1].name,
   "with only one enemy in reach, both of Double Attack's attacks fall back to that same creature",
 );
+
+// Sever Four Dragonfly Wings: each further Strike needs a new target and the chain stops at a
+// miss. Against one foe it is one Strike for 3 actions, not four.
+const dragonflyCandidate = {
+  ...doubleAttackCandidate,
+  id: "sever-four-dragonfly-wings", name: "Sever Four Dragonfly Wings", slug: "sever-four-dragonfly-wings", actionCost: 3,
+  activityProfile: { includes: ["strike", "strike", "strike", "strike"], includesStrike: true, multiStrike: true, requiresDistinctTargets: true, distinctStrikeCount: 4, chainUntilMiss: true },
+};
+const dragonflyOne = scoreCandidate(oneEnemyContext, dragonflyCandidate);
+assert.equal(dragonflyOne.activityProfile.distinctTargets.length, 1, "a until-miss chain never repeats a target");
+const dragonflyThreeFoes = {
+  ...fighterContext,
+  targets: [
+    ...twoEnemiesContext.targets,
+    { ...fighterContext.targets[0], id: "enemy-c", name: "Orc", distance: 5 },
+  ],
+};
+const dragonflyThree = scoreCandidate(dragonflyThreeFoes, dragonflyCandidate);
+assert.equal(dragonflyThree.activityProfile.distinctTargets.length, 3);
+assert.equal(builderAtomicActionsForStep(dragonflyOne).length, 1,
+  "one foe in reach: the chain runs as a single Strike");
 
 const bladestormCandidate = {
   id: "marilith-bladestorm",

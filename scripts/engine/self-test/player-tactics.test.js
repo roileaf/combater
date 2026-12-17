@@ -11,7 +11,7 @@ import { advancePlanState, createPlanState, projectContextFromPlanState } from "
 import { GUARDIAN_ACTIONS } from "../../catalog/class-actions/guardian.js";
 import { targetAlreadyHasBuff } from "../scoring/buffs.js";
 import { classifySystemAction } from "../action/classifier.js";
-import { endPositionDanger } from "../planner/danger.js";
+import { endPositionDanger, nearDeathExposure } from "../planner/danger.js";
 import { nextTurnReadiness } from "../planner/lookahead.js";
 import { planComparison } from "../../ui/plan-selection.js";
 import { outOfRangeBuffRecipient } from "../scoring/buffs.js";
@@ -19,7 +19,7 @@ import { readResourceRecoveryAvailability } from "../../readers/defense-action-r
 import { readGenericActions } from "../../readers/generic-action-reader.js";
 import { pruneStaleSharedDrafts } from "../../state/draft-plans.js";
 import { isRepeatablePlanningAction } from "../planner/conflicts.js";
-import { stepSatisfiesPreviousRequirement } from "../planner/rules.js";
+import { stepSatisfiesPreviousRequirement, withSelfHealFirstNearDeath } from "../planner/rules.js";
 import { damageAverage } from "../scoring/facts.js";
 import { rechargeAvailability, rechargeFormula } from "../npc-recharge-state.js";
 import { movementFootprintForToken } from "../../rules/token-geometry.js";
@@ -61,6 +61,8 @@ assert.equal(pc("ranger", { strikes: [weapon("Longsword", { striking: 1 }), weap
 assert.equal(pc("monk", { strikes: [fist] }), "melee-striker", "an unarmed monk is melee");
 assert.equal(pc("gunslinger", { strikes: [fist, weapon("Pistol", { ranged: true, die: "d6" })] }), "ranged-striker");
 assert.equal(pc("champion", { strikes: [weapon("Longsword")], hasShield: true }), "defender");
+// A commander issues tactics and then fights: Support ("avoid damage") made it never Strike.
+assert.equal(pc("commander", { strikes: [weapon("Longsword")], hasShield: true }), "melee-striker", "a commander with a longsword still fights in melee");
 assert.equal(pc("cleric", { spells: [spell("Heal", ["healing"]), spell("Bless", [], { description: "Allies gain a status bonus." })] }), "healer");
 assert.equal(pc("bard", { spells: [spell("Courageous Anthem", ["cantrip", "composition"], { description: "You and allies gain a status bonus." })] }), "buffer");
 assert.equal(pc("witch", {
@@ -311,6 +313,33 @@ function strideSwordFor() {
   assert.ok(endPositionDanger(hurt, createPlanState(hurt), toA).scoreDelta < danger.scoreDelta, "it matters more at low HP");
   assert.ok(endPositionDanger(context, start, toA, "berserker").scoreDelta > danger.scoreDelta, "a berserker cares less");
   assert.equal(endPositionDanger(context, start, [{ id: "rk", slug: "recall-knowledge", source: "generic", actionCost: 1 }]).scoreDelta, 0, "not moving changes nothing");
+
+  // Casting a manipulate spell next to an enemy with a known Reactive Strike provokes it; out of
+  // reach, or with the Reactive Strike unknown to the party, it doesn't.
+  const adjacentOrc = (known) => ({
+    ...rolePc("auto", { enemies: [{ id: "a", name: "Orc A", distance: 5, hpPercent: 1, conditions: { slugs: [], values: {} }, reactiveStrikeKnown: known }] }),
+  });
+  const fireball = { id: "fireball", slug: "fireball", name: "Fireball", source: "spell", actionCost: 2, traits: ["concentrate", "manipulate", "fire"] };
+  const near = adjacentOrc(true);
+  const castNear = endPositionDanger(near, createPlanState(near), [fireball]);
+  assert.equal(castNear.provoked, 1, `casting beside a known Reactive Strike provokes it (${JSON.stringify(castNear)})`);
+  assert.ok(castNear.scoreDelta < 0);
+  const unknown = adjacentOrc(false);
+  assert.equal(endPositionDanger(unknown, createPlanState(unknown), [fireball]).scoreDelta, 0, "an unknown Reactive Strike isn't planned around");
+  // One hit from dropping: drinking a potion gets credit even with only ranged enemies around, and
+  // the potion leads the candidate list so "potion + one action" is always tried.
+  const dying = rolePc("auto", { profile: { hpPercent: 0.05, hp: { max: 100 } }, enemies: [{ id: "a", name: "Archer", distance: 60, hpPercent: 1, conditions: { slugs: [], values: {} } }] });
+  const potion = { id: "potion", name: "Interact -> Healing Potion (Moderate)", role: "healing", actionCost: 2, score: 100, suggestedTarget: { id: "pc-token", type: "self" },
+    item: { system: { damage: { formula: "3d8+10" }, description: { value: "<p>You regain @Damage[3d8+10[healing]] Hit Points.</p>" } } } };
+  const drink = nearDeathExposure(dying, createPlanState(dying), [potion]);
+  assert.ok(drink.healCredit > 150, `healing out of one-hit range earns credit (${JSON.stringify(drink)})`);
+  const bolt = { id: "bolt", name: "Ray of Frost", role: "damage", actionCost: 2, score: 300 };
+  assert.equal(withSelfHealFirstNearDeath(dying, [bolt, potion])[0], potion, "a near-death PC's potion leads the search");
+  const healthy = rolePc("auto", { profile: { hpPercent: 0.6 } });
+  assert.equal(withSelfHealFirstNearDeath(healthy, [bolt, potion])[0], bolt, "a healthy PC's order is untouched");
+
+  const cantripNoManipulate = { ...fireball, id: "daze", slug: "daze", traits: ["concentrate", "mental"] };
+  assert.equal(endPositionDanger(near, createPlanState(near), [cantripNoManipulate]).scoreDelta, 0, "a spell without manipulate doesn't provoke");
 
   const sword = { id: "strike-sword", slug: "strike", source: "strike", actionCost: 1, range: { max: 5 }, attackTrait: true };
   const ready = nextTurnReadiness(context, start, toA, [sword]);
