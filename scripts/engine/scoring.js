@@ -178,14 +178,19 @@ function droppableThisTurn(action, target) {
 }
 
 // A ready Strike of the composite's kind (melee or ranged) already reaches some attackable foe.
-function sameKindStrikeReachesFoe(context, action, siblings) {
+function sameKindStrikeReachesFoe(context, action, siblings, moves = 0) {
   const profile = context?.profile ?? context?.actor?.profile ?? {};
   const ranged = isRangedStrike(action);
-  // A ranged Strike that hits at least as hard as the composite's makes walking in idle too (a Kineticist's
-  // Elemental Blast against its fist).
+  // A ranged Strike makes walking in idle too when firing it instead (the shot now, plus one per action
+  // the move spends, at about half for the MAP) matches the composite's one melee Strike: a Kineticist's
+  // Elemental Blast against its fist, a hunter's longbow against two Strides and a greataxe swing.
   const damage = Number(action?.averageDamage ?? action?.damageProfile?.average) || 0;
+  // A bomb (Frost Vial) is drawn anew for each throw: it is one shot, not one per action.
+  const consumable = (sibling) => sibling?.item?.type === "consumable"
+    || (Array.isArray(sibling?.traits) && sibling.traits.some((trait) => ["bomb", "consumable"].includes(String(trait?.value ?? trait).toLowerCase())));
+  const shots = (sibling) => (consumable(sibling) ? 1 : 1 + 0.5 * Math.max(0, Number(moves) || 0));
   const strikes = (siblings ?? []).filter((sibling) => sibling?.source === "strike" && sibling.available !== false
-    && (isRangedStrike(sibling) === ranged || (!ranged && (Number(sibling.averageDamage ?? sibling.damageProfile?.average) || 0) >= damage && damage > 0)));
+    && (isRangedStrike(sibling) === ranged || (!ranged && (Number(sibling.averageDamage ?? sibling.damageProfile?.average) || 0) * shots(sibling) >= damage && damage > 0)));
   if (!strikes.length) return false;
   return contextEnemies(context).some((enemy) => canAttackTarget(enemy)
     && strikes.some((strike) => actionCanReach(strike, enemy) || (!ranged && inActionReach(profile, strike, enemy))));
@@ -642,7 +647,7 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
     // switches targets, and target value (wounded, kill shot, focus fire) prices that on its own.
     // A move onto a foe this turn's Strikes can drop still buys something: that foe loses its turn.
     const idleMoves = moveAtomCount(action)
-      && sameKindStrikeReachesFoe(context, action, siblingActions)
+      && sameKindStrikeReachesFoe(context, action, siblingActions, moveAtomCount(action))
       && !droppableThisTurn(action, action.preferredTarget)
       ? moveAtomCount(action)
       : 0;
