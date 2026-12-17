@@ -2,7 +2,7 @@
 // Terms: damage dealt, kills, damage taken, conditions, healing, resources, next turn.
 // Behind a dev flag until it proves out on the replayed pilot fixtures: "legacy" | "outcome".
 import { t } from "../../i18n.js";
-import { systemId } from "../../system.js";
+import { systemFamily, systemId } from "../../system.js";
 import { planningEngine } from "../../settings.js";
 import { normalizedActionFacts } from "../action/facts.js";
 import { projectContextFromPlanState } from "../plan-state.js";
@@ -15,7 +15,8 @@ export const SCORE_POINTS_PER_HP = 2;
 export function planScoringMode(context) {
   const mode = context?.planScoring ?? globalThis.__combaterPlanScoring ?? planningEngine();
   const system = context?.system ?? systemId();
-  return mode === "outcome" && system === "pf2e" ? "outcome" : "legacy";
+  // PF2e and Starfinder 2e (same rules family); D&D 5e keeps legacy scoring.
+  return mode === "outcome" && systemFamily(system) === "pf2e" ? "outcome" : "legacy";
 }
 
 const round6 = (value) => Math.round(value * 1e6) / 1e6;

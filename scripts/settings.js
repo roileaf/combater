@@ -118,7 +118,7 @@ export function falseIntelSteersPlans() {
   return settingOrDefault(SETTINGS.falseIntelSteersPlans, true) !== false;
 }
 
-// How whole turns are scored (PF2e): "outcome" values a turn by what it does to the board, "legacy"
+// How whole turns are scored (PF2e and SF2e): "outcome" values a turn by what it does to the board, "legacy"
 // sums per-action scores. Registered default "outcome"; outside Foundry (no settings) "legacy".
 export function planningEngine() {
   return settingOrDefault(SETTINGS.planningEngine, "legacy") === "outcome" ? "outcome" : "legacy";

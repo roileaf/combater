@@ -13,7 +13,8 @@ try {
   let value = "outcome";
   globalThis.game = { settings: { get: (_module, key) => (key === "planningEngine" ? value : undefined) } };
   assert.equal(planScoringMode({ system: "pf2e" }), "outcome", "the setting picks the outcome engine");
-  assert.equal(planScoringMode({ system: "dnd5e" }), "legacy", "other systems keep legacy scoring");
+  assert.equal(planScoringMode({ system: "sf2e" }), "outcome", "Starfinder 2e uses the outcome engine too");
+  assert.equal(planScoringMode({ system: "dnd5e" }), "legacy", "D&D 5e keeps legacy scoring");
   value = "legacy";
   assert.equal(planScoringMode({ system: "pf2e" }), "legacy", "the setting can switch back to legacy");
   assert.equal(planScoringMode({ system: "pf2e", planScoring: "outcome" }), "outcome", "an explicit context mode wins");
