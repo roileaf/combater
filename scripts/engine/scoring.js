@@ -219,8 +219,13 @@ function extraStrikeValue(context, action, backingStrike, target, siblingSpells)
   const strikeScore = Number(scoreCandidate(strikeContext, { ...backingStrike, preferredTarget: struck }, siblingSpells, []).score);
   if (!Number.isFinite(strikeScore) || strikeScore <= 0) return 0;
   const agile = actionTraitSlugs(backingStrike).includes("agile");
+  // Flurry of Blows carries its first Strike's damage itself; a Frenzy-style ability ("two claw Strikes
+  // and one wing Strike") has none of its own, so its first Strike is valued from the backing Strike too.
+  const ownDamage = Number(action?.averageDamage ?? action?.damageProfile?.average) || 0;
+  const firstFromBacking = Number(action.activityProfile.countedStrikes) >= 2
+    && action.activityProfile.requiresBackingStrike !== true && ownDamage <= 0;
   let value = 0;
-  for (let index = 1; index < strikes; index += 1) {
+  for (let index = firstFromBacking ? 0 : 1; index < strikes; index += 1) {
     const tier = action.activityProfile.mapAppliesPerStrike === true ? MAP_PENALTY_BY_ATTACK_INDEX[Math.min(index, 2)] : null;
     const penalty = tier ? (agile ? tier.agile : tier.standard) : 0;
     value += Math.max(0, strikeScore - mapScoreCost({ score: strikeScore }, penalty));
@@ -331,9 +336,11 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
     : null;
   const backingStrike = (action.activityProfile?.requiresDistinctTargets || action.activityProfile?.requiresBackingStrike)
     ? action.activityProfile?.backingStrike ?? drawnBackingStrike(action, allSiblingActions) ?? backingStrikeForAction(action, siblingActions)
-    // Frenzy-style counted Strikes: value them like the creature's best melee Strike.
+    // Frenzy-style counted Strikes: value them like the creature's best melee Strike. Re-scored after a
+    // move there are no siblings: reuse the Strike chosen when it was first scored.
     : action.activityProfile?.countedStrikes >= 2
       ? bestReadyStrikeFromOptions(siblingActions, (strike) => strike?.item?.system?.range == null && !(Number(strike?.range?.increment) > 0))
+        ?? action.activityProfile?.backingStrike ?? null
       : null;
   const backingStrikes = action.activityProfile?.requiresDualBackingStrike
     ? action.activityProfile?.backingStrikes ?? backingStrikesForAction(action, siblingActions)

@@ -501,10 +501,22 @@ function targetPoolForAction(context, action, role, needsTargetableEnemy) {
   );
 }
 
+// An approach candidate names its target by reference ({ id, name, type }); on a projected board (after
+// a Stride) the creature's own entry carries the distance reach checks need. A reference read as is is
+// infinitely far: Draconic Frenzy after a Stride looked out of reach.
+function liveTargetFor(context, reference) {
+  if (!reference?.id || Number.isFinite(Number(reference?.distance))) return reference;
+  return [...contextEnemies(context), ...contextAllies(context)].find((entity) => entity?.id === reference.id) ?? reference;
+}
+
 export function bestTargetForAction(context, action, role) {
   const needsTargetableEnemy = requiresTargetableEnemy(action, role);
   if (isSelfCenteredAreaAction(action)) return null;
 
+  if (action?.preferredTarget) {
+    const live = liveTargetFor(context, action.preferredTarget);
+    if (live !== action.preferredTarget) action = { ...action, preferredTarget: live };
+  }
   if (
     action?.preferredTarget
     && (!needsTargetableEnemy || canAttackTarget(action.preferredTarget))

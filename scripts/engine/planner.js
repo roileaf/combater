@@ -954,8 +954,11 @@ export function approachPool(approachCandidates, eligibleCandidates, context, bu
   // listing order: Implosion before Fly.
   const ownDamage = (candidate) => Number(candidate?.damageProfile?.average ?? candidate?.averageDamage) || 0;
   const tiedOnDamage = (left, right) => ((Number(right.score) || 0) === (Number(left.score) || 0) ? ownDamage(right) - ownDamage(left) : 0);
+  // A multi-Strike activity (Draconic Frenzy) outdoes any one of the Strikes it is made of: with a
+  // dragon's four natural attacks out of reach too, listing order left it outside the cap.
+  const multiStrike = (candidate) => (candidate?.activityProfile?.multiStrike === true ? 1 : 0);
   const queues = [0, 1, 2].map((key) => eligible.filter((candidate) => kind(candidate) === key && !patientHeals.includes(candidate) && !areaAttacks.includes(candidate))
-    .toSorted((left, right) => (reloadsToo(right) - reloadsToo(left)) || (raisesShieldToo(right) - raisesShieldToo(left))
+    .toSorted((left, right) => (multiStrike(right) - multiStrike(left)) || (reloadsToo(right) - reloadsToo(left)) || (raisesShieldToo(right) - raisesShieldToo(left))
       || (key === 1 ? tiedOnDamage(left, right) : 0)));
   const picked = [...patientHeals, ...areaAttacks];
   while (picked.length < MAX_APPROACH_CANDIDATES && queues.some((queue) => queue.length)) {
