@@ -60,6 +60,7 @@ import { openKnownCreaturesWindow } from "./ui/intel-window.js";
 import { openRecallKnowledgeIntelWindow } from "./ui/recall-knowledge.js";
 import { isNpcIntelTarget } from "./rules/intel-ledger.js";
 import { registerCombatTrackerActions } from "./ui/combat-tracker-actions.js";
+import { registerEncounterOdds } from "./ui/encounter-odds.js";
 import { autoFillOnTurnStart } from "./ui/panel/turn-start-auto-fill.js";
 import { autoOpenSkipsTurn } from "./ui/panel/auto-open.js";
 import { cancelDestinationPicker } from "./ui/destination-picker.js";
@@ -479,6 +480,7 @@ Hooks.once("init", () => {
   registerFlankingHighlightOriginHooks();
   registerCombatTrackerIntel();
   registerCombatTrackerActions();
+  registerEncounterOdds();
   registerRecallKnowledgeChatHooks();
   registerPf2eHudKnowledgeHooks();
   registerObservedIntelHooks();

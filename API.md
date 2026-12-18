@@ -115,6 +115,10 @@ Since 1.1.0. Ends the turn, as the panel's End turn button does. Only for the cr
 
 `status` is `ended`, `not-current` (it is another creature's turn; nothing happened) or `failed` (`reason` says why). `nextCombatantId` is the creature whose turn it is after the call. A Combater window that showed the creature moves on to that one (since 1.5.0).
 
+### `simulateEncounter({ combatId, runs = 400, seed })`
+
+Plays the combat (default: the active one) out `runs` times (capped at 5000) and returns `{ runs, winRate, timeoutRate, averageRounds, hpLost, partyDowns, tripRate, standBlockRate, strikesPerFight, band, party, foes }`. A fight still running after 12 rounds goes to the side with the larger share of its HP left. PF2e and SF2e only. `band` is `"trivial"`, `"easy"`, `"balanced"`, `"hard"` or `"deadly"`. Read-only. Sides follow token disposition (friendly: party, hostile: foe); neutral tokens fall back to party alliance or player ownership and otherwise sit out. A fixed `seed` repeats the same result.
+
 ## Plan setup
 
 Since 1.5.0. What the planner plans by: the creature's tactic, its resource horizon and its turn intent, the three things the panel's plan setup menu sets. You decide what a creature wants; the planner still picks every move. Each setter plans again at once, so the next `suggestPlans` reflects it, and returns the new value. Values are checked as Combater's own windows check them: anything unknown throws.
