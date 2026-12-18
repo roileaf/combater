@@ -60,3 +60,55 @@ assert.ok(kip.hpLost >= tripped.hpLost, "Kip Up makes the brute hit harder over 
 assert.equal(encounterBand({ winRate: 0.5, hpLost: 0.2 }), "deadly");
 assert.equal(encounterBand({ winRate: 1, hpLost: 0.45 }), "balanced");
 assert.equal(simulateEncounter({ party: [], foes: [brute()] }), null);
+
+// Review fixes.
+import { bestStrike, critImmune, SIM_MAX_RUNS } from "../encounter-sim/simulate.js";
+import { isDamagingSpell, remainingDamagingCasts, spellProfile } from "../../readers/encounter-sim-profile.js";
+import { encounterSide } from "../../ui/encounter-odds.js";
+
+// Flurry of Blows is once per turn: 3 actions = 4 Strikes, not 6.
+const flurryMonk = fighter("Monk", { strikes: [{ name: "Fist", attack: 0, damage: "1", agile: true }], features: { flurry: true } });
+const wall = { ...foe("Wall", 1, 100000, 60, 0, "1"), strikes: [] };
+const oneRound = simulateEncounter({ party: [flurryMonk], foes: [wall], runs: 10, maxRounds: 2 });
+// Round 1 loses an action to approach (1 flurry + 1 Strike = 3), round 2 is 1 flurry + 2 Strikes = 4.
+assert.equal(oneRound.strikesPerFight, 7, "a flurry is one action, once per turn");
+
+// Kip Up without a frequency stands free every time; with one use, only once.
+const tripper = fighter("Monk", { strikes: [{ name: "Fist", attack: 30, damage: "1" }], features: { trip: { modifier: 40, maxSize: "lg" }, standStill: true } });
+const kipAlways = simulateEncounter({ party: [tripper], foes: [{ ...brute(), hp: 100000, features: { kipUp: { uses: Infinity } } }], runs: 50, maxRounds: 4, reactorReach: 1 });
+const kipOnce = simulateEncounter({ party: [tripper], foes: [{ ...brute(), hp: 100000, features: { kipUp: { uses: 1 } } }], runs: 50, maxRounds: 4, reactorReach: 1 });
+assert.equal(kipAlways.standBlockRate, null, "an unlimited Kip Up never provokes");
+assert.ok(kipOnce.standBlockRate !== null, "after its one Kip Up the foe Stands into reactions");
+
+// Best Strike by expected damage, not attack alone.
+assert.equal(bestStrike({ strikes: [{ name: "Dagger", attack: 12, damage: "1d4" }, { name: "Greataxe", attack: 11, damage: "2d12 + 4" }] }).name, "Greataxe");
+assert.ok(critImmune({ immunities: ["critical-hits"] }) && !precisionImmune({ immunities: ["critical-hits"], traits: [] }), "crit immunity is not precision immunity");
+assert.equal(simulateEncounter({ party, foes: [foe("Rat", -1, 8, 14, 6, "1d4")], runs: 1e9 }).runs, SIM_MAX_RUNS);
+
+// Timeout: a slog with the party ahead on HP counts as a win, not a loss.
+const slog = simulateEncounter({ party: [fighter("A")], foes: [foe("Stone", 1, 100000, 10, -20, "1")], runs: 20, maxRounds: 3 });
+assert.equal(slog.winRate, 1); assert.equal(slog.timeoutRate, 1);
+
+// Spells: only damaging, unexpended slots count.
+const spell = (id, rank, damaging, area = false) => ({ id, rank, system: { damage: damaging ? { a: { formula: "6d6" } } : {}, traits: { value: [] }, ...(area ? { area: { type: "burst" } } : {}) } });
+const prepared = {
+  isPrepared: true,
+  statistic: { dc: { value: 21 } },
+  spells: [spell("fb", 3, true, true), spell("heal", 3, false), spell("slow", 3, false)],
+  system: { slots: { slot3: { prepared: [{ id: "fb" }, { id: "fb", expended: true }, { id: "heal" }, { id: "slow" }] } } },
+};
+assert.ok(isDamagingSpell(prepared.spells[0]) && !isDamagingSpell(prepared.spells[1]));
+assert.equal(remainingDamagingCasts(prepared).length, 1, "one unexpended fireball; heals and buffs don't count");
+const healer = { type: "character", spellcasting: [{ ...prepared, spells: [spell("heal", 3, false)], system: { slots: { slot3: { prepared: [{ id: "heal" }, { id: "heal" }] } } } }] };
+assert.equal(spellProfile(healer, 5), null, "a Heal cleric is not a fireball machine");
+const sorcerer = { isSpontaneous: true, statistic: { dc: { value: 22 } }, spells: [spell("bolt", 3, true)], system: { slots: { slot3: { value: 2, max: 4 } } } };
+assert.equal(remainingDamagingCasts(sorcerer).length, 2, "spontaneous: remaining slots, not max");
+const detectMagicNpc = { type: "npc", spellcasting: [{ statistic: { dc: { value: 20 } }, spells: [spell("dm", 1, false)], system: {} }] };
+assert.equal(spellProfile(detectMagicNpc, 5), null, "an innate Detect Magic is no damage spell");
+
+// Sides: the token's disposition decides before PF2e's default opposition alliance.
+const combatant = (disposition, alliance, owned = false) => ({ token: { disposition }, actor: { alliance, hasPlayerOwner: owned } });
+assert.equal(encounterSide(combatant(1, "opposition")), "party", "a friendly GM ally fights with the party");
+assert.equal(encounterSide(combatant(-1, "party")), "foe");
+assert.equal(encounterSide(combatant(0, "opposition")), null);
+assert.equal(encounterSide(combatant(0, null, true)), "party");

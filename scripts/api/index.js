@@ -6,6 +6,7 @@ import { RESOURCE_HORIZON_FLAG, RESOURCE_HORIZON_MODES, normalizeResourceHorizon
 import { TACTIC_CHANGED_HOOK, mergedTactic, mergedTurnIntent, planSetupOptions, tacticScope, tacticShape, tacticTarget, turnIntentShape } from "./plan-setup.js";
 import { API_VERSION, serializeDraft, serializeExecution, serializePlan } from "./shape.js";
 import { encounterOdds } from "../ui/encounter-odds.js";
+import { isPf2eFamily } from "../system.js";
 
 // The public scripting API (API.md). It drives the Combater panel rather than a second copy of
 // its logic: the panel shows the creature, holds its plans and draft, and every call here does what
@@ -316,6 +317,7 @@ export function createCombaterApi({
   // Encounter odds for a combat (default: the active one). Read-only; see API.md.
   async function simulateEncounter({ combatId, runs, seed } = {}) {
     requireGM();
+    if (!isPf2eFamily()) fail("encounter odds read PF2e and SF2e creatures only.");
     const game = globalThis.game;
     const combat = combatId ? game?.combats?.get?.(combatId) : game?.combat;
     if (!combat) fail("no combat to simulate.");

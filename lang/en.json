@@ -2511,7 +2511,8 @@
         "balanced": "Balanced",
         "hard": "Hard",
         "deadly": "Deadly"
-      }
+      },
+      "Timeouts": "Fights still running after 12 rounds"
     }
   }
 }

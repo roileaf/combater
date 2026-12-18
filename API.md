@@ -117,7 +117,7 @@ Since 1.1.0. Ends the turn, as the panel's End turn button does. Only for the cr
 
 ### `simulateEncounter({ combatId, runs = 400, seed })`
 
-Plays the combat (default: the active one) out `runs` times and returns `{ runs, winRate, averageRounds, hpLost, partyDowns, tripRate, standBlockRate, band, party, foes }`. `band` is `"trivial"`, `"easy"`, `"balanced"`, `"hard"` or `"deadly"`. Read-only. The party is player-owned and party-alliance creatures; foes are hostile tokens and the opposition. A fixed `seed` repeats the same result.
+Plays the combat (default: the active one) out `runs` times (capped at 5000) and returns `{ runs, winRate, timeoutRate, averageRounds, hpLost, partyDowns, tripRate, standBlockRate, strikesPerFight, band, party, foes }`. A fight still running after 12 rounds goes to the side with the larger share of its HP left. PF2e and SF2e only. `band` is `"trivial"`, `"easy"`, `"balanced"`, `"hard"` or `"deadly"`. Read-only. Sides follow token disposition (friendly: party, hostile: foe); neutral tokens fall back to party alliance or player ownership and otherwise sit out. A fixed `seed` repeats the same result.
 
 ## Plan setup
 

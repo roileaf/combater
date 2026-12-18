@@ -16,26 +16,36 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-// Party: player-owned creatures and the party alliance. Foes: hostile tokens and the opposition.
-// Defeated combatants sit the fight out.
+// Which side a combatant fights on. The token's disposition decides first, since PF2e gives every
+// NPC the opposition alliance by default and a friendly GM-run ally would land with the foes;
+// a neutral token falls back to the actor's alliance and player ownership. Null: sits it out.
+export function encounterSide(combatant) {
+  const actor = combatant?.actor;
+  if (!actor || combatant.defeated || combatant.isDefeated) return null;
+  const disposition = combatant.token?.disposition ?? combatant.token?.document?.disposition;
+  if (disposition === -1) return "foe";
+  if (disposition === 1) return "party";
+  const alliance = actor.alliance ?? actor.system?.details?.alliance ?? null;
+  if (alliance === "party" || actor.hasPlayerOwner) return "party";
+  return null;
+}
+
 export function encounterSides(combat) {
   const party = [];
   const foes = [];
   for (const combatant of collectionValues(combat?.combatants)) {
-    const actor = combatant?.actor;
-    if (!actor || combatant.defeated || combatant.isDefeated) continue;
-    const alliance = actor.alliance ?? actor.system?.details?.alliance ?? null;
-    const disposition = combatant.token?.disposition ?? combatant.token?.document?.disposition;
-    if (alliance === "party" || (alliance !== "opposition" && actor.hasPlayerOwner)) party.push(actor);
-    else if (alliance === "opposition" || disposition === -1) foes.push(actor);
+    const side = encounterSide(combatant);
+    if (side === "party") party.push(combatant);
+    else if (side === "foe") foes.push(combatant);
   }
   return { party, foes };
 }
 
 export async function encounterOdds(combat, options = {}) {
   const { party, foes } = encounterSides(combat);
-  const partyProfiles = (await Promise.all(party.map((actor) => encounterSimProfile(actor, { side: "party" })))).filter(Boolean);
-  const foeProfiles = (await Promise.all(foes.map((actor) => encounterSimProfile(actor, { side: "foe" })))).filter(Boolean);
+  const profile = (combatant, side) => encounterSimProfile(combatant.actor, { side, initiative: combatant.initiative });
+  const partyProfiles = (await Promise.all(party.map((combatant) => profile(combatant, "party")))).filter(Boolean);
+  const foeProfiles = (await Promise.all(foes.map((combatant) => profile(combatant, "foe")))).filter(Boolean);
   const result = simulateEncounter({ party: partyProfiles, foes: foeProfiles, ...options });
   return result ? { ...result, party: partyProfiles.map((p) => p.name), foes: foeProfiles.map((p) => p.name) } : null;
 }
@@ -56,6 +66,7 @@ export function encounterOddsHtml(result) {
     [t("EncounterOdds.Rounds", "Average rounds"), result.averageRounds.toFixed(1)],
     [t("EncounterOdds.HpLost", "Party HP lost"), percent(result.hpLost)],
     [t("EncounterOdds.Downs", "Characters dropped per fight"), result.partyDowns.toFixed(2)],
+    ...(result.timeoutRate > 0.05 ? [[t("EncounterOdds.Timeouts", "Fights still running after 12 rounds"), percent(result.timeoutRate)]] : []),
     ...(result.tripRate === null ? [] : [[t("EncounterOdds.TripRate", "Trips that land"), percent(result.tripRate)]]),
     ...(result.standBlockRate === null ? [] : [[t("EncounterOdds.StandBlocked", "Stands stopped by reactions"), percent(result.standBlockRate)]]),
   ];
