@@ -92,6 +92,23 @@ export function isDamagingSpell(spell, { vsUndead = false } = {}) {
   });
 }
 
+// Damage that only vitality carries (Heal): it hurts undead and nothing else.
+function vitalityOnly(spell) {
+  const partials = Object.values(spell?.system?.damage ?? {});
+  return partials.length > 0 && partials.every((partial) => partial?.type === "vitality");
+}
+
+// The save a spell calls for: reflex, fortitude or will (Reflex when it doesn't say).
+function spellSave(spell) {
+  const save = spell?.system?.defense?.save?.statistic ?? spell?.system?.save?.value;
+  return ["reflex", "fortitude", "will"].includes(save) ? save : "reflex";
+}
+
+function castOf(rank, spells) {
+  const list = [].concat(spells);
+  return { rank, area: list.some(isAreaSpell), vitality: list.every(vitalityOnly), save: spellSave(list[0]) };
+}
+
 function isAreaSpell(spell) {
   return Boolean(spell?.system?.area?.type ?? spell?.area?.type);
 }
@@ -116,7 +133,7 @@ export function remainingDamagingCasts(entry, { level = 0, vsUndead = false, foc
       const rank = Number(key.replace("slot", ""));
       for (const entrySlot of slot?.prepared ?? []) {
         const spell = byId.get(entrySlot?.id);
-        if (!entrySlot?.expended && damages(spell)) casts.push({ rank, area: isAreaSpell(spell) });
+        if (!entrySlot?.expended && damages(spell)) casts.push(castOf(rank, spell));
       }
     }
   } else if (spontaneous) {
@@ -125,17 +142,17 @@ export function remainingDamagingCasts(entry, { level = 0, vsUndead = false, foc
       const rank = Number(key.replace("slot", ""));
       const known = damaging.filter((spell) => spellRank(spell) === rank || (spell.system?.location?.signature && spellRank(spell) <= rank));
       const left = Number(slot?.value ?? 0);
-      for (let i = 0; known.length && i < left; i += 1) casts.push({ rank, area: known.some(isAreaSpell) });
+      for (let i = 0; known.length && i < left; i += 1) casts.push(castOf(rank, known));
     }
   } else if (focus) {
     const damaging = spells.filter(damages);
     const pool = focusPool ?? { left: Number(entry?.actor?.system?.resources?.focus?.value ?? 0) };
     const rank = Math.max(1, Math.ceil(level / 2));
-    for (; damaging.length && pool.left > 0; pool.left -= 1) casts.push({ rank, area: damaging.some(isAreaSpell) });
+    for (; damaging.length && pool.left > 0; pool.left -= 1) casts.push(castOf(rank, damaging));
   } else {
     for (const spell of spells.filter(damages)) {
       const uses = Number(spell.system?.location?.uses?.value ?? 1);
-      for (let i = 0; i < uses; i += 1) casts.push({ rank: spellRank(spell), area: isAreaSpell(spell) });
+      for (let i = 0; i < uses; i += 1) casts.push(castOf(spellRank(spell), spell));
     }
   }
   return casts;
@@ -156,14 +173,21 @@ export function spellProfile(actor, level, { vsUndead = false } = {}) {
   }
   if (!casts.length || dc === null) return null;
   // The caster spends its best casts first: the top two ranks it still has.
-  const top = Math.max(...casts.map((cast) => cast.rank));
-  const usable = casts.filter((cast) => cast.rank >= top - 1);
+  // Prefer blasts that hurt anyone; keep vitality-only casts (Heal) only when there is nothing else,
+  // and then aim them at undead alone.
+  const general = casts.filter((cast) => !cast.vitality);
+  const pool = general.length ? general : casts;
+  const poolTop = Math.max(...pool.map((cast) => cast.rank));
+  const usable = pool.filter((cast) => cast.rank >= poolTop - 1);
   const area = usable.some((cast) => cast.area);
+  const saves = usable.map((cast) => cast.save);
+  const save = ["reflex", "fortitude", "will"].reduce((best, s) => (saves.filter((x) => x === s).length > saves.filter((x) => x === best).length ? s : best), "reflex");
+  const extra = { save, ...(general.length ? {} : { vitalityOnly: true }) };
   if (actor?.type === "npc") {
     const avg = NPC_SPELL_DAMAGE[Math.max(0, Math.min(NPC_SPELL_DAMAGE.length - 1, level))];
-    return { dc, damage: `${Math.max(1, Math.round(avg / 3.5))}d6`, targets: area ? 2 : 1, uses: Math.min(3, usable.length) };
+    return { dc, damage: `${Math.max(1, Math.round(avg / 3.5))}d6`, targets: area ? 2 : 1, uses: Math.min(3, usable.length), ...extra };
   }
-  return { dc, damage: `${2 * Math.max(1, top)}d6`, targets: area ? 3 : 1, uses: usable.length, preferred: area };
+  return { dc, damage: `${2 * Math.max(1, poolTop)}d6`, targets: area ? 3 : 1, uses: usable.length, preferred: area, ...extra };
 }
 
 // How often a once-in-a-while ability works in one fight: its frequency, or always.

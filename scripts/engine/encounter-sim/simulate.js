@@ -17,7 +17,8 @@
 // - huntPrey:      one action on a new target; huntPrey.precision on the first hit each round.
 // - exploit:       one action on a new target; flat extra damage on every hit against it.
 // - flurry:        Flurry of Blows, a flourish: once per turn, one action for two Strikes.
-// - spell:         a 2-action damaging spell (basic Reflex, spell.targets targets) while uses last.
+// - spell:         a 2-action damaging spell (basic save of spell.save, spell.targets targets)
+//                  while uses last; a vitalityOnly spell (Heal) targets undead only.
 // - standStill / disruptPrey / reactiveStrike: a Strike when a foe Stands, if the reactor is in
 //                  reach (options.reactorReach); a critical hit from Stand Still or Disrupt Prey
 //                  disrupts the Stand (the foe stays prone).
@@ -171,8 +172,10 @@ function shuffle(rng, list) {
 function castSpell(rng, caster, targets, stats, targetSide) {
   const spell = caster.profile.features.spell;
   caster.spellUses -= 1;
-  for (const target of targets.filter(isUp).slice(0, spell.targets ?? 1)) {
-    const save = target.profile.saves?.reflex ?? 0;
+  // Vitality-only spells (Heal) hurt undead and nothing else.
+  const victims = targets.filter((target) => isUp(target) && (!spell.vitalityOnly || (target.profile.traits ?? []).includes("undead")));
+  for (const target of victims.slice(0, spell.targets ?? 1)) {
+    const save = target.profile.saves?.[spell.save ?? "reflex"] ?? 0;
     const natural = d20(rng);
     const degree = degreeOfSuccess(natural + save, natural, spell.dc);
     const multiplier = [2, 1, 0.5, 0][degree];
@@ -217,7 +220,9 @@ function takeTurn(rng, actor, enemies, stats, options, side, approach) {
 
   const spell = features.spell;
   const strikeData = bestStrike(actor.profile);
-  const spellBetter = spell && actor.spellUses > 0 && (!strikeData || spell.preferred || strikeData.attack < spell.dc - 10);
+  const spellTargets = spell?.vitalityOnly ? enemies.filter((e) => isUp(e) && (e.profile.traits ?? []).includes("undead")) : enemies;
+  const spellBetter = spell && actor.spellUses > 0 && spellTargets.some(isUp)
+    && (!strikeData || spell.preferred || strikeData.attack < spell.dc - 10);
   if (spellBetter && actions >= 2) {
     const ordered = side === "party" ? enemies.slice().sort((a, b) => a.hp - b.hp) : shuffle(rng, enemies);
     castSpell(rng, actor, ordered, stats, otherSide(side));

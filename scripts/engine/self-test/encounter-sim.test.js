@@ -141,3 +141,17 @@ assert.equal(encounterSide(combatant(-2, null)), "foe");
 const glass = { ...fighter("Glass"), hp: 1, initiative: 20 };
 const assassin = { ...foe("Assassin", 5, 50, 22, 99, "100"), initiative: 20 };
 assert.equal(simulateEncounter({ party: [glass], foes: [assassin], runs: 20 }).winRate, 0, "foes act first on a tie");
+
+// Heal vs a mixed crowd: it hurts the zombie, never the bandits.
+const healBlast = { dc: 40, damage: "100", targets: 5, uses: 5, preferred: true, vitalityOnly: true, save: "fortitude" };
+const healer2 = { ...fighter("Cleric"), strikes: [], features: { spell: healBlast } };
+const mixed = simulateEncounter({ party: [healer2], foes: [foe("Bandit", 1, 30, 15, -50, "1"), { ...foe("Zombie", 1, 30, 15, -50, "1"), traits: ["undead"] }], runs: 20, maxRounds: 3 });
+assert.equal(mixed.timeoutRate, 1, "Heal drops the zombie but never touches the living bandit, so the fight never ends");
+const allUndead = simulateEncounter({ party: [healer2], foes: [{ ...foe("Zombie", 1, 30, 15, -50, "1"), traits: ["undead"] }], runs: 20 });
+assert.equal(allUndead.winRate, 1);
+// The spell's own save: a Fortitude blast rolls Fortitude.
+const fortBlast = { ...fighter("Druid"), strikes: [], features: { spell: { dc: 30, damage: "40", targets: 1, uses: 9, preferred: true, save: "fortitude" } } };
+const weakFort = { ...foe("Glass", 1, 39, 15, -50, "1"), saves: { fortitude: -100, reflex: 100, will: 100 } };
+assert.equal(simulateEncounter({ party: [fortBlast], foes: [weakFort], runs: 20, maxRounds: 1 }).winRate, 1, "Fortitude save, crit-failed: double damage drops it in one cast");
+const castsFor = (save) => remainingDamagingCasts({ isPrepared: true, statistic: { dc: { value: 21 } }, spells: [{ ...spell("x", 3, true), system: { ...spell("x", 3, true).system, defense: { save: { statistic: save } } } }], system: { slots: { slot3: { prepared: [{ id: "x" }] } } } });
+assert.equal(castsFor("will")[0].save, "will");
