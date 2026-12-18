@@ -43,9 +43,11 @@ export function encounterSides(combat) {
 
 export async function encounterOdds(combat, options = {}) {
   const { party, foes } = encounterSides(combat);
-  const profile = (combatant, side) => encounterSimProfile(combatant.actor, { side, initiative: combatant.initiative });
-  const partyProfiles = (await Promise.all(party.map((combatant) => profile(combatant, "party")))).filter(Boolean);
-  const foeProfiles = (await Promise.all(foes.map((combatant) => profile(combatant, "foe")))).filter(Boolean);
+  // Vitality spells (Heal) only hurt undead: count them when the other side has some.
+  const hasUndead = (list) => list.some((combatant) => (combatant.actor?.system?.traits?.value ?? []).includes("undead"));
+  const profile = (combatant, side, vsUndead) => encounterSimProfile(combatant.actor, { side, initiative: combatant.initiative, vsUndead });
+  const partyProfiles = (await Promise.all(party.map((combatant) => profile(combatant, "party", hasUndead(foes))))).filter(Boolean);
+  const foeProfiles = (await Promise.all(foes.map((combatant) => profile(combatant, "foe", hasUndead(party))))).filter(Boolean);
   const result = simulateEncounter({ party: partyProfiles, foes: foeProfiles, ...options });
   return result ? { ...result, party: partyProfiles.map((p) => p.name), foes: foeProfiles.map((p) => p.name) } : null;
 }

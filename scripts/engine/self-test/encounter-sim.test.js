@@ -118,12 +118,23 @@ assert.equal(encounterSide(combatant(0, "opposition")), null);
 assert.equal(encounterSide(combatant(0, null, true)), "party");
 
 // Spontaneous: a higher slot can power a known lower-rank blast (heightened).
-const heightener = { isSpontaneous: true, statistic: { dc: { value: 22 } }, spells: [spell("bolt", 3, true)], system: { slots: { slot3: { value: 1 }, slot4: { value: 2 } } } };
-assert.equal(remainingDamagingCasts(heightener).length, 3);
+const bolt = spell("bolt", 3, true);
+const heightener = (signature) => ({ isSpontaneous: true, statistic: { dc: { value: 22 } }, spells: [{ ...bolt, system: { ...bolt.system, location: { signature } } }], system: { slots: { slot3: { value: 1 }, slot4: { value: 2 } } } });
+assert.equal(remainingDamagingCasts(heightener(true)).length, 3, "a signature blast heightens into the 4th-rank slots");
+assert.equal(remainingDamagingCasts(heightener(false)).length, 1, "a non-signature blast casts only at its own rank");
 // Focus: capped by the focus pool.
-const focusEntry = (points) => ({ isFocusPool: true, actor: { system: { resources: { focus: { value: points } } } }, spells: [spell("ray", 3, true)], system: {} });
+const focusEntry = (points) => ({ isFocusPool: true, statistic: { dc: { value: 28 } }, actor: { system: { resources: { focus: { value: points } } } }, spells: [spell("ray", 1, true)], system: {} });
 assert.equal(remainingDamagingCasts(focusEntry(2)).length, 2);
 assert.equal(remainingDamagingCasts(focusEntry(0)).length, 0);
+assert.equal(remainingDamagingCasts(focusEntry(1), { level: 10 })[0].rank, 5, "a focus spell heightens to half level");
+// Class and dedication focus entries share one pool.
+const twoFocus = { type: "character", system: { resources: { focus: { value: 2 } } }, spellcasting: [focusEntry(2), focusEntry(2)] };
+assert.equal(spellProfile(twoFocus, 10).uses, 2, "two focus entries draw on one 2-point pool");
+assert.equal(spellProfile(twoFocus, 10).damage, "10d6");
+// Heal blasts undead.
+const healCleric = { type: "character", spellcasting: [{ ...prepared, spells: [realHeal("heal")], system: { slots: { slot3: { prepared: [{ id: "heal" }] } } } }] };
+assert.equal(spellProfile(healCleric, 5), null);
+assert.equal(spellProfile(healCleric, 5, { vsUndead: true }).uses, 1, "against undead, Heal is a blast");
 // A secret (-2) token is a hidden foe, not a bystander.
 assert.equal(encounterSide(combatant(-2, null)), "foe");
 // Initiative ties go to the foe: with both at 20 and the foe one-shotting, the party never acts.
