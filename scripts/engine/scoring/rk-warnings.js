@@ -307,9 +307,18 @@ export function manipulateActionMayProvoke(source) {
   return /^(?:reload|draw)\b.*->/i.test(String(source.name ?? ""));
 }
 
+const MOVE_ATOMS = new Set(["stride", "step", "crawl", "fly", "swim", "climb", "burrow"]);
+
 export function movingActionMayProvoke(source) {
   const slug = String(source?.slug ?? source?.action?.slug ?? "").toLowerCase();
   if (slug === "step" || slug === "crawl") return false;
+  // Step -> Strike, Step -> Draconic Frenzy: a move made only of Steps provokes no more than a plain Step,
+  // and nor does one that says it triggers no reactions.
+  if (source?.activityProfile?.safeMovement === true) return false;
+  const moves = (Array.isArray(source?.activityProfile?.includes) ? source.activityProfile.includes : [])
+    .map((atom) => String(atom).toLowerCase())
+    .filter((atom) => MOVE_ATOMS.has(atom));
+  if (moves.length && moves.every((atom) => atom === "step" || atom === "crawl")) return false;
   // A plain Strike after a move carries that move's landing square; it doesn't move itself.
   if (String(source?.executable ?? "") === "strike" && !(Number(source?.activityProfile?.strideCount) > 0)
     && !source?.destination && source?.requiresDestination !== true) return false;

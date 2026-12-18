@@ -32,5 +32,16 @@ assert.equal(movingActionMayProvoke({ name: "Katana", source: "strike", executab
   "a plain Strike is not a move, whatever landing square it carries");
 assert.equal(movingActionMayProvoke({ name: "Stride -> Katana", executable: "open-item", activityProfile: { attackCenter: landing, strideCount: 1 } }), true,
   "the Stride -> Katana that walked there still is");
+// A Step combo provokes like a plain Step: nothing. It used to count as a Stride for its landing square.
+assert.equal(movingActionMayProvoke({ name: "Step -> Katana", executable: "open-item",
+  activityProfile: { includes: ["step", "strike"], strideCount: 1, fixedDistance: 5, attackCenter: landing } }), false, "Step -> Strike");
+assert.equal(movingActionMayProvoke({ name: "Step -> Draconic Frenzy", executable: "open-item",
+  activityProfile: { includes: ["step", "strike", "strike", "strike"], strideCount: 1, attackCenter: landing } }), false, "Step -> Frenzy");
+assert.equal(movingActionMayProvoke({ name: "Stand -> Step -> Katana", executable: "open-item",
+  activityProfile: { includes: ["stand", "step", "strike"], strideCount: 1, attackCenter: landing } }), false, "Stand is no move");
+assert.equal(movingActionMayProvoke({ name: "Stride -> Stride -> Katana", executable: "open-item",
+  activityProfile: { includes: ["stride", "stride", "strike"], strideCount: 2, attackCenter: landing } }), true, "Strides still provoke");
+assert.equal(movingActionMayProvoke({ name: "Tumble Through", activityProfile: { safeMovement: true, strideCount: 1 }, requiresDestination: true }), false,
+  "a move that triggers no reactions");
 
 console.log("Follow-up Strike target tests passed.");
