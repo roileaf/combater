@@ -2491,6 +2491,27 @@
         "Possible": "Possible heal: 1 - {max}"
       },
       "UpstreamActive": "Combater's Starfinder automation is off while SF2e Anachronism Automation is active: {features}. Turn that module off to let Combater handle them."
+    },
+    "EncounterOdds": {
+      "Button": "Encounter odds",
+      "Title": "Encounter odds",
+      "Close": "Close",
+      "NoSides": "Encounter odds need at least one party creature and one hostile creature in the combat.",
+      "WinRate": "Party wins",
+      "Rounds": "Average rounds",
+      "HpLost": "Party HP lost",
+      "Downs": "Characters dropped per fight",
+      "TripRate": "Trips that land",
+      "StandBlocked": "Stands stopped by reactions",
+      "Sides": "{party} vs {foes}",
+      "Caveat": "{runs} simulated fights from current HP. Theater of the mind: no terrain, cover, healing or special abilities beyond strikes, trips, sneak attack, reactions and a damaging spell.",
+      "Band": {
+        "trivial": "Trivial",
+        "easy": "Easy",
+        "balanced": "Balanced",
+        "hard": "Hard",
+        "deadly": "Deadly"
+      }
     }
   }
 }

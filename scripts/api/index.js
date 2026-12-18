@@ -5,6 +5,7 @@ import { MODULE_ID } from "../constants.js";
 import { RESOURCE_HORIZON_FLAG, RESOURCE_HORIZON_MODES, normalizeResourceHorizon } from "../rules/resource-horizon.js";
 import { TACTIC_CHANGED_HOOK, mergedTactic, mergedTurnIntent, planSetupOptions, tacticScope, tacticShape, tacticTarget, turnIntentShape } from "./plan-setup.js";
 import { API_VERSION, serializeDraft, serializeExecution, serializePlan } from "./shape.js";
+import { encounterOdds } from "../ui/encounter-odds.js";
 
 // The public scripting API (API.md). It drives the Combater panel rather than a second copy of
 // its logic: the panel shows the creature, holds its plans and draft, and every call here does what
@@ -312,8 +313,17 @@ export function createCombaterApi({
     });
   }
 
+  // Encounter odds for a combat (default: the active one). Read-only; see API.md.
+  async function simulateEncounter({ combatId, runs, seed } = {}) {
+    requireGM();
+    const game = globalThis.game;
+    const combat = combatId ? game?.combats?.get?.(combatId) : game?.combat;
+    if (!combat) fail("no combat to simulate.");
+    return encounterOdds(combat, { runs, seed });
+  }
+
   return Object.freeze({
-    apiVersion: API_VERSION, suggestPlans, getDraft, setDraft, runNextStep, undoLastStep, endTurn,
+    apiVersion: API_VERSION, simulateEncounter, suggestPlans, getDraft, setDraft, runNextStep, undoLastStep, endTurn,
     tacticOptions, getTactic, setTactic, resetTactic, getResourceHorizon, setResourceHorizon, getTurnIntent, setTurnIntent,
   });
 }

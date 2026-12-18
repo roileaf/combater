@@ -115,6 +115,10 @@ Since 1.1.0. Ends the turn, as the panel's End turn button does. Only for the cr
 
 `status` is `ended`, `not-current` (it is another creature's turn; nothing happened) or `failed` (`reason` says why). `nextCombatantId` is the creature whose turn it is after the call. A Combater window that showed the creature moves on to that one (since 1.5.0).
 
+### `simulateEncounter({ combatId, runs = 400, seed })`
+
+Plays the combat (default: the active one) out `runs` times and returns `{ runs, winRate, averageRounds, hpLost, partyDowns, tripRate, standBlockRate, band, party, foes }`. `band` is `"trivial"`, `"easy"`, `"balanced"`, `"hard"` or `"deadly"`. Read-only. The party is player-owned and party-alliance creatures; foes are hostile tokens and the opposition. A fixed `seed` repeats the same result.
+
 ## Plan setup
 
 Since 1.5.0. What the planner plans by: the creature's tactic, its resource horizon and its turn intent, the three things the panel's plan setup menu sets. You decide what a creature wants; the planner still picks every move. Each setter plans again at once, so the next `suggestPlans` reflects it, and returns the new value. Values are checked as Combater's own windows check them: anything unknown throws.
