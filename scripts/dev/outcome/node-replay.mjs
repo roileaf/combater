@@ -216,6 +216,8 @@ function boardSummary(api, context, board, plan) {
   const creatures = board.placeables.filter((token) => token.document !== self && token.actor).map((token) => {
     const entity = entities.find((entry) => entry?.id === token.id);
     return {
+      id: token.id,
+      actorId: token.actor?.id ?? null,
       name: token.document.name,
       position: squareOf(token.document, size),
       size: Math.max(1, Math.round(Number(token.document.width) || 1)),

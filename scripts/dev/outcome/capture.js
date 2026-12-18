@@ -753,7 +753,7 @@ function boardSummary(context, self, plan, planState, endMode) {
   const entities = [...(context.battlefield?.enemies ?? context.enemies ?? []), ...(context.battlefield?.allies ?? [])];
   const creatures = canvas.scene.tokens.contents.filter((doc) => doc.id !== self.id && doc.actor).map((doc) => {
     const entity = entities.find((entry) => entry?.id === doc.id);
-    return { name: doc.name, position: square(doc), size: Math.max(1, Math.round(doc.width)), reach: Number(entity?.meleeReach ?? entity?.reach ?? 5) || 5, side: doc.disposition === self.disposition ? "ally" : "enemy" };
+    return { id: doc.id, actorId: doc.actor?.id ?? null, name: doc.name, position: square(doc), size: Math.max(1, Math.round(doc.width)), reach: Number(entity?.meleeReach ?? entity?.reach ?? 5) || 5, side: doc.disposition === self.disposition ? "ally" : "enemy" };
   });
   return { actor: { name: self.name, endSquare }, creatures };
 }

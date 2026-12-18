@@ -23,6 +23,20 @@ assert.equal(checkExpectations({ steps: [{ name: "Fireball", activityProfile: { 
 assert.ok(checkExpectations(plan, board, [{ kind: "targets", name: "Mage 2" }]).failures[0].includes("Mage 2"), "failures name the expectation");
 const strideStrike = { name: "Stride -> Greataxe", source: "system-inferred", role: "mobility-attack", suggestedTarget: { name: "Fighter 7" } };
 assert.equal(checkExpectations({ steps: [strideStrike] }, board, [{ kind: "targets", name: "Fighter 7" }]).pass, true, "a Stride -> Strike composite attacks its target");
+// Draconic Frenzy and other multi-Strike activities attack their target.
+const frenzy = { name: "Draconic Frenzy", source: "system-inferred", role: "multiattack", suggestedTarget: { name: "Fighter 7" } };
+assert.equal(checkExpectations({ steps: [frenzy] }, board, [{ kind: "targets", name: "Fighter 7" }]).pass, true, "a multiattack attacks its target");
+assert.equal(checkExpectations({ steps: [frenzy] }, board, [{ kind: "targets", name: "Mage 1" }]).pass, false);
+// An area attack hits the named foe when its chosen placement catches it, whatever foe it was aimed by.
+const areaBoard = { ...board, creatures: [{ id: "tokA", actorId: "actA", name: "Cleric 11", position: [0, 0] }, { id: "tokB", actorId: "actB", name: "Fighter 11", position: [2, 0] }] };
+const aim = { x: 100, y: 100 };
+const breath = (ids) => ({
+  name: "Sandstorm Wrath", source: "system-inferred", role: "area-damage", suggestedTarget: { name: "Fighter 11" },
+  activityProfile: { areaPlacementAimPoint: aim, areaPlacementCenter: null, areaPlacementOptions: [{ enemyIds: ["tokB"], areaPlacementAimPoint: { x: 5, y: 5 }, areaPlacementCenter: null }, { enemyIds: ids, areaPlacementAimPoint: aim, areaPlacementCenter: null }] },
+});
+assert.equal(checkExpectations({ steps: [breath(["tokA", "tokB"])] }, areaBoard, [{ kind: "targets", name: "Cleric 11" }]).pass, true, "the chosen placement catches the Cleric");
+assert.equal(checkExpectations({ steps: [breath(["tokB"])] }, areaBoard, [{ kind: "targets", name: "Cleric 11" }]).pass, false, "the chosen placement misses the Cleric");
+assert.equal(checkExpectations({ steps: [{ name: "Fireball", role: "area-damage", suggestedTarget: { name: "Fighter 11" }, placement: { enemies: ["actA"] } }] }, areaBoard, [{ kind: "targets", name: "Cleric 11" }]).pass, true, "outcome placements list caught foes too");
 // Touch and Go and Running Reload are Strides with extras: they count as a Stride either way.
 const touchAndGo = { name: "Touch and Go", slug: "touch-and-go", activityProfile: { includes: ["stride", "setup"] } };
 assert.equal(checkExpectations({ steps: [touchAndGo] }, board, [{ kind: "includes", action: "Stride" }]).pass, true, "Touch and Go Strides");

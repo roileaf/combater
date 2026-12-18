@@ -18,7 +18,33 @@ function stepMatches(step, wanted) {
 
 function isAttackLike(step) {
   // "mobility-attack": a Stride -> Strike composite; it attacks its own target.
-  return ATTACK_SOURCES.has(step?.source) || ["damage", "save-damage", "attack", "mobility-attack"].includes(step?.role);
+  // "multiattack": Draconic Frenzy, Chilling Combo; "area-damage": breaths and NPC area abilities.
+  return ATTACK_SOURCES.has(step?.source)
+    || ["damage", "save-damage", "attack", "mobility-attack", "multiattack", "area-damage"].includes(step?.role);
+}
+
+function samePoint(a, b) {
+  if (!a || !b) return !a && !b;
+  return Number(a.x) === Number(b.x) && Number(a.y) === Number(b.y);
+}
+
+// The foes an area step's chosen placement catches (token or actor ids), or null when it records none.
+function areaCaughtIds(step) {
+  const enemies = step?.placement?.enemies;
+  if (Array.isArray(enemies) && enemies.length) return enemies.map((entry) => entry?.id ?? entry);
+  const profile = step?.activityProfile;
+  const options = Array.isArray(profile?.areaPlacementOptions) ? profile.areaPlacementOptions : [];
+  if (!options.length) return null;
+  const chosen = options.find((option) => samePoint(option.areaPlacementAimPoint, profile.areaPlacementAimPoint)
+    && samePoint(option.areaPlacementCenter, profile.areaPlacementCenter)) ?? options[0];
+  return Array.isArray(chosen?.enemyIds) ? chosen.enemyIds : null;
+}
+
+function catchesCreature(step, board, name) {
+  const ids = areaCaughtIds(step);
+  if (!ids) return false;
+  const creature = (board?.creatures ?? []).find((entry) => entry.name === name);
+  return Boolean(creature) && ids.some((id) => id && (id === creature.id || id === creature.actorId));
 }
 
 function isReload(step) {
@@ -50,10 +76,10 @@ function feetToCreature(square, creature) {
 }
 
 const CHECKS = {
-  targets(plan, _board, { name }) {
+  targets(plan, board, { name }) {
     const attack = plan.steps.find(isAttackLike);
     const target = attack?.suggestedTarget?.name ?? attack?.preferredTarget?.name ?? null;
-    return target === name ? null : `first attack should target ${name}, plan targets ${target ?? "nothing"}`;
+    return target === name || catchesCreature(attack, board, name) ? null : `first attack should target ${name}, plan targets ${target ?? "nothing"}`;
   },
   includes(plan, _board, { action }) {
     const wanted = String(action).toLowerCase();
