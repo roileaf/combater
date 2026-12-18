@@ -23,7 +23,7 @@ export function encounterSide(combatant) {
   const actor = combatant?.actor;
   if (!actor || combatant.defeated || combatant.isDefeated) return null;
   const disposition = combatant.token?.disposition ?? combatant.token?.document?.disposition;
-  if (disposition === -1) return "foe";
+  if (disposition === -1 || disposition === -2) return "foe"; // -2: secret, a hidden foe
   if (disposition === 1) return "party";
   const alliance = actor.alliance ?? actor.system?.details?.alliance ?? null;
   if (alliance === "party" || actor.hasPlayerOwner) return "party";

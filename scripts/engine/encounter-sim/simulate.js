@@ -264,14 +264,17 @@ function hpShare(states) {
   return states.reduce((sum, state) => sum + Math.max(0, state.hp), 0) / max;
 }
 
-// Initiative: the live combat order when every profile carries one, else a fresh shuffle.
+// Initiative: the live combat order when every profile carries one (ties: foes first), else a
+// fresh shuffle.
 function turnOrder(rng, partyStates, foeStates) {
   const entries = [
     ...partyStates.map((state) => ({ state, side: "party" })),
     ...foeStates.map((state) => ({ state, side: "foe" })),
   ];
   if (entries.every((entry) => Number.isFinite(entry.state.profile.initiative))) {
-    return entries.sort((a, b) => b.state.profile.initiative - a.state.profile.initiative);
+    // PF2e breaks an initiative tie in the foes' favour.
+    return entries.sort((a, b) => (b.state.profile.initiative - a.state.profile.initiative)
+      || ((a.side === "foe" ? 0 : 1) - (b.side === "foe" ? 0 : 1)));
   }
   return shuffle(rng, entries);
 }

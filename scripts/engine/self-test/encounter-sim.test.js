@@ -1,8 +1,10 @@
 // Encounter odds: the plain-data Monte Carlo behind the combat tracker's dice button.
 import assert from "node:assert/strict";
-import { canBeTripped, degreeOfSuccess, encounterBand, precisionImmune, simulateEncounter } from "../encounter-sim/simulate.js";
+import { bestStrike, canBeTripped, critImmune, degreeOfSuccess, encounterBand, precisionImmune, SIM_MAX_RUNS, simulateEncounter } from "../encounter-sim/simulate.js";
 import { averageFormula, rollFormula } from "../encounter-sim/dice.js";
 import { mulberry32 } from "../encounter-sim/rng.js";
+import { isDamagingSpell, remainingDamagingCasts, spellProfile } from "../../readers/encounter-sim-profile.js";
+import { encounterSide } from "../../ui/encounter-odds.js";
 
 // Dice: types and brackets are ignored, dice and flat numbers summed.
 assert.equal(rollFormula("2d6 + 4 piercing", () => 0.5), 12);
@@ -62,9 +64,6 @@ assert.equal(encounterBand({ winRate: 1, hpLost: 0.45 }), "balanced");
 assert.equal(simulateEncounter({ party: [], foes: [brute()] }), null);
 
 // Review fixes.
-import { bestStrike, critImmune, SIM_MAX_RUNS } from "../encounter-sim/simulate.js";
-import { isDamagingSpell, remainingDamagingCasts, spellProfile } from "../../readers/encounter-sim-profile.js";
-import { encounterSide } from "../../ui/encounter-odds.js";
 
 // Flurry of Blows is once per turn: 3 actions = 4 Strikes, not 6.
 const flurryMonk = fighter("Monk", { strikes: [{ name: "Fist", attack: 0, damage: "1", agile: true }], features: { flurry: true } });
@@ -90,7 +89,12 @@ const slog = simulateEncounter({ party: [fighter("A")], foes: [foe("Stone", 1, 1
 assert.equal(slog.winRate, 1); assert.equal(slog.timeoutRate, 1);
 
 // Spells: only damaging, unexpended slots count.
-const spell = (id, rank, damaging, area = false) => ({ id, rank, system: { damage: damaging ? { a: { formula: "6d6" } } : {}, traits: { value: [] }, ...(area ? { area: { type: "burst" } } : {}) } });
+const spell = (id, rank, damaging, area = false) => ({ id, rank, system: { damage: damaging ? { a: { formula: "6d6", kinds: ["damage"], type: "fire" } } : {}, traits: { value: [] }, ...(area ? { area: { type: "burst" } } : {}) } });
+// Real PF2e Heal: one partial that both heals and damages, vitality, in a burst when cast with 3 actions.
+const realHeal = (id) => ({ id, rank: 3, system: { traits: { value: ["healing", "vitality"] }, area: { type: "burst", value: 30 },
+  damage: { "0": { applyMod: false, category: null, formula: "1d8", kinds: ["healing", "damage"], materials: [], type: "vitality" } } } });
+assert.ok(!isDamagingSpell(realHeal("h")), "Heal's vitality partial only hurts undead: no blast");
+assert.ok(isDamagingSpell({ system: { traits: { value: [] }, damage: { 0: { formula: "2d6", type: "fire" } } } }), "a partial without kinds is damage");
 const prepared = {
   isPrepared: true,
   statistic: { dc: { value: 21 } },
@@ -99,7 +103,7 @@ const prepared = {
 };
 assert.ok(isDamagingSpell(prepared.spells[0]) && !isDamagingSpell(prepared.spells[1]));
 assert.equal(remainingDamagingCasts(prepared).length, 1, "one unexpended fireball; heals and buffs don't count");
-const healer = { type: "character", spellcasting: [{ ...prepared, spells: [spell("heal", 3, false)], system: { slots: { slot3: { prepared: [{ id: "heal" }, { id: "heal" }] } } } }] };
+const healer = { type: "character", spellcasting: [{ ...prepared, spells: [realHeal("heal")], system: { slots: { slot3: { prepared: [{ id: "heal" }, { id: "heal" }] } } } }] };
 assert.equal(spellProfile(healer, 5), null, "a Heal cleric is not a fireball machine");
 const sorcerer = { isSpontaneous: true, statistic: { dc: { value: 22 } }, spells: [spell("bolt", 3, true)], system: { slots: { slot3: { value: 2, max: 4 } } } };
 assert.equal(remainingDamagingCasts(sorcerer).length, 2, "spontaneous: remaining slots, not max");
@@ -112,3 +116,17 @@ assert.equal(encounterSide(combatant(1, "opposition")), "party", "a friendly GM 
 assert.equal(encounterSide(combatant(-1, "party")), "foe");
 assert.equal(encounterSide(combatant(0, "opposition")), null);
 assert.equal(encounterSide(combatant(0, null, true)), "party");
+
+// Spontaneous: a higher slot can power a known lower-rank blast (heightened).
+const heightener = { isSpontaneous: true, statistic: { dc: { value: 22 } }, spells: [spell("bolt", 3, true)], system: { slots: { slot3: { value: 1 }, slot4: { value: 2 } } } };
+assert.equal(remainingDamagingCasts(heightener).length, 3);
+// Focus: capped by the focus pool.
+const focusEntry = (points) => ({ isFocusPool: true, actor: { system: { resources: { focus: { value: points } } } }, spells: [spell("ray", 3, true)], system: {} });
+assert.equal(remainingDamagingCasts(focusEntry(2)).length, 2);
+assert.equal(remainingDamagingCasts(focusEntry(0)).length, 0);
+// A secret (-2) token is a hidden foe, not a bystander.
+assert.equal(encounterSide(combatant(-2, null)), "foe");
+// Initiative ties go to the foe: with both at 20 and the foe one-shotting, the party never acts.
+const glass = { ...fighter("Glass"), hp: 1, initiative: 20 };
+const assassin = { ...foe("Assassin", 5, 50, 22, 99, "100"), initiative: 20 };
+assert.equal(simulateEncounter({ party: [glass], foes: [assassin], runs: 20 }).winRate, 0, "foes act first on a tie");

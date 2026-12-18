@@ -79,12 +79,17 @@ function spellRank(spell) {
   return Number(spell?.rank ?? spell?.system?.level?.value ?? 0);
 }
 
-// A spell that deals damage, not a cantrip: what the simulator can play as a blast.
+// A spell that hurts living foes, not a cantrip: what the simulator can play as a blast.
+// PF2e healing spells (Heal, Soothe) carry damage partials too: only partials whose kinds include
+// "damage" count, and vitality alone (it hurts only undead) does not.
 export function isDamagingSpell(spell) {
   if (!spell) return false;
   const traits = spell.system?.traits?.value ?? [];
   if (spell.isCantrip || traits.includes("cantrip")) return false;
-  return Object.keys(spell.system?.damage ?? {}).length > 0;
+  return Object.values(spell.system?.damage ?? {}).some((partial) => {
+    const kinds = Array.isArray(partial?.kinds) ? partial.kinds : (partial?.kinds ? Array.from(partial.kinds) : ["damage"]);
+    return kinds.includes("damage") && partial?.type !== "vitality";
+  });
 }
 
 function isAreaSpell(spell) {
@@ -92,7 +97,8 @@ function isAreaSpell(spell) {
 }
 
 // The damaging casts an entry has left right now: prepared slots not expended, spontaneous slots
-// of a rank that knows a damaging spell, innate uses.
+// of a rank that can cast a known damaging spell (heightened or not), focus spells up to the
+// focus pool, innate uses.
 export function remainingDamagingCasts(entry) {
   const spells = entrySpells(entry);
   const byId = new Map(spells.map((spell) => [spell.id, spell]));
@@ -100,6 +106,7 @@ export function remainingDamagingCasts(entry) {
   const mode = entry?.system?.prepared?.value;
   const prepared = entry?.isPrepared ?? mode === "prepared";
   const spontaneous = entry?.isSpontaneous ?? mode === "spontaneous";
+  const focus = entry?.isFocusPool ?? mode === "focus";
   const casts = [];
   if (prepared) {
     for (const [key, slot] of Object.entries(slots)) {
@@ -110,12 +117,18 @@ export function remainingDamagingCasts(entry) {
       }
     }
   } else if (spontaneous) {
+    const damaging = spells.filter(isDamagingSpell);
     for (const [key, slot] of Object.entries(slots)) {
       const rank = Number(key.replace("slot", ""));
-      const known = spells.filter((spell) => isDamagingSpell(spell) && spellRank(spell) === rank);
+      const known = damaging.filter((spell) => spellRank(spell) <= rank);
       const left = Number(slot?.value ?? 0);
       for (let i = 0; known.length && i < left; i += 1) casts.push({ rank, area: known.some(isAreaSpell) });
     }
+  } else if (focus) {
+    const damaging = spells.filter(isDamagingSpell);
+    const points = Number(entry?.actor?.system?.resources?.focus?.value ?? 0);
+    const rank = Math.max(0, ...damaging.map(spellRank));
+    for (let i = 0; damaging.length && i < points; i += 1) casts.push({ rank, area: damaging.some(isAreaSpell) });
   } else {
     for (const spell of spells.filter(isDamagingSpell)) {
       const uses = Number(spell.system?.location?.uses?.value ?? 1);
