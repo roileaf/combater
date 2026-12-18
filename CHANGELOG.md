@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.5]
+
+### Fixed
+
+- **Draconic Frenzy reaches only as far as its Strikes.** A Frenzy of two Claw Strikes and one Tail Strike was checked against the dragon's longest-reach Strike, so a Large dragon Frenzied a foe 10 ft away that its 5-ft Claws can't reach. It now Steps in first. A Stride into a Frenzy also counts the Frenzy's Strikes.
+- **Dragons breathe on a crowd.** A breath weapon that catches three or more PCs is valued higher, so a dragon breathes on the group instead of Frenzying one foe. Over two PCs it still weighs breath against Frenzy as before.
+- **Step combos don't provoke.** Step -> Strike and similar moves made only of Steps no longer count as provoking Reactive Strike, the same as a plain Step.
+
 ## [3.9.4]
 
 ### Fixed
