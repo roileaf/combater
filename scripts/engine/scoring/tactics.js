@@ -575,7 +575,7 @@ function hasDrawableWeapon(context) {
   });
 }
 
-export function scoreRoleTactics(context, action, { role, profile, target, criticalChance = null, backingStrike = null, extraStrikeValue = 0 } = {}) {
+export function scoreRoleTactics(context, action, { role, profile, target, criticalChance = null, backingStrike = null, extraStrikeValue = 0, countedReach = null } = {}) {
   const reasons = [...(action.reasons ?? [])];
   const targetDamageAdjustment = damageAdjustment(context, action, target);
   const targetSaveScore = saveScoreDelta(context, action, target, profile);
@@ -855,6 +855,7 @@ export function scoreRoleTactics(context, action, { role, profile, target, criti
     pressure,
     backingStrike,
     extraStrikeValue,
+    countedReach,
   });
   score = activityProfileTactics.score;
   const outOfReach = activityProfileTactics.outOfReach === true;

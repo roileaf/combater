@@ -13,7 +13,7 @@ import {
   movementBlockingCondition,
   movementRange,
 } from "../action/reader-helpers.js";
-import { candidateAverageDamage, isRangedStrike, strikeMeleeReach } from "./tactic-helpers.js";
+import { candidateAverageDamage, countedStrikeReach, isRangedStrike, strikeMeleeReach } from "./tactic-helpers.js";
 
 function strideStrikePlan(context, profile, strike, readyStrikes, maxStrides = 2, canStep = false) {
   const reach = strikeMeleeReach(strike);
@@ -251,8 +251,10 @@ export function readStrideMultiattackActivities(context, generatedActivities, re
       ?? (action.activityProfile?.backingStrikeFilter === "unarmed"
         ? (readyStrikes ?? []).find((strike) => (strike?.traits ?? []).includes("unarmed") && !isRangedStrike(strike))
         : null);
+    // Draconic Frenzy's two Claws need the Claw's 5 ft even when the Jaws reach 10.
     const reach = stationaryMeleeStrikeActivity(action) ? weaponReach
-      : backing && !isRangedStrike(backing) ? strikeMeleeReach(backing) : actorReach;
+      : backing && !isRangedStrike(backing) ? strikeMeleeReach(backing)
+        : countedStrikeReach(action, readyStrikes) ?? actorReach;
     const abilityCost = Number(action.actionCost);
     const standCost = standFirst ? 1 : 0;
     const maxPrecedingStrides = Math.max(0, 3 - abilityCost - standCost);

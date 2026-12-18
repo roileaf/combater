@@ -50,6 +50,7 @@ import { chainHopFeet, chainedFoes } from "./scoring/role-tactics.js";
 import { canAttackTarget, contextEnemies, detectionState, targetReference } from "./target-pool.js";
 import { inActionReach } from "./scoring/tactic-helpers.js";
 import { actionCanReach } from "../readers/action/reach.js";
+import { countedStrikeReach } from "../readers/positional/tactic-helpers.js";
 import { t } from "../i18n.js";
 import { GENERIC_ACTIONS } from "../catalog/generic-actions.js";
 import { deterministicPreferenceAdjustment } from "../state/preference-profile.js";
@@ -402,6 +403,7 @@ export function scoreCandidate(context, action, siblingSpells = [], allSiblingAc
     criticalChance: rawNativePreflight?.odds?.criticalSuccess,
     backingStrike,
     extraStrikeValue: extraStrikeValue(context, action, backingStrike, target, siblingSpells),
+    countedReach: countedStrikeReach(action, siblingActions),
   });
 
   const targetDistance = Number(target?.distance);

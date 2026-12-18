@@ -503,6 +503,23 @@ function readCountedStrikes(text) {
   return Math.min(6, total);
 }
 
+// "two claw Strikes and one tail Strike" -> ["claw", "claw", "tail"]: the attack each Strike uses,
+// so its reach and damage come from that attack, not the creature's best one. Empty when a count
+// names no attack ("two Strikes").
+function readCountedStrikeNames(text) {
+  const pattern = /\b(\d+|one|two|three|four|five|six)\s+((?:[a-z'-]+\s+){0,2})strikes?\b/gi;
+  const sentence = String(text).split(/(?<=[.;!?])\s+/).find((part) => pattern.test(part)) ?? "";
+  pattern.lastIndex = 0;
+  const names = [];
+  for (const match of sentence.matchAll(pattern)) {
+    const name = match[2].trim().split(/\s+/).pop()?.toLowerCase();
+    if (!name) return [];
+    const raw = match[1].toLowerCase();
+    names.push(...Array(MAP_WORD_NUMBERS[raw] ?? Number(raw) ?? 0).fill(name));
+  }
+  return names.slice(0, 6);
+}
+
 function swallowSize(action) {
   const match = rawDescription(action).replace(/<[^>]+>/g, " ").match(/^\s*(tiny|small|medium|large|huge|gargantuan)\b/i);
   return match ? match[1].toLowerCase() : null;
@@ -1852,8 +1869,13 @@ function classifySystemActionBase(action, parsedCost) {
     // Execution stays the creature's own ability; the count is for scoring.
     const countedStrikes = !mentionsDifferentTargets && !weaponRequirement && !mentionsUnarmedStrikes
       ? readCountedStrikes(text) : 0;
+    const countedStrikeNames = countedStrikes >= 2 ? readCountedStrikeNames(text) : [];
     const countedStrikeProfile = countedStrikes >= 2
-      ? { countedStrikes, ...(mapAttacks === null ? { mapAppliesPerStrike: true } : {}) }
+      ? {
+        countedStrikes,
+        ...(countedStrikeNames.length === countedStrikes ? { countedStrikeNames } : {}),
+        ...(mapAttacks === null ? { mapAppliesPerStrike: true } : {}),
+      }
       : {};
     return inferred("multiattack", {
       activityProfile: {

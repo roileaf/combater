@@ -25,6 +25,28 @@ export function isRangedStrike(strike) {
     && !traits.some((trait) => trait.startsWith("thrown"));
 }
 
+function strikeNameMatches(strike, name) {
+  const label = String(strike?.name ?? strike?.slug ?? "").toLowerCase();
+  const singular = name.replace(/s$/, "");
+  return label === name || label === singular || label.split(/[^a-z]+/).some((word) => word === name || word === singular);
+}
+
+// The reach of a counted-Strike activity ("two claw Strikes and one tail Strike") is its shortest
+// named attack's: every Strike must land for the activity to be worth its count. Null when an
+// attack it names isn't among the ready melee Strikes.
+export function countedStrikeReach(action, strikes = []) {
+  const names = action?.activityProfile?.countedStrikeNames;
+  if (!Array.isArray(names) || !names.length) return null;
+  const melee = (strikes ?? []).filter((strike) => strike?.source === "strike" && !isRangedStrike(strike));
+  let reach = Infinity;
+  for (const name of new Set(names)) {
+    const strike = melee.find((entry) => strikeNameMatches(entry, name));
+    if (!strike) return null;
+    reach = Math.min(reach, strikeMeleeReach(strike));
+  }
+  return Number.isFinite(reach) ? reach : null;
+}
+
 export function candidateAverageDamage(candidate) {
   const values = [
     candidate?.damageProfile?.average,

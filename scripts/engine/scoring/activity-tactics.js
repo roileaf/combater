@@ -58,6 +58,7 @@ export function scoreActivityProfileTactics(context, action, {
   pressure,
   backingStrike = null,
   extraStrikeValue = 0,
+  countedReach = null,
 } = {}) {
   // Its Strikes can't reach anyone this turn: the activity is unusable from here (the planner may
   // still use it after a move -- see candidates.js "approachable").
@@ -213,7 +214,8 @@ export function scoreActivityProfileTactics(context, action, {
     const backingRange = Number(backingStrike?.range?.max ?? backingStrike?.range?.increment);
     const reach = strideCount > 0
       ? activityMoveReach(profile, action, strideCount)
-      : (Number.isFinite(backingRange) && backingRange > 0 ? backingRange : profileReach(profile));
+      : Number(countedReach) > 0 ? Number(countedReach)
+        : (Number.isFinite(backingRange) && backingRange > 0 ? backingRange : profileReach(profile));
     const inReach = (candidate) => Boolean(candidate && (candidate.distance ?? Infinity) <= reach);
     const reachableEnemies = attackableEnemies(context).filter(inReach);
     if (extraStrikeValue > 0 && inReach(target)) {
