@@ -15477,6 +15477,22 @@ assert.equal(breathWeaponCandidate.targetingProfile.area, true);
 assert.equal(breathWeaponCandidate.saveProfile.stat, "reflex");
 assert.ok(breathWeaponCandidate.score > 100);
 assert.ok(breathWeaponCandidate.reasons.includes("NPC signature area ability can catch multiple enemies."));
+// A breath over three PCs outweighs a Frenzy on one, so from three caught each PC is worth more. Over two
+// the two are about even; and a creature area that isn't a breath (Sandstorm Wrath) keeps the old rate.
+{
+  const third = { id: "enemy-3", name: "Kyra", distance: 25 };
+  const withThree = { ...breathWeaponContext, battlefield: { ...breathWeaponContext.battlefield, enemies: [...breathWeaponContext.battlefield.enemies, third] } };
+  const scoreOf = (context, name) => buildCandidates(context).candidates.find((candidate) => candidate.name === name)?.score;
+  const renamed = (context) => {
+    const document = context.actor.document;
+    const action = document.itemTypes.action.map((item) => ({ ...item, name: "Sandstorm Wrath" }));
+    return { ...context, actor: { ...context.actor, document: { ...document, itemTypes: { ...document.itemTypes, action } } } };
+  };
+  const breathJump = scoreOf(withThree, "Breath Weapon") - scoreOf(breathWeaponContext, "Breath Weapon");
+  const sandJump = scoreOf(renamed(withThree), "Sandstorm Wrath") - scoreOf(renamed(breathWeaponContext), "Sandstorm Wrath");
+  assert.ok(Number.isFinite(breathJump) && Number.isFinite(sandJump), `both scored (${breathJump}, ${sandJump})`);
+  assert.ok(breathJump > sandJump + 50, `a third PC in a breath is worth much more than in another area (${breathJump} vs ${sandJump})`);
+}
 const breathWeaponFallbackStrike = scoreCandidate(breathWeaponContext, {
   id: "fallback-claw",
   name: "Fallback Claw",

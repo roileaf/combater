@@ -318,6 +318,12 @@ function transformationTactic(acc, { action }) {
 // Frenzy's three Strikes on one (about 45). Raising it for spells too threw area spells over better turns.
 const AREA_DAMAGE_PER_ENEMY = 0.6;
 const BREATH_DAMAGE_PER_ENEMY = 1.6;
+// A dragon's breath (Destiny Breath, Fire Breath) over several PCs out-damages its Draconic Frenzy on one
+// (about 49 vs 36 expected), yet at 1.6 it lost to Stride -> Frenzy. Over two PCs the two are about even and
+// pilot GMs Frenzied, so the higher rate starts at three. Other creature areas (Ice Dart, Sandstorm Wrath)
+// keep 1.6: raising them pulled Snow Oni and Mummy off their melee.
+const TRUE_BREATH_DAMAGE_PER_ENEMY = 3;
+const TRUE_BREATH_MIN_CAUGHT = 3;
 
 // A creature's own area ability (a breath weapon, a Snow Oni's Falling Frozen Lightning), not a spell.
 function npcAreaAbility(action, profile) {
@@ -347,7 +353,9 @@ function areaDamageTactic(acc, { context, action, profile }) {
     // Every creature caught takes the damage: worth it per enemy (a basic save averages a bit over
     // half), so a 9d6 breath over three PCs outweighs two single Strikes.
     const average = damageAverage(action);
-    const perEnemy = npcAreaAbility(action, profile) ? BREATH_DAMAGE_PER_ENEMY : AREA_DAMAGE_PER_ENEMY;
+    const perEnemy = !npcAreaAbility(action, profile) ? AREA_DAMAGE_PER_ENEMY
+      : /\bbreath\b/i.test(String(action?.name ?? "")) && enemiesInArea.length >= TRUE_BREATH_MIN_CAUGHT ? TRUE_BREATH_DAMAGE_PER_ENEMY
+        : BREATH_DAMAGE_PER_ENEMY;
     if (Number.isFinite(average) && average > 0) acc.score += Math.round((Math.min(30, average) * perEnemy + damageTail(average, 30) * perEnemy) * enemiesInArea.length);
     const centerName = placement.centerTarget?.name ? ` near ${placement.centerTarget.name}` : "";
     acc.reasons.unshift(t("ScoreReason.CanHit", "{p0} can hit {p1} {p2}{p3}.", { p0: action.name, p1: enemiesInArea.length, p2: plural(enemiesInArea.length, "enemy", "enemies"), p3: centerName }));
