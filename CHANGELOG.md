@@ -1,10 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [3.10.0]
 
 ### Added
 
 - **Encounter odds.** A dice button in the combat tracker header (GM, PF2e and SF2e) plays the current encounter out a few hundred times and shows how it's likely to go: Trivial, Easy, Balanced, Hard or Deadly, with the party's win rate, average rounds, HP lost and characters dropped. It reads each creature's real Strikes, AC, saves and HP, and plays the tactics a party actually uses: Trip (with Titan Wrestler's reach), sneak attack against off-guard foes, Hunt Prey, Exploit Vulnerability, Flurry of Blows, Stand Still / Disrupt Prey / Reactive Strike when a prone foe stands, Kip Up, and a caster's top-rank damaging spells. Immunities count: swarms, oozes and incorporeal creatures shrug off precision damage and can't be tripped, and critical-hit immunity stops crits doubling. Casters only count their remaining slots that hold a damaging spell. Sides follow token disposition first, so a friendly GM-run NPC fights with the party. Initiative follows the live combat order. Seeded, so the same board gives the same answer. Also on the API as `simulateEncounter`.
+- **`api.turn.showIntel(token)`** opens the read-only Intel window on what this user has learned about a creature, for other HUDs such as PF2e Docker's creature card.
+
+### Changed
+
+- **Recall Knowledge and Intel stay with players when Combater is disabled for them.** Some tables use Combater only for what the party knows: with *Disable PF2e Combater for players* on, players keep Recall Knowledge's question, the Intel brain on the tracker and Known creatures. Only the Intel component switches those off.
+
+### Fixed
+
+- **Newly revealed intel shows on PF2e Docker's tracker** without PF2e HUD.
 
 ## [3.9.5]
 
