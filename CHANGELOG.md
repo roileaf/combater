@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.10.2]
+
+### Added
+
+- **Monster Hunter.** After Hunt Prey runs from the panel, a ranger with Monster Hunter is offered Recall Knowledge on the prey at no action cost (closing the question skips it). A critical success on the hunted prey, or a success with Master Monster Hunter, whispers the +1 circumstance bonus to the GM and the ranger's owners, once per creature per day. The planner counts the free check when it weighs Hunt Prey.
+
+### Fixed
+
+- **Recall Knowledge attempts follow the creature.** Attempts were tracked per token, so failing on one goblin didn't stop a check on another goblin of the same kind, and a success didn't raise the next DC for the others. They're now shared by every token of a creature, as the party's knowledge already is.
+
 ## [3.10.1]
 
 ### Added
