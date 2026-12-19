@@ -247,7 +247,7 @@
       },
       "DisableForPlayers": {
         "Name": "Disable PF2e Combater for players",
-        "Hint": "Hide the panel and toolbar toggle from players entirely. The GM keeps full access."
+        "Hint": "Hide the panel and toolbar toggle from players. Intel and Recall Knowledge stay with them (turn off the Intel component to remove those too). The GM keeps full access."
       },
       "FlankingSizeRule": {
         "Name": "Large creature flanking rule",

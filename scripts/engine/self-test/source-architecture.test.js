@@ -287,7 +287,7 @@ assert.ok(intelWindowSource.includes("resolveIntelWindowView") && intelWindowSou
 assert.ok(mainSource.includes("registerCombatTrackerIntel") && mainSource.includes("actorUpdateChangesIntelLedger"),
   "main should wire player combat tracker Intel and refresh it when GM revealed data changes");
 assert.ok(combatTrackerIntelSource.includes("renderCombatTracker") && combatTrackerIntelSource.includes("data-combatant-id")
-  && combatTrackerIntelSource.includes("openIntelWindow") && combatTrackerIntelSource.includes("playerAccessAllowed"),
+  && combatTrackerIntelSource.includes("openIntelWindow") && combatTrackerIntelSource.includes("intelAccessAllowed"),
   "players should be able to open revealed NPC Recall Knowledge facts from combat tracker rows");
 assert.ok(combatContextSource.includes("combatant?.playersCanSeeName") && combatContextSource.includes("COMBATANT.Unknown")
   && combatTrackerIntelSource.includes("combatantDisplayName") && combatTrackerIntelSource.includes("rowCombatantName")

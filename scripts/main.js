@@ -15,7 +15,7 @@ import { readCombatContext } from "./state/combat-context.js";
 import { buildCandidates } from "./engine/candidates.js";
 import { registerReadyMarkerHooks } from "./ui/ready-marker.js";
 import { registerUpcomingTurnHooks } from "./ui/panel/upcoming-turns.js";
-import { componentEnabled, migrateDeprecatedFlankingRule, migrateVisionerCombatSettings, panelComponentsEnabled, playerAccessAllowed, registerSettings, setting, SETTINGS } from "./settings.js";
+import { componentEnabled, intelAccessAllowed, migrateDeprecatedFlankingRule, migrateVisionerCombatSettings, panelComponentsEnabled, playerAccessAllowed, registerSettings, setting, SETTINGS } from "./settings.js";
 import { applyCombatStartCharacterActions } from "./combat-start-character-actions.js";
 import { registerFlankingSizeRuleWrapper } from "./flanking/flanking-size-rule.js";
 import { registerFlankingHighlightOriginHooks } from "./flanking/flanking-highlight-origin.js";
@@ -497,7 +497,7 @@ Hooks.once("init", () => {
     hint: t("Keybind.KnownCreaturesHint", "Open the journal of everything your characters know about creatures."),
     editable: [{ key: "KeyK", modifiers: ["Alt", "Shift"] }],
     onDown: () => {
-      if (!playerAccessAllowed() || !componentEnabled("intel")) return false;
+      if (!intelAccessAllowed()) return false;
       openIntelForSelection().catch((error) => console.warn(`${MODULE_ID} | Known creatures failed`, error));
       return true;
     },
@@ -590,23 +590,23 @@ function currentTokenControl() {
 }
 
 Hooks.on("getSceneControlButtons", (controls) => {
-  if (!playerAccessAllowed()) return;
   const groups = Array.isArray(controls) ? controls : Object.values(controls ?? {});
   const tokenControl = groups.find((control) => control?.name === "tokens" || control?.name === "token");
   if (!tokenControl?.tools) return;
 
-  if (panelComponentsEnabled()) addTool(tokenControl.tools, panelSceneControlTool());
-  if (componentEnabled("intel")) addTool(tokenControl.tools, knownCreaturesSceneControlTool());
+  if (playerAccessAllowed() && panelComponentsEnabled()) addTool(tokenControl.tools, panelSceneControlTool());
+  // Known creatures stays when Combater is disabled for players: it is Intel.
+  if (intelAccessAllowed()) addTool(tokenControl.tools, knownCreaturesSceneControlTool());
 });
 
 // The GM switched a component (tracker, planner, intel) on or off: tools, trackers, token markers and
 // the open window follow at once.
 Hooks.on("pf2e-combater.componentsChanged", () => {
   const tokenControl = currentTokenControl();
-  if (tokenControl?.tools && playerAccessAllowed()) {
-    if (panelComponentsEnabled()) addTool(tokenControl.tools, panelSceneControlTool());
+  if (tokenControl?.tools) {
+    if (playerAccessAllowed() && panelComponentsEnabled()) addTool(tokenControl.tools, panelSceneControlTool());
     else removeTool(tokenControl.tools, `${MODULE_ID}-toggle-panel`);
-    if (componentEnabled("intel")) addTool(tokenControl.tools, knownCreaturesSceneControlTool());
+    if (intelAccessAllowed()) addTool(tokenControl.tools, knownCreaturesSceneControlTool());
     else removeTool(tokenControl.tools, `${MODULE_ID}-known-creatures`);
   }
   refreshSceneControls();
@@ -661,13 +661,11 @@ Hooks.once("socketlib.ready", () => {
 Hooks.on("pf2e-combater.playerAccessChanged", () => {
   const tokenControl = currentTokenControl();
   if (tokenControl?.tools) {
-    if (playerAccessAllowed()) {
-      if (panelComponentsEnabled()) addTool(tokenControl.tools, panelSceneControlTool());
-      if (componentEnabled("intel")) addTool(tokenControl.tools, knownCreaturesSceneControlTool());
-    } else {
-      removeTool(tokenControl.tools, `${MODULE_ID}-toggle-panel`);
-      removeTool(tokenControl.tools, `${MODULE_ID}-known-creatures`);
-    }
+    if (playerAccessAllowed() && panelComponentsEnabled()) addTool(tokenControl.tools, panelSceneControlTool());
+    else removeTool(tokenControl.tools, `${MODULE_ID}-toggle-panel`);
+    // Intel isn't part of the switch.
+    if (intelAccessAllowed()) addTool(tokenControl.tools, knownCreaturesSceneControlTool());
+    else removeTool(tokenControl.tools, `${MODULE_ID}-known-creatures`);
   }
   refreshSceneControls();
   ui?.combat?.render?.(true);

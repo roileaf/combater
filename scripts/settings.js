@@ -675,6 +675,12 @@ export function playerAccessAllowed() {
   }
 }
 
+// Intel and Recall Knowledge stay with players when the rest of Combater is disabled for them: some
+// tables use Combater only for what the party knows. Only the Intel component switches them off.
+export function intelAccessAllowed() {
+  return componentEnabled("intel");
+}
+
 // The user's own choice wins; otherwise players get the GM's default and the GM gets the planner.
 export function trackerOnlyMode() {
   // The planner component is off for the whole world: only the tracker bar is left.

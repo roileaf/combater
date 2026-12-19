@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.js";
 import { collectionValues } from "../foundry-data.js";
 import { t } from "../i18n.js";
 import { intelLedgerView, isNpcIntelTarget } from "../rules/intel-ledger.js";
-import { componentEnabled, playerAccessAllowed } from "../settings.js";
+import { componentEnabled, intelAccessAllowed } from "../settings.js";
 import { openIntelWindow } from "./intel-window.js";
 import { openRecallKnowledgeIntelWindow } from "./recall-knowledge.js";
 
@@ -139,7 +139,7 @@ function combatantIntelView(combatant, row = null) {
 
 // The intel this user holds about a token's creature, in or out of combat; null with nothing revealed.
 export function tokenIntelView(token) {
-  if (!componentEnabled("intel") || !playerAccessAllowed()) return null;
+  if (!intelAccessAllowed()) return null;
   const document = token?.document ?? token;
   const actor = document?.actor ?? null;
   return actor ? combatantIntelView({ id: document.id, actor, token: document, name: document.name }) : null;
@@ -262,7 +262,7 @@ function decorateCombatTracker(app, html) {
     if (root) decorateGmTrackerRows(root, app?.viewed ?? app?.combat ?? globalThis.game?.combat ?? null);
     return;
   }
-  if (!playerAccessAllowed()) return;
+  if (!intelAccessAllowed()) return;
   const root = rootElement(html) ?? rootElement(app?.element);
   if (!root) return;
   const combat = app?.viewed ?? app?.combat ?? globalThis.game?.combat ?? null;
@@ -279,7 +279,7 @@ function decoratePf2eHudTracker(app, html) {
     decorateGmTrackerRows(root, combat, { controlSelectors: HUD_ALT_CONTROL_SELECTORS, extraClass: GM_HUD_BUTTON_CLASS });
     return;
   }
-  if (!playerAccessAllowed()) return;
+  if (!intelAccessAllowed()) return;
   const root = rootElement(html) ?? rootElement(app?.element);
   if (!root) return;
   const combat = app?.viewed ?? globalThis.ui?.combat?.viewed ?? globalThis.game?.combat ?? null;

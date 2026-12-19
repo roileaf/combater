@@ -119,11 +119,12 @@ try {
     assert.deepEqual([log.notices, log.dialogs, log.writes, log.hooks], [[], [], [], []], "no side effects");
   }
   assert.deepEqual(setup({ attempts: { attempts: 1, blocked: true } }).api.recallOffer(HERO, OGRE_TOKEN), { blocked: true, attempts: 1, hint: BLOCKED });
+  // Combater disabled for players keeps Intel and Recall Knowledge: some tables use it only for that.
+  assert.deepEqual(setup({ settings: { [SETTINGS.disableForPlayers]: true } }).api.recallOffer(HERO, OGRE_TOKEN), { blocked: false, attempts: 0, hint: "" });
   assert.equal(setup({ isGM: true, owner: false }).api.recallOffer("Compendium.x.y.Actor.z", OGRE_TOKEN), null, "a compendium index entry is no actor");
   for (const [why, options] of Object.entries({
     "D&D 5e": { system: "dnd5e" },
     "intel switched off": { settings: { [SETTINGS.componentIntel]: false } },
-    "players locked out": { settings: { [SETTINGS.disableForPlayers]: true } },
     "someone else's actor": { owner: false },
     "not an NPC": { targetType: "character" },
   })) {

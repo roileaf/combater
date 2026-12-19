@@ -1,5 +1,5 @@
 import { isDnd5e } from "../system.js";
-import { componentEnabled, playerAccessAllowed, trackerOnlyMode } from "../settings.js";
+import { componentEnabled, intelAccessAllowed, playerAccessAllowed, trackerOnlyMode } from "../settings.js";
 import { adjustTrackedActions, trackedActionContext } from "../state/action-tracker.js";
 import { attacksThisTurn, ownsTurn, turnIdentity } from "../state/turn-controls.js";
 import { actionTrackerView } from "../ui/panel/action-tracker.js";
@@ -174,7 +174,7 @@ function loadedDocument(uuid, documentName) {
 
 // Who would recall knowledge about what, or null when this user is not offered it.
 function recallPair(actorUuid, tokenUuid) {
-  if (isDnd5e() || !componentEnabled("intel") || !playerAccessAllowed()) return null;
+  if (isDnd5e() || !intelAccessAllowed()) return null;
   const actor = loadedDocument(actorUuid, "Actor");
   const token = loadedDocument(tokenUuid, "Token");
   return actor && ownsTurn({ actor }) && isNpcIntelTarget(token) ? { actor, token } : null;

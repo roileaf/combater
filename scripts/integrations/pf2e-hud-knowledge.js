@@ -47,7 +47,7 @@ import {
   resolveRecallKnowledgeRequest,
 } from "../ui/recall-knowledge.js";
 import { requestRecallKnowledgeResolution, requestShowKnowledgeReveal } from "../socket.js";
-import { componentEnabled, playerAccessAllowed } from "../settings.js";
+import { componentEnabled, intelAccessAllowed } from "../settings.js";
 
 const HUD_MODULE = "pf2e-hud";
 export const KNOWLEDGE_TARGET_FLAG = "knowledgeTarget";
@@ -475,7 +475,7 @@ async function openKnownIntel(targetActorUuid, tokenUuid, { fromUuid = documentF
 
 // The roller's client: what Exploit Vulnerability revealed, then Combater's Known Intel for it.
 export async function showKnowledgeReveal(payload = {}, {
-  accessAllowed = playerAccessAllowed,
+  accessAllowed = intelAccessAllowed,
   whenPickerCloses = afterThaumVulnPicker,
   openIntel = openKnownIntel,
 } = {}) {
