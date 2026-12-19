@@ -229,6 +229,12 @@ try {
     const tracked = trackedActionContext({ combat, combatant, actor: { document: hero } }, { combat, messages: log.messages });
     assert.equal(tracked.actionsSpent.total, 0);
   }
+  // showIntel opens nothing about a creature the player has learned nothing about, nor under D&D 5e.
+  {
+    const { api, ogreToken } = setup({ settings: { intelEnabled: true } });
+    assert.equal(await api.showIntel(ogreToken), false);
+    assert.equal(await setup({ system: "dnd5e" }).api.showIntel(ogreToken), false);
+  }
 } finally {
   setSocket(null);
   for (const name of globals) globalThis[name] = previous[name];

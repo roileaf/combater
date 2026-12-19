@@ -154,6 +154,15 @@ function intel(token) {
   return serializeIntel(tokenIntelView(token));
 }
 
+// Opens Combater's read-only Intel window on what this user knows about a token's creature, as the
+// brain on the combat tracker does. False when nothing about it has been revealed to them.
+async function showIntel(token) {
+  if (isDnd5e() || !tokenIntelView(token)) return false;
+  const { openIntelWindow } = await import("../ui/intel-window.js");
+  await openIntelWindow(tokenIntelView(token), { mode: "view", viewProvider: () => tokenIntelView(token) });
+  return true;
+}
+
 function loadedDocument(uuid, documentName) {
   try {
     const document = globalThis.fromUuidSync?.(uuid);
@@ -467,5 +476,5 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, recallOffer, recall });
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, showIntel, recallOffer, recall });
 }
