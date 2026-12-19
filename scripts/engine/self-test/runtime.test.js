@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { confidenceLabel } from "../confidence.js";
+import { nextRecallKnowledgeAttempts } from "../../rules/recall-knowledge.js";
 import { fighterContext, fixtureCandidates } from "../fixtures.js";
 import { actionBudget } from "../action/budget.js";
 import { bestTurnPlan, buildTurnPlans } from "../planner.js";
@@ -19706,6 +19707,27 @@ assert.ok(
 );
 assert.ok(rangerHuntPrey.reasons.includes("Hunt Prey should come before Ranger attacks."));
 assert.ok(rangerStrikeWithoutPrey.reasons.includes("Ranger attacks want Hunt Prey first."));
+
+// Monster Hunter: Hunt Prey also recalls knowledge about the prey, free; not once a failure blocks it.
+{
+  const huntPreyCandidate = {
+    id: "hunt-prey", name: "Hunt Prey", slug: "hunt-prey", actionCost: 1, source: "system-inferred", role: "setup",
+    activityProfile: { includes: ["setup"], targetMark: "hunted-prey" }, targetingProfile: { enemy: true },
+    setupFor: ["strike", "damage"], traits: ["ranger"],
+  };
+  const monsterHunterActor = (attempts = {}) => ({
+    ...(rangerClassTacticContext.actor ?? {}),
+    items: [{ slug: "hunt-prey" }, { slug: "monster-hunter" }],
+    getFlag: (_module, key) => (key === "recallKnowledgeAttempts" ? attempts : undefined),
+  });
+  const withMonsterHunter = scoreCandidate({ ...rangerClassTacticContext, actor: monsterHunterActor() }, huntPreyCandidate);
+  assert.ok(withMonsterHunter.score > rangerHuntPrey.score, `Monster Hunter makes Hunt Prey worth more, got ${withMonsterHunter.score} vs ${rangerHuntPrey.score}`);
+  assert.ok(withMonsterHunter.reasons.some((reason) => reason.startsWith("Monster Hunter")), "says why");
+  const preyTarget = withMonsterHunter.suggestedTarget ?? rangerClassTacticContext.targets?.[0];
+  const blockedAttempts = nextRecallKnowledgeAttempts({}, preyTarget, { outcome: "failure" });
+  const blocked = scoreCandidate({ ...rangerClassTacticContext, actor: monsterHunterActor(blockedAttempts) }, huntPreyCandidate);
+  assert.equal(blocked.score, rangerHuntPrey.score, "a failed Recall Knowledge on the prey: nothing extra");
+}
 
 const huntedPreyTarget = {
   ...fighterContext.targets[0],

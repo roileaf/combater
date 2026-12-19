@@ -24,7 +24,8 @@ function gmUnavailableText() {
 
 // Asks and rolls. Returns the roll's result (which may have failed) with the payload the GM rules on,
 // or null when nothing was rolled: blocked, no GM, or the question was closed.
-export async function startRecallKnowledge({ actor, token, targetName = "", beforeRoll = null } = {}) {
+// `monsterHunter`: the check is Monster Hunter's, made as part of Hunt Prey on this prey.
+export async function startRecallKnowledge({ actor, token, targetName = "", beforeRoll = null, monsterHunter = false } = {}) {
   const targetActor = token?.actor ?? token?.document?.actor ?? null;
   const attemptState = recallKnowledgeAttemptState(actor, targetActor);
   if (attemptState.blocked) {
@@ -50,7 +51,9 @@ export async function startRecallKnowledge({ actor, token, targetName = "", befo
       actorUuid: actor?.uuid ?? null,
       actorName: actor?.name ?? "",
       targetActorUuid: targetActor?.uuid ?? null,
+      targetTokenUuid: token?.document?.uuid ?? token?.uuid ?? null,
       targetName: targetActor?.name ?? targetName,
+      ...(monsterHunter ? { monsterHunter: true } : {}),
       question: question.id ?? "",
       ...(question.bonus ? { bonusQuestion: question.bonus } : {}),
       messageId: rollResult.messageId,

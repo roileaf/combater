@@ -23,6 +23,8 @@ import {
   recordRecallKnowledgeAttempt,
   resetRecallKnowledgeAttempt,
 } from "../rules/recall-knowledge.js";
+import { monsterHunterBonus, recordMonsterHunterBonus } from "../rules/monster-hunter.js";
+import { readCombatState, targetHasTokenMark } from "../rules/combat-state.js";
 import {
   isRecallKnowledgeMatrixMessage,
   recallKnowledgeDegreeFromTotal,
@@ -775,6 +777,38 @@ function actorHasDubiousKnowledge(actor) {
   return feats.some((item) => String(item?.slug ?? item?.system?.slug ?? "").toLowerCase() === "dubious-knowledge");
 }
 
+// Monster Hunter: identifying the hunted prey well enough shows a weak spot, a +1 circumstance
+// bonus to the ranger's next attack roll against it (and any ally they tell). Whispered to the GM
+// and the ranger's owners; Combater doesn't add the bonus to the roll.
+async function grantMonsterHunterBonus(actor, target, outcome, payload) {
+  if (outcome !== "success" && outcome !== "criticalsuccess") return;
+  try {
+    const token = payload.targetTokenUuid ? await documentFromUuid(payload.targetTokenUuid) : null;
+    const prey = payload.monsterHunter === true || targetHasTokenMark(
+      { token, tokenUuid: payload.targetTokenUuid, uuid: target?.uuid },
+      readCombatState(actor)?.huntedPreyTokenUuids ?? [],
+    );
+    const now = Number(globalThis.game?.time?.worldTime) || 0;
+    if (!monsterHunterBonus({ actor, target, outcome, prey, now }).grant) return;
+    await recordMonsterHunterBonus(actor, target, now);
+    const users = collectionValues(globalThis.game?.users);
+    const whisper = users
+      .filter((user) => user?.isGM === true || actor?.testUserPermission?.(user, "OWNER") === true)
+      .map((user) => user.id);
+    await globalThis.ChatMessage?.implementation?.create?.({
+      content: `<p><strong>${escapeHtml(t("MonsterHunter.Title", "Monster Hunter"))}</strong></p><p>${escapeHtml(t(
+        "MonsterHunter.Bonus",
+        "{actor} notes a weakness in {target}'s defenses: +1 circumstance bonus to {actor}'s next attack roll against it, and to any ally {actor} tells.",
+        { actor: actor.name ?? "", target: target?.name ?? payload.targetName ?? "" },
+      ))}</p>`,
+      whisper,
+      speaker: globalThis.ChatMessage?.implementation?.getSpeaker?.({ actor }) ?? {},
+    });
+  } catch (error) {
+    globalThis.console?.warn?.("pf2e-combater | Monster Hunter bonus failed", error);
+  }
+}
+
 export async function adjudicateRecallKnowledgeRequest(payload = {}, {
   openIntel = openRecallKnowledgeIntelWindow,
 } = {}) {
@@ -793,6 +827,7 @@ export async function adjudicateRecallKnowledgeRequest(payload = {}, {
     skill: payload.skill,
     question: payload.question,
   });
+  await grantMonsterHunterBonus(actor, target, outcome, payload);
 
   if (outcome === "failure") {
     if (dubiousKnowledge) {

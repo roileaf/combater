@@ -1529,7 +1529,8 @@
       "RecallImmunities": "immunities",
       "RecallActions": "abilities",
       "RecallStillUnknown": "Still unknown about {target}: {list}.",
-      "FascinationEndsOnHostility": "{action} only fascinates; any hostile act ends it."
+      "FascinationEndsOnHostility": "{action} only fascinates; any hostile act ends it.",
+      "MonsterHunterRecall": "Monster Hunter: Hunt Prey also recalls knowledge about {target}."
     },
     "Reject": {
       "Duplicate": "Duplicate detected action replaced by preferred source.",
@@ -2513,6 +2514,11 @@
         "deadly": "Deadly"
       },
       "Timeouts": "Fights still running after 12 rounds"
+    },
+    "MonsterHunter": {
+      "Title": "Monster Hunter",
+      "Offer": "Monster Hunter: Recall Knowledge about {target} as part of Hunt Prey.",
+      "Bonus": "{actor} notes a weakness in {target}'s defenses: +1 circumstance bonus to {actor}'s next attack roll against it, and to any ally {actor} tells."
     }
   }
 }

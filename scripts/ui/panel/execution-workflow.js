@@ -9,6 +9,8 @@ import { chooseRecovery } from "../assisted-recovery.js";
 import { requestRetchDc, requestRetchResult } from "../../socket.js";
 import { clearActionPreview } from "../action/preview.js";
 import { awaitRecallKnowledgeRuling, startRecallKnowledge } from "../recall-knowledge-flow.js";
+import { recallKnowledgeAttemptState } from "../../rules/recall-knowledge.js";
+import { hasMonsterHunter } from "../../rules/monster-hunter.js";
 import { isSustainAction, sustainedSpellDraftFields } from "./view-model.js";
 import { t } from "../../i18n.js";
 import { drawableSwapItems, heldSwapItems, swapItemById } from "../../engine/equipment-items.js";
@@ -133,6 +135,7 @@ export async function executePanelDraftStep(panel, instanceId, event) {
       },
     });
     await applyPanelExecutionResult(panel, step, result, event);
+    if (result?.status === "done" && isHuntPreyStep(action)) await offerMonsterHunterRecall(panel, step, action);
   } catch (error) {
     globalThis.console?.error?.("pf2e-combater | Execute step failed", error);
     globalThis.ui?.notifications?.error?.(t("Notify.ExecuteFailed", "Could not execute the step; see the console."));
@@ -167,6 +170,38 @@ export async function resolvePanelRecallKnowledge(panel, step, action) {
     onWaiting: (on) => setPanelAwaitingGm(panel, step.instanceId, on),
   });
   if (ruled) await applyPanelExecutionResult(panel, step, rollResult);
+}
+
+function isHuntPreyStep(action) {
+  return [action?.slug, action?.tacticSlug].map((value) => String(value ?? "").toLowerCase()).includes("hunt-prey");
+}
+
+// Monster Hunter: the Recall Knowledge about the prey is part of the Hunt Prey action, so it costs
+// no action of its own. The question prompt is the offer; closing it skips the check. Skipped
+// quietly when a failure already blocks Recall Knowledge on this creature.
+export async function offerMonsterHunterRecall(panel, step, action) {
+  const context = panel._contextForDraftStep(step.instanceId) ?? panel._context;
+  const actor = contextActorDocument(context, { allowActorFallback: true });
+  if (!hasMonsterHunter(actor)) return;
+  const target = resolveTarget(step, action, {});
+  const token = target?.token;
+  if (!token) return;
+  if (recallKnowledgeAttemptState(actor, token.actor ?? token.document?.actor ?? null).blocked) return;
+  globalThis.ui?.notifications?.info?.(t(
+    "MonsterHunter.Offer",
+    "Monster Hunter: Recall Knowledge about {target} as part of Hunt Prey.",
+    { target: target.name ?? token.name ?? "" },
+  ));
+  const started = await startRecallKnowledge({
+    actor,
+    token,
+    targetName: target.name ?? token.name ?? "",
+    monsterHunter: true,
+  });
+  if (!started || started.rollResult?.status !== "done") return;
+  await awaitRecallKnowledgeRuling(started.payload, {
+    onWaiting: (on) => setPanelAwaitingGm(panel, step.instanceId, on),
+  });
 }
 
 export function handlePanelExecutionChoice(panel, step, choice, event, result = null) {

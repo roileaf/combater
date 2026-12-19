@@ -93,7 +93,7 @@ try {
     await settle();
     assert.deepEqual([...panel._awaitingGm], ["s1"], "the step shows it waits for the GM");
     assert.deepEqual(saved, [], "and is not done before the ruling");
-    assert.deepEqual(log.requests[0][1], { actorUuid: HERO, actorName: "Hero", targetActorUuid: OGRE_ACTOR, targetName: "Ogre", question: "weaknesses", messageId: "m0" });
+    assert.deepEqual(log.requests[0][1], { actorUuid: HERO, actorName: "Hero", targetActorUuid: OGRE_ACTOR, targetTokenUuid: "Scene.s.Token.ogre", targetName: "Ogre", question: "weaknesses", messageId: "m0" });
     ruling.resolve({ completed: true, revealed: 2 });
     await running;
     assert.deepEqual([...panel._awaitingGm], []);
@@ -140,7 +140,7 @@ try {
     assert.equal(await api.recall(HERO, OGRE_TOKEN), true, "resolves with the roll posted, before the GM ruled");
     assert.equal(log.messages.length, 1);
     assert.match(log.dialogs[0].content, /Ogre Boss[\s\S]*Attempt 2/);
-    assert.deepEqual(log.requests, [["resolveRecallKnowledge", { actorUuid: HERO, actorName: "Hero", targetActorUuid: OGRE_ACTOR, targetName: "Ogre", question: "weaknesses", messageId: "m0" }]]);
+    assert.deepEqual(log.requests, [["resolveRecallKnowledge", { actorUuid: HERO, actorName: "Hero", targetActorUuid: OGRE_ACTOR, targetTokenUuid: "Scene.s.Token.ogre", targetName: "Ogre", question: "weaknesses", messageId: "m0" }]]);
     assert.deepEqual(log.notices, [["info", WAITING]]);
     ruling.resolve({ completed: true, revealed: 1 });
     await settle();

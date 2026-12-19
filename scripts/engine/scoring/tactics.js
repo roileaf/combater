@@ -52,6 +52,7 @@ import { backsOffWhenHurt } from "./retreat.js";
 import { HARD_BLOCK_SCORE } from "./weights.js";
 import { healingRecipientAllowed, isEidolonOnlySpell } from "./gates.js";
 import { recallKnowledgeAttemptState } from "../../rules/recall-knowledge.js";
+import { hasMonsterHunter } from "../../rules/monster-hunter.js";
 import { canUseIntelCategory, isNpcIntelTarget } from "../../rules/intel-ledger.js";
 import { contextActorDocument } from "../actor-context.js";
 import { hasExploitVulnerabilityMark, isExploitVulnerabilityAction } from "../../rules/exploit-vulnerability.js";
@@ -347,6 +348,17 @@ function recallKnowledgeTactic(acc, { context, target }) {
   acc.reasons.push(t("ScoreReason.IdentifyDefenses", "Identify {target} defenses and weaknesses.", { target: target.name }));
 }
 
+// Monster Hunter: Hunt Prey carries a Recall Knowledge about the prey at no extra action, worth what
+// that check would be (nothing once a failure blocks it, less once the prey is well known).
+function huntPreyTactic(acc, args) {
+  if (!args.target || !hasMonsterHunter(contextActorDocument(args.context, { allowActorFallback: true }))) return;
+  const recall = { score: 0, reasons: [] };
+  recallKnowledgeTactic(recall, args);
+  if (recall.score <= 0) return;
+  acc.score += recall.score;
+  acc.reasons.push(t("ScoreReason.MonsterHunterRecall", "Monster Hunter: Hunt Prey also recalls knowledge about {target}.", { target: args.target.name }));
+}
+
 // Enemies that can hit you in melee right now (their reach, 5 ft by default).
 function meleeThreatCount(context, pressure) {
   const byDistance = contextEnemies(context).filter((enemy) => enemy?.hpPercent !== 0
@@ -468,6 +480,7 @@ const SLUG_TACTICS = {
   seek: seekTactic,
   "sense-motive": senseMotiveTactic,
   "recall-knowledge": recallKnowledgeTactic,
+  "hunt-prey": huntPreyTactic,
   "raise-a-shield": raiseAShieldTactic,
   shield: shieldSpellTactic,
   "take-cover": takeCoverTactic,

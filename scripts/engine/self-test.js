@@ -8,6 +8,7 @@ import "./self-test/npc-pilot-rules.test.js";
 import "./self-test/fixture-expect.test.js";
 import "./self-test/outcome.test.js";
 import "./self-test/encounter-sim.test.js";
+import "./self-test/monster-hunter.test.js";
 import "./self-test/roll-preflight.test.js";
 import "./self-test/preference-learning.test.js";
 import "./self-test/refresh-token-hot-path.test.js";
