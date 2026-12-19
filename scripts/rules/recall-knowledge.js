@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.js";
 import { collectionValues } from "../foundry-data.js";
 import { SETTINGS, settingOrDefault } from "../settings.js";
+import { intelActor } from "./intel-ledger.js";
 
 export const RECALL_KNOWLEDGE_ATTEMPTS_FLAG = "recallKnowledgeAttempts";
 
@@ -51,14 +52,43 @@ function actorDocument(value) {
   return value?.actor?.document ?? value?.actor ?? value?.document ?? value ?? null;
 }
 
-function recallKnowledgeLegacyTargetKey(target) {
-  const actor = actorDocument(target);
+function rawActorKey(actor, target) {
   return String(actor?.uuid ?? actor?.id ?? target?.uuid ?? target?.id ?? "").trim();
 }
 
-export function recallKnowledgeTargetKey(target) {
-  const raw = recallKnowledgeLegacyTargetKey(target);
+function safeTargetKey(raw) {
   return raw ? `target:${encodeURIComponent(raw).replaceAll(".", "%2E").replaceAll("$", "%24")}` : "";
+}
+
+// The subject of a Recall Knowledge check is the creature, not one token of it: an unlinked
+// token's actor is that token's own copy, so attempts are kept on the base actor every token of it
+// shares, as the party's Intel is (GM Core: after a failure "further attempts are fruitless").
+function subjectActor(target) {
+  const actor = actorDocument(target);
+  return actor && typeof actor === "object" ? intelActor(actor) : actor;
+}
+
+function recallKnowledgeLegacyTargetKey(target) {
+  return rawActorKey(subjectActor(target), target);
+}
+
+export function recallKnowledgeTargetKey(target) {
+  return safeTargetKey(recallKnowledgeLegacyTargetKey(target));
+}
+
+// Keys an unlinked token's attempts were saved under before they followed the creature.
+function tokenTargetKeys(target) {
+  const raw = rawActorKey(actorDocument(target), target);
+  if (!raw || raw === recallKnowledgeLegacyTargetKey(target)) return [];
+  return [safeTargetKey(raw), raw];
+}
+
+function storedAttemptEntry(attempts, raw, target) {
+  return attempts[recallKnowledgeTargetKey(target)]
+    ?? attempts[recallKnowledgeLegacyTargetKey(target)]
+    ?? legacyAttemptEntry(raw, target)
+    ?? tokenTargetKeys(target).map((key) => attempts[key]).find(Boolean)
+    ?? null;
 }
 
 function normalizeAttemptEntry(value) {
@@ -139,9 +169,7 @@ export function readRecallKnowledgeAttempts(actor) {
 export function recallKnowledgeAttemptState(actor, target) {
   const raw = rawRecallKnowledgeAttempts(actor);
   const attempts = normalizeRecallKnowledgeAttempts(raw);
-  return unexpired(attempts[recallKnowledgeTargetKey(target)]
-    ?? attempts[recallKnowledgeLegacyTargetKey(target)]
-    ?? legacyAttemptEntry(raw, target))
+  return unexpired(storedAttemptEntry(attempts, raw, target))
     ?? {
     attempts: 0,
     blocked: false,
@@ -157,12 +185,11 @@ export function nextRecallKnowledgeAttempts(value, target, { outcome, skill = ""
   const legacyKey = recallKnowledgeLegacyTargetKey(target);
   const result = normalizedOutcome(outcome);
   if (!key || !result) return attempts;
-  const previous = unexpired(attempts[key]
-    ?? attempts[legacyKey]
-    ?? legacyAttemptEntry(value, target))
+  const previous = unexpired(storedAttemptEntry(attempts, value, target))
     ?? { attempts: 0, blocked: false };
   const time = worldTime();
   if (legacyKey !== key) delete attempts[legacyKey];
+  for (const tokenKey of tokenTargetKeys(target)) delete attempts[tokenKey];
   return {
     ...attempts,
     [key]: {
@@ -202,6 +229,7 @@ export function resetRecallKnowledgeAttempts(value, target) {
   const legacyKey = recallKnowledgeLegacyTargetKey(target);
   if (key) delete attempts[key];
   if (legacyKey) delete attempts[legacyKey];
+  for (const tokenKey of tokenTargetKeys(target)) delete attempts[tokenKey];
   return attempts;
 }
 
@@ -213,6 +241,7 @@ export async function resetRecallKnowledgeAttempt(actor, target) {
   const tracked = Boolean(
     (key && Object.hasOwn(attempts, key))
     || (legacyKey && Object.hasOwn(attempts, legacyKey))
+    || tokenTargetKeys(target).some((tokenKey) => Object.hasOwn(attempts, tokenKey))
     || legacyAttemptEntry(raw, target),
   );
   if (!tracked || typeof actor?.setFlag !== "function") return false;

@@ -215,6 +215,23 @@ try {
   globalThis.game = previousResetGame;
 }
 
+// Attempts follow the creature, not the token: unlinked tokens of one actor are one subject
+// (GM Core "Additional Knowledge"), as the party's Intel already is.
+{
+  const goblinBase = { uuid: "Actor.goblin" };
+  const goblinToken = (id) => ({ uuid: `Scene.s1.Token.${id}.Actor.goblin`, isToken: true, token: { baseActor: goblinBase } });
+  const goblinA = goblinToken("gobA");
+  const goblinB = goblinToken("gobB");
+  const failed = nextRecallKnowledgeAttempts({}, goblinA, { outcome: "failure" });
+  const recaller = { getFlag: () => failed };
+  assert.equal(recallKnowledgeAttemptState(recaller, goblinB).blocked, true, "a failure on one goblin blocks every token of that goblin");
+  const succeeded = nextRecallKnowledgeAttempts({}, goblinA, { outcome: "success" });
+  assert.equal(recallKnowledgeAttemptState({ getFlag: () => succeeded }, goblinB).attempts, 1, "a success raises the next DC for the other tokens too");
+  // Records saved per token before this fix still count for that token.
+  const legacy = { [`target:${encodeURIComponent(goblinA.uuid).replaceAll(".", "%2E")}`]: { attempts: 1, blocked: true } };
+  assert.equal(recallKnowledgeAttemptState({ getFlag: () => legacy }, goblinA).blocked, true, "an older per-token record still blocks its token");
+}
+
 await recordRecallKnowledgeAttempt(actor, target, {
   outcome: "success",
   skill: "religion",
