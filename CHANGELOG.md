@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.10.1]
+
+### Added
+
+- **AC is part of Intel.** Recall Knowledge's *Defenses and saves* question (and the Defense section) now reveals the creature's AC too: exact ("AC 34") or, with bands, compared with creatures of its level ("AC: High").
+
+### Fixed
+
+- **Senses read cleanly** in Intel: "Scent 60 ft (imprecise)" and "Darkvision" instead of "Scent (Imprecise) 60 Feet (imprecise) 60 ft" and "Darkvision Infinity ft".
+
 ## [3.10.0]
 
 ### Added
