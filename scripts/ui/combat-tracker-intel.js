@@ -293,12 +293,13 @@ export function pf2eHudActive() {
 /** Re-render every tracker that shows Intel buttons (core + PF2e HUD) after revealed intel changes. */
 export function refreshCombatTrackerIntel() {
   globalThis.ui?.combat?.render?.(true);
+  // PF2e Docker's ribbon, with or without PF2e HUD.
+  const ribbon = globalThis.foundry?.applications?.instances?.get?.(DOCKER_RIBBON_ID);
+  if (ribbon?.element) decorateCombatTracker(ribbon, ribbon.element);
   if (!pf2eHudActive()) return;
   // Re-decorate PF2e HUD's rows in place; a full HUD render would also redraw its own state.
   const hudTracker = globalThis.foundry?.applications?.instances?.get?.(PF2E_HUD_TRACKER_ID);
   if (hudTracker?.element) decoratePf2eHudTracker(hudTracker, hudTracker.element);
-  const ribbon = globalThis.foundry?.applications?.instances?.get?.(DOCKER_RIBBON_ID);
-  if (ribbon?.element) decorateCombatTracker(ribbon, ribbon.element);
 }
 
 export function registerCombatTrackerIntel() {
