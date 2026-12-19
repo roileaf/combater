@@ -23,6 +23,7 @@ export const INTEL_REVEAL_MODES = {
 export const INTEL_LEDGER_CATEGORIES = [
   { id: "identity", label: "Identity" },
   { id: "traits", label: "Traits" },
+  { id: "ac", label: "AC" },
   { id: "saves", label: "Saves" },
   { id: "perception", label: "Perception" },
   { id: "senses", label: "Senses" },
@@ -228,6 +229,7 @@ export function normalizeIntelFalseInformation(value) {
     let label = String(entry?.label ?? "").trim();
     if (factId) {
       if (category === "saves" || category === "perception") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` DC ${valueNumber}`}`;
+      else if (category === "ac") label = `${factLabel || "AC"}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "weaknesses" || category === "resistances") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "skills") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` +${valueNumber}`}`;
       else label = factLabel || titleCase(factId) || text;
@@ -378,7 +380,7 @@ function bandedFactLabel(label, band) {
 function falseInformationDisplayLabel(record, target, revealMode) {
   const label = record.factLabel || titleCase(record.factId) || record.label || record.text;
   if (record.value === null || revealMode !== INTEL_REVEAL_MODES.band) return record.label || record.text;
-  if (record.category === "saves" || record.category === "perception") {
+  if (record.category === "saves" || record.category === "perception" || record.category === "ac") {
     return bandedFactLabel(label, intelSaveBand(record.value, target)) ?? (record.label || record.text);
   }
   if (record.category === "weaknesses" || record.category === "resistances") {
@@ -703,6 +705,17 @@ function perceptionFacts(enemy, { revealMode = INTEL_REVEAL_MODES.exact } = {}) 
   return [];
 }
 
+// AC sits on the same scale as a save DC for a creature's level, so the save bands read it too.
+function acFacts(enemy, { revealMode = INTEL_REVEAL_MODES.exact } = {}) {
+  const actor = targetActor(enemy);
+  const ac = Number(enemy?.ac ?? enemy?.armorClass ?? actorDefense(actor, "ac")?.value);
+  if (!Number.isFinite(ac)) return [];
+  const label = t("Intel.ArmorClass", "AC");
+  const exactLabel = t("Intel.ArmorClassValue", "{label} {ac}", { label, ac });
+  const bandLabel = bandedFactLabel(label, enemy?.intelAcBand ?? intelSaveBand(ac, enemy)) ?? exactLabel;
+  return [fact("ac", revealMode === INTEL_REVEAL_MODES.band ? bandLabel : exactLabel, { exactLabel, bandLabel })];
+}
+
 function traitFacts(enemy) {
   const traits = enemy?.traits ?? enemy?.traitSlugs ?? actorTraitSlugs(targetActor(enemy));
   return (Array.isArray(traits) ? traits : [])
@@ -799,10 +812,12 @@ function senseFacts(enemy) {
   return (Array.isArray(senses) ? senses : []).flatMap((sense) => {
     const type = String(sense?.type ?? "").trim();
     if (!type) return [];
-    const name = String(sense?.label ?? localizedConfig("senses", type));
-    const acuity = sense?.acuity && sense.acuity !== "precise" ? ` (${sense.acuity})` : "";
-    const range = Number(sense?.range) > 0 ? ` ${sense.range} ft` : "";
-    const label = `${name}${acuity}${range}`;
+    // The sense's own name: PF2e's label already carries the acuity and range ("Scent (Imprecise) 60 Feet").
+    const name = localizedConfig("senses", type);
+    const acuity = sense?.acuity && sense.acuity !== "precise" ? ` (${String(sense.acuity).toLowerCase()})` : "";
+    // Unlimited darkvision has no range worth saying.
+    const range = Number.isFinite(Number(sense?.range)) && Number(sense.range) > 0 ? ` ${sense.range} ft` : "";
+    const label = `${name}${range}${acuity}`;
     return [fact(type, label, { exactLabel: label, bandLabel: label })];
   });
 }
@@ -832,6 +847,7 @@ function availableIntelFacts(enemy, { revealMode = readIntelRevealMode(enemy) } 
   return {
     identity: identityFacts(enemy),
     traits: traitFacts(enemy),
+    ac: acFacts(enemy, { revealMode }),
     saves: saveFacts(enemy, { revealMode }),
     perception: perceptionFacts(enemy, { revealMode }),
     weaknesses: defenseFacts(enemy, "weaknesses", { revealMode }),

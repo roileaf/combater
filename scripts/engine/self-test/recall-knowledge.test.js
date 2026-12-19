@@ -687,7 +687,7 @@ try {
     name: "Hobgoblin General",
     system: {
       details: { languages: { value: ["common", "goblin"], details: "" } },
-      perception: { senses: [{ type: "darkvision", acuity: "precise", label: "Darkvision" }] },
+      perception: { senses: [{ type: "darkvision", acuity: "precise", range: Infinity, label: "Darkvision" }, { type: "scent", acuity: "imprecise", range: 60, label: "Scent (Imprecise) 60 Feet" }] },
       traits: { value: ["hobgoblin", "humanoid"] },
     },
     skills: {
@@ -708,7 +708,7 @@ try {
   const facts = view.entries[0].availableFacts;
   assert.deepEqual(facts.skills.map((fact) => [fact.label, fact.value]), [["Athletics +15", 15], ["Stealth +12", 12]], "trained skills only, with modifiers");
   assert.deepEqual(facts.languages.map((fact) => fact.id), ["common", "goblin"]);
-  assert.deepEqual(facts.senses.map((fact) => fact.label), ["Darkvision"]);
+  assert.deepEqual(facts.senses.map((fact) => fact.label), ["Darkvision", "Scent 60 ft (imprecise)"], "its own name, once, then range and acuity");
   assert.deepEqual(facts.strikes.map((fact) => [fact.label, fact.value, fact.uuid]), [["Glaive (reach 10 ft)", undefined, "Item.glaive"]], "a Strike shows its name and reach, never its attack bonus");
   assert.deepEqual(facts.actions.map((fact) => [fact.id, fact.uuid]), [["reactive-strike", "Item.rs"]]);
   assert.deepEqual(facts.passives.map((fact) => fact.id), ["formation"]);

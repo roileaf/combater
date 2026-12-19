@@ -166,9 +166,9 @@ assert.equal(recallKnowledgeAttemptExpired({ blocked: false, time: 0 }, { now: 9
   const payload = { question: "section-defense", bonusQuestion: "section-offense", actorName: "Ezren" };
   const crit = recallKnowledgeIntelRequest({ payload, outcome: "criticalsuccess" });
   assert.equal(crit.questionLabel, "Defense + Offense");
-  assert.deepEqual(crit.categories, ["saves", "perception", "weaknesses", "resistances", "immunities", "strikes", "actions", "passives"]);
+  assert.deepEqual(crit.categories, ["ac", "saves", "perception", "weaknesses", "resistances", "immunities", "strikes", "actions", "passives"]);
   const success = recallKnowledgeIntelRequest({ payload, outcome: "success" });
-  assert.deepEqual([success.questionLabel, success.categories.length], ["Defense", 5], "the second section is for a critical success only");
+  assert.deepEqual([success.questionLabel, success.categories.length], ["Defense", 6], "the second section is for a critical success only");
   assert.equal(recallKnowledgeIntelRequest({ payload: { ...payload, bonusQuestion: "section-defense" }, outcome: "criticalsuccess" }).questionLabel, "Defense");
 
   // The player picks both sections before the secret roll; the six questions ask once.

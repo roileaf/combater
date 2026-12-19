@@ -6,7 +6,7 @@ export const RECALL_KNOWLEDGE_ATTEMPTS_FLAG = "recallKnowledgeAttempts";
 
 export const RECALL_KNOWLEDGE_QUESTIONS = [
   { id: "notable", label: "Notable traits", icon: "fa-solid fa-tags", categories: ["traits"] },
-  { id: "defenses", label: "Defenses and saves", icon: "fa-solid fa-shield-halved", categories: ["saves", "perception"] },
+  { id: "defenses", label: "Defenses and saves", icon: "fa-solid fa-shield-halved", categories: ["ac", "saves", "perception"] },
   { id: "weaknesses", label: "Weaknesses", icon: "fa-solid fa-heart-crack", categories: ["weaknesses"] },
   { id: "protections", label: "Resistances and immunities", icon: "fa-solid fa-shield-virus", categories: ["resistances", "immunities"] },
   { id: "abilities", label: "Abilities and attacks", icon: "fa-solid fa-hand-fist", categories: ["strikes", "actions", "passives"] },
@@ -18,7 +18,7 @@ export const RECALL_KNOWLEDGE_QUESTIONS = [
 export const RECALL_KNOWLEDGE_SECTIONS = [
   { id: "section-characteristics", label: "Characteristics", icon: "fa-solid fa-id-card", categories: ["traits", "senses", "skills", "languages"] },
   { id: "section-offense", label: "Offense", icon: "fa-solid fa-hand-fist", categories: ["strikes", "actions", "passives"] },
-  { id: "section-defense", label: "Defense", icon: "fa-solid fa-shield-halved", categories: ["saves", "perception", "weaknesses", "resistances", "immunities"] },
+  { id: "section-defense", label: "Defense", icon: "fa-solid fa-shield-halved", categories: ["ac", "saves", "perception", "weaknesses", "resistances", "immunities"] },
 ];
 
 export function recallKnowledgeQuestionMode() {
