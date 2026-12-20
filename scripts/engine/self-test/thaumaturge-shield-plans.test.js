@@ -5,6 +5,7 @@ import { exploitVulnerabilityRaisesShield } from "../../rules/exploit-vulnerabil
 import { isPlayerControlledActor } from "../../rules/player-controlled.js";
 import { raisesShield } from "../action/raises-shield.js";
 import { raiseShieldAfterExploit } from "../execution/exploit-shield.js";
+import { isUntrackedMessage } from "../../state/untracked-uses.js";
 
 // A thaumaturge with a shield implement (Celdar): a held shield with a +1 striking boss attached,
 // a rune-less longsword worn at the hip.
@@ -83,7 +84,7 @@ const context = { isGM: false, targets: [enemy], battlefield: { targets: [enemy]
   const thaumaturge = ({ level = 5, raised = false, heldShield = { isBroken: false } } = {}) => {
     const effects = [];
     return {
-      calls: 0, effects, level, heldShield, items: [benefit],
+      id: "celdar", calls: 0, effects, level, heldShield, items: [benefit],
       system: { attributes: { shield: { raised } } },
       itemTypes: { effect: effects },
     };
@@ -92,12 +93,15 @@ const context = { isGM: false, targets: [enemy], battlefield: { targets: [enemy]
   const previousGame = globalThis.game;
   globalThis.game = { pf2e: { actions: { raiseAShield: async ({ actors: [actor] }) => {
     actor.calls += 1;
+    actor.cardFree = isUntrackedMessage({ speaker: { actor: actor.id } });
     actor.effects.push({ id: `e${actor.calls}`, slug: "raise-a-shield", uuid: `Actor.a.Item.e${actor.calls}` });
   } } } };
   try {
     const actor = thaumaturge();
     const out = await raiseShieldAfterExploit({ actor, action: exploit, result: done() });
     assert.equal(actor.calls, 1, "the shield goes up through PF2e's Raise a Shield");
+    assert.equal(actor.cardFree, true, "its chat card spends no action");
+    assert.equal(isUntrackedMessage({ speaker: { actor: actor.id } }), false, "later cards count again");
     assert.deepEqual(out.patch.execution.revert.ops[0], { kind: "effect", effectUuid: "Actor.a.Item.e1" }, "Undo lowers it");
 
     for (const [label, who, action, result] of [
