@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.11.0]
+
+### Added
+
+- **API: Jump in for other HUDs.** `turn.waiting(combatantId)` says what a delaying creature waits for and whether it can jump in now; `turn.rejoin(combatantId)` jumps in, as Combater's own Jump in button does. PF2e Docker uses it to show Jump in while you delay. See API.md.
+
 ## [3.10.3]
 
 ### Fixed
