@@ -24,6 +24,13 @@ export function resolveBuilderAction(key, lookup) {
     const flare = (baseKey !== key ? lookup(baseKey) : null) ?? lookup("strike-solar-flare");
     if (flare?.source === "strike") return flare;
   }
+  // A move-then-Strike planned while out of reach (Stride -> Strike) that isn't offered any more, because the
+  // move already happened or the foe came close: the plain Strike with the same weapon is what's left to do.
+  const moved = /^(?:stand-)?(?:stride|step)-strike-(.+)$/u.exec(baseKey)?.[1];
+  if (moved) {
+    const plain = lookup(moved.startsWith("strike-") ? moved : `strike-${moved}`);
+    if (plain?.source === "strike") return plain;
+  }
   if (baseKey === key) return null;
   const strike = lookup(baseKey);
   return strike?.source === "strike" && !strike.activityProfile?.requiresDistinctTargets ? strike : null;

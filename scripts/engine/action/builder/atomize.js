@@ -8,11 +8,15 @@ import { actionBuilderKey, actionName } from "./shared.js";
 import { npcReloadWeaponKey } from "../../npc-reload-state.js";
 
 const COMPOSITE_ATOMIC_PARTS = new Set(["crawl", "draw", "interact", "stand", "step", "stride"]);
+// Kept in step with the planner's list (projections.js): a prefix missing here names the Strike part after
+// its label instead of the plain Strike, so the step goes stale once the composite isn't offered any more.
 const GENERATED_COMPOSITE_PREFIXES = [
   "stand-stride-strike-",
+  "stand-step-strike-",
   "stride-strike-stride-",
   "stride-away-strike-",
   "stride-strike-",
+  "step-strike-",
   "draw-strike-",
 ];
 const SYNTHETIC_INTERACT_ACTION = {

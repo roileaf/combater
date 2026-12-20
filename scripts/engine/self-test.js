@@ -126,6 +126,7 @@ await import("./self-test/fair-measure.test.js");
 await import("./self-test/empty-gun-identity.test.js");
 await import("./self-test/battle-form-legality.test.js");
 await import("./self-test/mixed-strike-pair.test.js");
+await import("./self-test/move-strike-fallback.test.js");
 await import("./self-test/class-smoke.test.js");
 await import("./self-test/class-loop.test.js");
 await import("./self-test/slot-resources.test.js");
