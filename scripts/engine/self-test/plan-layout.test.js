@@ -57,6 +57,11 @@ assert.equal(ranChips[0].icon, "fa-rotate-left");
 assert.match(ranChips[0].tooltip, /^1\. r1 Riding Horse\. Done\. Click to undo\./);
 assert.deepEqual(ranChips[0].tools.map((tool) => tool.attr), ["open-draft-step", "revert-step"], "its right-click menu offers details and undo");
 assert.equal(ranChips[1].isNext, true, "the next step to run is still the next pending one");
+// A step that can't be done any more keeps its chip, blocked, and says why: a click must never do nothing.
+const [stale] = decoratePlanLayout([step("x1", { unavailable: true, canShowExecuteStep: false, canChooseTarget: true, targetButtonLabel: "Target", warning: "Action is no longer available." })]).quickSteps;
+assert.equal(stale.blocked, true);
+assert.equal(stale.icon, "fa-ban");
+assert.match(stale.tooltip, /^1\. x1 Riding Horse\. Action is no longer available\. Remove it, or Auto-fill again\./);
 assert.deepEqual(layout.quickSteps[0].chips.map((chip) => chip.instanceId), ["f1", "f2"]);
 const flurryChips = decoratePlanLayout([{ ...flurry, groupLabel: "Flurry of Blows", children: [
   step("f1", { mapPenaltyValue: 0 }), step("f2", { mapPenaltyValue: 5 }),

@@ -1491,6 +1491,26 @@ function doneQuickChip(step) {
   }];
 }
 
+function unavailableQuickChip(step) {
+  const name = step.activity ? `${step.activity}: ${step.name}` : step.name;
+  const what = [`${step.stepNumber ? `${step.stepNumber}. ` : ""}${name}`, step.targetName ? `→ ${step.targetName}` : step.targetLabel].filter(Boolean).join(" ");
+  const why = step.warning || t("Disabled.NoLongerAvailable", "Action is no longer available.");
+  return [{
+    instanceId: step.instanceId,
+    stepNumber: step.stepNumber,
+    img: step.img,
+    name: step.name,
+    pipSlots: step.pipSlots ?? "",
+    mapBadge: "",
+    attr: "execute-draft-step",
+    icon: "fa-ban",
+    blocked: true,
+    tooltip: `${what}. ${why} ${t("Panel.QuickStale", "Remove it, or Auto-fill again.")}`,
+    title: what,
+    tools: quickStepTools(step),
+  }];
+}
+
 function quickChips(steps, nextId) {
   const plainExecute = t("Panel.ExecuteStep", "Execute this step");
   return steps
@@ -1498,6 +1518,8 @@ function quickChips(steps, nextId) {
     .flatMap((step) => {
       // A step already run stays in the bar, dimmed: clicking it undoes it.
       if (step.isExecutionDone) return doneQuickChip(step);
+      // A step that can't be done any more stays in the bar, blocked, saying why: a click does nothing else.
+      if (step.unavailable) return unavailableQuickChip(step);
       const choice = QUICK_CHOICES.find((entry) => entry.when(step));
       if (!choice && !step.canShowExecuteStep) return [];
       const blocked = !choice && step.executionBlocked;

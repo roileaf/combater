@@ -334,7 +334,8 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
       if (quick) {
         const step = serializePlanDetails(viewOf(panel))?.steps[instanceId];
         if (!step || step.blocked) {
-          if (step) globalThis.ui?.notifications?.warn?.(step.tooltip);
+          // Never a click that does nothing: say why it can't run.
+          globalThis.ui?.notifications?.warn?.(step?.tooltip || t("Panel.QuickStale", "Remove it, or Auto-fill again."));
           return false;
         }
         name = step.click;

@@ -553,6 +553,7 @@
       "QuickUndo": "Done. Click to undo.",
       "QuickGroup": "{number}. {name} · {count} steps",
       "QuickMore": "Right-click for options.",
+      "QuickStale": "Remove it, or Auto-fill again.",
       "RunNext": "Run next: {name}",
       "RunAll": "Run all",
       "RunAllTooltip": "Run the remaining steps in order. Stops at the first step that needs a choice or fails.",
