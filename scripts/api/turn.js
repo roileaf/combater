@@ -93,17 +93,21 @@ function shown(combatantId) {
   };
 }
 
-// The creature this user may plan for on its running turn, unless planning is off for them.
+// The creature this user may plan for, unless planning is off for them: on its running turn, or ahead of
+// it for the actions it will have then, as in Combater's own window.
 function plannedCombatant(combatantId) {
   if (isDnd5e() || !playerAccessAllowed() || trackerOnlyMode()) return null;
-  const combatant = ownedCombatant(combatantId);
-  return combatant && globalThis.game.combat.combatant?.id === combatant.id ? combatant : null;
+  return ownedCombatant(combatantId);
 }
+
+const isRunningTurn = (combatant) => Boolean(combatant) && globalThis.game.combat?.combatant?.id === combatant.id;
 
 // Whether each action works from where the creature stands. Reads the whole battlefield (about 30 ms):
 // call it after changes settle, not on every render.
 function verdicts(combatantId) {
   const combatant = plannedCombatant(combatantId);
+  // Whether an action works from here only matters on the running turn.
+  if (!isRunningTurn(combatant)) return null;
   const context = combatant ? trackedActionContext(readCombatContext("api", { combatant, exact: true })) : null;
   return context ? serializeVerdicts(buildCandidates(context), context) : null;
 }
@@ -132,7 +136,7 @@ function planAccess(combatantId) {
   const draft = activeDraft(combatant);
   const planned = serializePlanSteps(draft).some((step) => step.status === "pending");
   const autoFill = autoFillAllowed(trackedFor(combatant), undefined, draft);
-  return { autoFill, next: autoFill && planned, clear: planned, draft };
+  return { autoFill, next: autoFill && planned, clear: planned, ownTurn: isRunningTurn(combatant), draft };
 }
 
 // Delay and Ready as the panel's turn menu offers them.
@@ -240,6 +244,19 @@ const SETUP_TOOLS = {
   tactic: (panel) => panel._configureTacticPersonality(),
 };
 
+// The step tools that run a step or undo one already run.
+const RUNS_STEP = new Set(["execute-draft-step", "revert-step"]);
+
+// Ahead of its turn a click on a step only makes a choice it still needs, so a step that would run says it waits.
+function aheadDetails(details) {
+  if (!details?.steps) return details;
+  const waits = t("Panel.AheadRunsOnTurn", "Planned ahead: it runs on this creature's turn.");
+  const more = t("Panel.QuickMore", "Right-click for options.");
+  const steps = Object.fromEntries(Object.entries(details.steps).map(([id, step]) => [id,
+    RUNS_STEP.has(step.click) || step.click === "choose-target" ? { ...step, tooltip: [step.title && `${step.title}.`, waits, more].filter(Boolean).join(" ") } : step]));
+  return { ...details, steps };
+}
+
 const picking = (panel) => Boolean(panel?._destinationPicker || panel?._areaPicker);
 
 // `openPanel(combatant)` opens Combater's window on a creature, `currentPanel()` is the open one and
@@ -259,7 +276,7 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
   // Kept for the turn, so "next plan" goes on from the last one shown and a clear can be undone.
   let spare = null;
   const changed = () => globalThis.Hooks?.callAll?.(TURN_STATE_HOOK);
-  const spareKey = (combatant) => [globalThis.game.combat.id, globalThis.game.combat.round, combatant.id].join(":");
+  const spareKey = (combatant) => [globalThis.game.combat.id, globalThis.game.combat.round, globalThis.game.combat.turn, combatant.id].join(":");
   const retire = () => {
     spare?.panel.dispose?.();
     spare = null;
@@ -268,8 +285,8 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
   globalThis.Hooks?.on?.("renderCombaterPanel", (panel) => {
     if (spare && panel?._context?.combatant?.id === spare.id) retire();
   });
-  globalThis.Hooks?.on?.("updateCombat", (combat) => {
-    if (spare && (!combat?.started || combat.combatant?.id !== spare.id)) retire();
+  globalThis.Hooks?.on?.("updateCombat", (combat, changed = {}) => {
+    if (spare && (!combat?.started || "turn" in changed || "round" in changed)) retire();
   });
   globalThis.Hooks?.on?.("deleteCombat", retire);
   // The panel as it stands, without computing anything.
@@ -318,7 +335,9 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
   // worked out (about 40 ms; the first ask plans the turn, about 130 ms): ask after changes settle.
   async function planDetails(combatantId) {
     const combatant = plannedCombatant(combatantId);
-    return combatant ? serializePlanDetails(viewOf(await panelFor(combatant, { keepPlans: true }))) : null;
+    if (!combatant) return null;
+    const details = serializePlanDetails(viewOf(await panelFor(combatant, { keepPlans: true })));
+    return isRunningTurn(combatant) ? details : aheadDetails(details);
   }
 
   // The step's target, path, area or range on the canvas, as hovering it in the panel; null clears it.
@@ -346,6 +365,7 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
       const panel = await panelFor(combatant);
       if (!panel._findDraftStep(instanceId)) return false;
       let name = tool;
+      const ahead = !isRunningTurn(combatant);
       if (quick) {
         const step = serializePlanDetails(viewOf(panel))?.steps[instanceId];
         if (!step || step.blocked) {
@@ -356,8 +376,13 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
         name = step.click;
       }
       if (!Object.hasOwn(STEP_TOOLS, name)) return false;
+      // Ahead of its turn a step can be set up (its target, area or destination), never run or undone.
+      if (ahead && RUNS_STEP.has(name)) {
+        globalThis.ui?.notifications?.info?.(t("Panel.AheadRunsOnTurn", "Planned ahead: it runs on this creature's turn."));
+        return false;
+      }
       hovered = null;
-      await STEP_TOOLS[name](panel, instanceId, event, quick);
+      await STEP_TOOLS[name](panel, instanceId, event, quick && !ahead);
       return true;
     });
   }

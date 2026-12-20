@@ -554,6 +554,7 @@
       "QuickGroup": "{number}. {name} · {count} steps",
       "QuickMore": "Right-click for options.",
       "QuickStale": "Remove it, or Auto-fill again.",
+      "AheadRunsOnTurn": "Planned ahead: it runs on this creature's turn.",
       "RunNext": "Run next: {name}",
       "RunAll": "Run all",
       "RunAllTooltip": "Run the remaining steps in order. Stops at the first step that needs a choice or fails.",

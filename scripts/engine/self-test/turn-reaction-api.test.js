@@ -53,13 +53,15 @@ try {
   assert.equal(await api.setReaction("fighter", true), true);
   assert.deepEqual(updates.map(([id]) => id), ["fighter"], "anyone else keeps Combater's marker");
 
-  // api.turn.tactic: the running creature's role, for whoever may use Auto-fill on it.
+  // api.turn.tactic: the creature's role, for whoever may use Auto-fill on it.
   const npc = { id: "guardian", type: "npc", items: [], system: {}, getFlag: () => ({ role: "boss", temperament: "auto" }), flags: { "pf2e-combater": { tacticPersonality: { role: "boss", temperament: "auto" } } } };
   const open = { _context: { combatant: guardian, isGM: true, actor: { document: npc, type: "npc", flags: npc.flags } } };
   const planning = createTurnApi({ currentPanel: () => open });
   assert.equal(planning.tactic("guardian")?.label, "Boss");
   assert.match(planning.tactic("guardian").tooltip, /Boss/);
-  assert.equal(planning.tactic("fighter"), null, "only on its own turn");
+  // Ahead of its turn too, for planning before it comes.
+  const ahead = createTurnApi({ currentPanel: () => ({ _context: { combatant: fighter, isGM: true, actor: { document: { ...npc, id: "fighter" }, type: "npc", flags: npc.flags } } }) });
+  assert.equal(ahead.tactic("fighter")?.label, "Boss", "planned ahead of its turn as well");
   open._context.isGM = false;
   assert.equal(planning.tactic("guardian"), null, "a player doesn't learn an NPC's");
 
