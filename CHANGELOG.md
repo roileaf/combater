@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.10.3]
+
+### Fixed
+
+- **A planned "Stride into reach and Strike" no longer gets stuck.** Once the move isn't needed any more (you already Stepped next to the foe, or it came to you), the step becomes a plain Strike with the same weapon. Plans that Step into reach keep their Strike after the Step too.
+- **A step that can't be done any more says so.** Its chip in the minimal bar (and in Docker) shows as blocked with the reason, and clicking it warns instead of doing nothing.
+- **Shield implement: the free Raise a Shield after Exploit Vulnerability no longer spends an action.**
+
 ## [3.10.2]
 
 ### Added
