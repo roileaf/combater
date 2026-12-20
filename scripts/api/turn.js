@@ -1,7 +1,7 @@
 import { isDnd5e } from "../system.js";
 import { componentEnabled, intelAccessAllowed, playerAccessAllowed, trackerOnlyMode } from "../settings.js";
 import { adjustTrackedActions, trackedActionContext } from "../state/action-tracker.js";
-import { attacksThisTurn, ownsTurn, turnIdentity } from "../state/turn-controls.js";
+import { attacksThisTurn, delayedTurn, ownsTurn, turnIdentity } from "../state/turn-controls.js";
 import { actionTrackerView } from "../ui/panel/action-tracker.js";
 import { runTurnControl, sendTurnControl, turnControlsView } from "../ui/panel/turn-controls.js";
 import { autoFillAllowed } from "../ui/panel/auto-fill-access.js";
@@ -146,6 +146,21 @@ function controls(combatantId) {
   return {
     delay: { enabled: view.canDelay === true, label: view.delayLabel, hint: view.delayDetail ?? "" },
     ready: { enabled: view.canReady === true, label: view.readyLabel, hint: view.readyDetail ?? "" },
+  };
+}
+
+// A delaying creature (Delay, Player Core): what it waits for, and Jump in, which brings it back when the
+// current turn ends. Null while it isn't delaying, or when its owner can't bring it back from here.
+function waiting(combatantId) {
+  if (isDnd5e() || !playerAccessAllowed()) return null;
+  const combatant = ownedCombatant(combatantId);
+  const combat = globalThis.game?.combat;
+  if (!combatant || !delayedTurn(combatant)) return null;
+  const view = turnControlsView({ combat, combatant }, combat);
+  if (!view.waitingLabel) return null;
+  return {
+    label: view.waitingLabel, hint: view.waitingHint ?? "",
+    rejoin: view.rejoin ? { label: view.rejoin.label, hint: view.rejoin.tooltip ?? "" } : null,
   };
 }
 
@@ -436,6 +451,20 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     });
   }
 
+  // Jump in: the delaying creature takes its turn when the current one ends. False when it can't now.
+  function rejoin(combatantId) {
+    if (!waiting(combatantId)?.rejoin) return Promise.resolve(false);
+    return once(async () => {
+      try {
+        await sendTurnControl({ ...turnIdentity(globalThis.game.combat), action: "rejoin", delayedId: combatantId });
+        return true;
+      } catch (error) {
+        globalThis.ui?.notifications?.warn?.(error.message);
+        return false;
+      }
+    });
+  }
+
   // Asks the question and posts the secret roll. True once it is posted: the GM rules in the background,
   // and the action is the caller's to spend. False when nothing was rolled.
   let recalling = false;
@@ -477,5 +506,5 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, intel, showIntel, recallOffer, recall });
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, intel, showIntel, recallOffer, recall });
 }
