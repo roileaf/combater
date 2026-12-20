@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.12.0]
+
+### Added
+
+- **Plan your turn before it comes, from another HUD too.** Off your turn, PF2e Docker (and any HUD using `api.turn`) can Auto-fill, add, move and clear the plan, for the actions you will have then, as Combater's own window already could. Steps wait for your turn: clicking one early says so, and a step that still needs a target, area or destination lets you pick it ahead of time. `planTools` now says `ownTurn`. See API.md.
+
 ## [3.11.0]
 
 ### Added
