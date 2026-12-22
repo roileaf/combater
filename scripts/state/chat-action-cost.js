@@ -19,6 +19,25 @@ function headingData(message) {
   return { cost, label };
 }
 
+function plainDescription(item) {
+  return String(item?.system?.description?.value ?? item?.description?.value ?? "")
+    .replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1")
+    .replace(/@\w+\[([^\]]*)\]/g, (_match, ref) => ref.split(".").at(-1))
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+// The Strides (or Steps) an action makes as part of itself: Doctor's Visitation ("You Stride, then
+// use Battle Medicine"), Sudden Charge ("Stride twice"). The token's move for them is the action,
+// not another Stride. A Step is a walk on the canvas too, so both count as stride movement.
+export function includedMoveCount(item) {
+  const text = plainDescription(item);
+  const match = text.match(/\byou (?:can |may )?(?:stride|step)\b( twice)?/i)
+    ?? text.match(/(?:^|[.:!;]\s+)(?:stride|step)\b( twice)?/i);
+  if (!match) return 0;
+  return match[1] ? 2 : 1;
+}
+
 export function readChatAction(message) {
   if (isDnd5e()) return readDnd5eChatAction(message);
   const flags = systemFlags(message) ?? {};
@@ -44,6 +63,8 @@ export function readChatAction(message) {
   if (!cost) return null;
   const slug = isStrike ? "strike" : options.find((option) => /^action:[^:]+$/.test(option))?.slice(7)
     ?? item?.slug ?? item?.system?.slug ?? slugify(heading.label);
+  const movement = ["stride", "step", "swim", "fly", "climb", "burrow", "leap"].includes(slug);
+  const includedMoves = movement || isStrike || item?.type === "spell" ? 0 : includedMoveCount(item);
   return {
     cost,
     slug,
@@ -51,7 +72,8 @@ export function readChatAction(message) {
     origin: flags.origin?.uuid ?? (context.type === "self-effect" ? context.item : null),
     phase: type.endsWith("-roll") || type.endsWith("-check") ? "roll" : "card",
     spell: item?.type === "spell" || Boolean(flags.casting),
-    movement: ["stride", "step", "swim", "fly", "climb", "burrow", "leap"].includes(slug),
+    movement,
+    ...(includedMoves ? { includedMoves } : {}),
   };
 }
 

@@ -47,6 +47,26 @@ assert.equal(chatActionEntry(message("variable", "A to T"), combat), null);
 assert.equal(chatActionEntry(message("other-scene", "A", { speaker: { actor: "actor", token: "token", scene: "different" } }), combat), null);
 assert.equal(chatActionEntry(card, { ...combat, started: false }), null);
 assert.equal(trackedActionContext({ ...context, combatant: { id: "other" } }, { combat, messages: [card] }).actionTracker.forecast, true, "another combatant gets a forecast instead of this turn's spending");
+// An action that has its own Stride (Doctor's Visitation: "You Stride, then use Battle Medicine"):
+// the token's move after its card is that Stride, not another action.
+const visitationItem = { name: "Doctor's Visitation", slug: "doctors-visitation", actionCost: { type: "action", value: 1 },
+  system: { description: { value: "<p>You @UUID[Compendium.pf2e.actionspf2e.Item.Stride]{Stride}, then use @UUID[Compendium.pf2e.feats-srd.Item.BattleMedicine]{Battle Medicine}. You can spend 2 actions to instead Stride and then use Administer First Aid.</p>" } } };
+const visitation = message("visitation", "A", { item: visitationItem });
+visitation.flags["pf2e-combater"] = { actionSpend: chatActionEntry(visitation, combat) };
+assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { movement: 1 } }, { combat, messages: [visitation] })).normalActions, 2,
+  "the Stride inside Doctor's Visitation is not a second action");
+assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { movement: 2 } }, { combat, messages: [visitation] })).normalActions, 1,
+  "a second move after it is its own Stride");
+const charge = message("charge", "D", { item: { name: "Sudden Charge", slug: "sudden-charge", actionCost: { type: "action", value: 2 },
+  system: { description: { value: "<p>With a quick sprint, you dash up to your foe and swing. @UUID[Compendium.pf2e.actionspf2e.Item.Stride]{Stride} twice. If you end your movement within melee reach of at least one enemy, you can make a melee Strike against that enemy.</p>" } } } });
+charge.flags["pf2e-combater"] = { actionSpend: chatActionEntry(charge, combat) };
+assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { movement: 2 } }, { combat, messages: [charge] })).normalActions, 1,
+  "Sudden Charge's two Strides are part of its 2 actions");
+const mentions = message("mentions", "A", { item: { name: "Feint", slug: "feint", actionCost: { type: "action", value: 1 },
+  system: { description: { value: "<p>If your target Strides away before your next turn, it is off-guard.</p>" } } } });
+mentions.flags["pf2e-combater"] = { actionSpend: chatActionEntry(mentions, combat) };
+assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { movement: 1 } }, { combat, messages: [mentions] })).normalActions, 1,
+  "a description that only mentions striding includes no Stride");
 
 const condition = (slug, value = 1) => ({ slug, system: { value: { value, isValued: true } } });
 actor.itemTypes.condition = [condition("quickened")];
@@ -197,6 +217,11 @@ try {
   assert.equal(markMovementActionSpent({ id: "token" }, { combat, changed: { x: 100 }, options: { isUndo: true } }), false);
   await refundTrackedExecution(fresh, movementStep);
   assert.equal(actionBudget(trackedActionContext(context)).normalActions, 3, "undoing managed movement refunds its action");
+  const visitationStep = { instanceId: "visit", actionCost: 1, action: { slug: "doctors-visitation", name: "Doctor's Visitation", item: visitationItem } };
+  await recordTrackedExecution(fresh, visitationStep, { status: "done" });
+  assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { movement: 1 } })).normalActions, 2,
+    "the Stride after a panel-run Doctor's Visitation is part of it");
+  await refundTrackedExecution(fresh, visitationStep);
   const stunned = { ...condition("stunned", 2), actor };
   actor.itemTypes.condition = [stunned];
   callbacks.get("createItem")[0](stunned, {}, "gm");

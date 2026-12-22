@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.js";
 import { actorConditions, collectionValues } from "../foundry-data.js";
 import { actionBudget, quickenedEligible, turnActionPool } from "../engine/action/budget.js";
 import { slugify } from "../engine/action/text.js";
-import { readChatAction, readFreeStand } from "./chat-action-cost.js";
+import { includedMoveCount, readChatAction, readFreeStand } from "./chat-action-cost.js";
 import { isUntrackedMessage } from "./untracked-uses.js";
 import { t } from "../i18n.js";
 import { movementActionsSpent } from "./token-refresh.js";
@@ -191,6 +191,10 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
   for (const entry of entries.filter((entry) => entry.movement && !entry.canvasExcluded)) {
     reportedMovement.set(entry.slug, (reportedMovement.get(entry.slug) ?? 0) + entry.cost);
   }
+  // An action with its own Stride (Doctor's Visitation, Sudden Charge) covers that many walking moves.
+  for (const entry of entries.filter((entry) => entry.includedMoves > 0)) {
+    reportedMovement.set("stride", (reportedMovement.get("stride") ?? 0) + entry.includedMoves);
+  }
   const unreported = canvasEntries ?? Array.from({ length: movement }, () => ({ cost: 1, slug: "stride", movement: true }));
   for (const entry of unreported) {
     const covered = reportedMovement.get(entry.slug) ?? 0;
@@ -288,6 +292,12 @@ async function persistTrackedExecution(context, step, result) {
   // The panel records a step again after it finishes, when its scope is gone. Keep the moves the
   // first record saw, or that Stride is counted a second time.
   const recordedMovementIdsForStep = previous && !previous.reverted ? previous.movementIds ?? [] : [];
+  const movementIds = [...new Set([...recordedMovementIdsForStep, ...revertMovementIds, ...movedDuringStep])];
+  const isMove = Boolean(action.requiresDestination) || ["stride", "step"].includes(action.slug);
+  // An action with its own Stride that Combater didn't move for (Doctor's Visitation): the move
+  // the player makes for it is part of this action.
+  const includedMoves = isMove || action.source === "strike" || movementIds.length
+    ? 0 : includedMoveCount(action.item ?? action.effectiveItem ?? action);
   const entry = {
     cost, slug: action.source === "strike" ? "strike" : action.slug, label: action.name ?? "",
     ...(action.activityProfile?.dash ? { dash: true } : {}),
@@ -298,7 +308,8 @@ async function persistTrackedExecution(context, step, result) {
     canvasExcluded: Boolean(context.actionTracker),
     messageIds: (result.patch?.execution?.revert?.ops ?? []).filter((op) => op.kind === "chat").map((op) => op.messageId),
     // A Stride run by Combater is this receipt; its canvas movement must not count as another.
-    movementIds: [...new Set([...recordedMovementIdsForStep, ...revertMovementIds, ...movedDuringStep])],
+    movementIds,
+    ...(includedMoves ? { includedMoves } : {}),
     // Foundry merges this object into a stored receipt. A step run again after its undo must clear
     // the old receipt's `reverted`, or the new run spends nothing (issue #21).
     reverted: false,
