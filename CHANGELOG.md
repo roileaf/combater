@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.12.2]
+
+### Fixed
+
+- **A creature's own resource horizon changes its plans** ([#25](https://github.com/roileaf/combater/issues/25)). A horizon set for one creature with `setResourceHorizon` was stored but never used: every creature planned by the panel's horizon, so a boss set to Burst still planned at Normal. It's used now, and `getResourceHorizon` / `setResourceHorizon` return that creature's horizon (or the panel's, when it has none).
+
 ## [3.12.1]
 
 ### Fixed
