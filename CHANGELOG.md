@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.13.0]
+
+### Added
+
+- **Intel shows up in PF2e Bestiary Tracking** ([#24](https://github.com/roileaf/combater/issues/24)). When the GM saves what the party learned about a creature (a Recall Knowledge ruling or the Intel window), those facts are also revealed on its Bestiary Tracking page: name, AC, saves, Perception, traits, senses, skills, languages, weaknesses, resistances, immunities, strikes, actions and passive abilities. It only adds reveals (hiding a fact in Combater leaves the bestiary as it is), only for what the whole party knows, and skips creatures not yet in the bestiary. Turn it off with the new *Reveal Intel in PF2e Bestiary Tracking* setting.
+
 ## [3.12.2]
 
 ### Fixed
