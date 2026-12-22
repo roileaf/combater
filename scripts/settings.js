@@ -31,6 +31,7 @@ const SETTINGS = {
   recallKnowledgeAuto: "recallKnowledgeAuto",
   recallKnowledgeForgetHours: "recallKnowledgeForgetHours",
   recallKnowledgeQuestions: "recallKnowledgeQuestions",
+  bestiaryReveal: "bestiaryReveal",
   falseIntelSteersPlans: "falseIntelSteersPlans",
   planningEngine: "planningEngine",
   defaultIntelRevealMode: "defaultIntelRevealMode",
@@ -519,6 +520,15 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
       sections: "PF2E_COMBATER.Settings.RecallKnowledgeQuestions.Sections",
     },
     default: "standard",
+  });
+  // Shown only when PF2e Bestiary Tracking is active: the party's new Intel is revealed there too (#24).
+  registerSetting(SETTINGS.bestiaryReveal, {
+    name: "PF2E_COMBATER.Settings.BestiaryReveal.Name",
+    hint: "PF2E_COMBATER.Settings.BestiaryReveal.Hint",
+    scope: "world",
+    config: globalThis.game?.modules?.get?.("pf2e-bestiary-tracking")?.active === true,
+    type: Boolean,
+    default: true,
   });
   registerSetting(SETTINGS.recallKnowledgeAuto, {
     name: "PF2E_COMBATER.Settings.RecallKnowledgeAuto.Name",

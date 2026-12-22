@@ -4,6 +4,7 @@ import { t } from "../i18n.js";
 import { defaultIntelRevealMode } from "../settings.js";
 import { isDnd5e } from "../system.js";
 import { DND5E_CATEGORY_LABELS, dnd5eIntelFacts } from "../systems/dnd5e/intel.js";
+import { revealIntelInBestiary } from "../integrations/bestiary.js";
 
 export const INTEL_LEDGER_FLAG = "intelLedger";
 export const INTEL_REVEAL_MODE_FLAG = "intelRevealMode";
@@ -1052,6 +1053,8 @@ export async function saveIntelDecision(decision) {
       changes = describeIntelChanges(entry.actor, values);
     }
     await writeIntelFlags(entry.actor, values);
+    // What the whole party now knows shows in PF2e Bestiary Tracking too (#24).
+    if (!forCharacter) await revealIntelInBestiary(entry.actor, entry.value);
     const name = forCharacter
       ? t("Intel.SavedForCharacter", "{name} (known to {character})", { name: entry.actor?.name ?? "", character: entry.audienceName || audience })
       : entry.actor?.name;

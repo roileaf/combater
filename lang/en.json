@@ -418,6 +418,10 @@
       "Sf2eBatteryButton": {
         "Name": "Battery button",
         "Hint": "Add a button for managing weapon batteries on the character."
+      },
+      "BestiaryReveal": {
+        "Name": "Reveal Intel in PF2e Bestiary Tracking",
+        "Hint": "When the party learns something about a creature in Combater (a Recall Knowledge answer, or the GM's Intel window), reveal the same facts on its PF2e Bestiary Tracking page. Only adds reveals; hiding a fact in Combater leaves the bestiary as it is. Creatures not yet in the bestiary are skipped."
       }
     },
     "Preflight": {

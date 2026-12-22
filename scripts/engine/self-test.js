@@ -23,6 +23,7 @@ await import("./self-test/sf2e-envoy.test.js");
 await import("./self-test/sf2e-automation.test.js");
 await import("./self-test/sf2e-solarian.test.js");
 await import("./self-test/bestiary.test.js");
+await import("./self-test/bestiary-reveal.test.js");
 await import("./self-test/pf2e-runtime.test.js");
 await import("./self-test/live-engine-matrix.test.js");
 await import("./self-test/planner-search.test.js");
