@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.12.1]
+
+### Fixed
+
+- **An action's own Stride isn't another action.** Moving your token for Doctor's Visitation ("You Stride, then use Battle Medicine") or Sudden Charge ("Stride twice") counted that move as a separate Stride, so the tracker charged an extra action. Those moves are now part of the action, whether you used it from the panel or the sheet. A further move still counts as its own Stride.
+- **Starlit Transformation makes no Strike itself.** Its starlight bolt is a later Strike action, but Combater read the action as an attack that includes a Strike. It's now a transformation, and the bolt is its own Strike.
+
 ## [3.12.0]
 
 ### Added
