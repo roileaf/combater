@@ -14639,6 +14639,22 @@ const changeShapeClassification = classifySystemAction({
 assert.equal(changeShapeClassification.role, "transformation");
 assert.equal(changeShapeClassification.activityProfile.includesStrike, false);
 
+// Starlit Transformation (PF2e's own text) transforms you; the starlight bolt it grants is a later,
+// separate Strike action, not part of this one.
+const starlitClassification = classifySystemAction({
+  name: "Starlit Transformation",
+  system: {
+    actionType: { value: "action" },
+    actions: { value: 1 },
+    traits: { value: ["arcane"] },
+    description: {
+      value: "<p><strong>Frequency</strong> once per hour</p><hr /><p><strong>Effect</strong> Light swirls around you, transforming your armor, clothing, and a single weapon in your possession into a specific alternate outfit. While your equipment might look dramatically different, it functions as normal. If someone attempts to discern your identity, they must use a @UUID[Compendium.pf2e.actionspf2e.Item.Seek] action to attempt a Perception check against your Deception DC, as if you were using the @UUID[Compendium.pf2e.actionspf2e.Item.Impersonate] action. You remain in your sentinel form for 10 minutes or until you use Starlit Transformation again to change back to your normal form.</p><p>While you're in sentinel form, your transformed weapon shines with starlight and gains a +1 status bonus to damage rolls with the weapon. You can fling bolts of starlight from your weapon with a Strike action, using your melee attack modifier with the weapon. These bolts deal 1d4 force damage, have a range of 60 feet, are affected by your weapon runes, and have the arcane and force traits.</p>",
+    },
+  },
+}, { actionCost: 1, type: "action" });
+assert.equal(starlitClassification.role, "transformation", "Starlit Transformation is a transformation");
+assert.notEqual(starlitClassification.activityProfile.includesStrike, true, "Starlit Transformation makes no Strike itself");
+
 const rageClassification = classifySystemAction({
   name: "Rage",
   system: {

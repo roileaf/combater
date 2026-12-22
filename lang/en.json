@@ -1133,7 +1133,8 @@
       "DefensiveActionImprovesSurvival": "Defensive action improves survival until the next turn.",
       "CommandSupportsAllies": "Command action lets an ally contribute this turn.",
       "CaptureActionCanRestrain": "Capture action can restrain or immobilize a target.",
-      "StanceProtects": "Stance protects rather than sets up attacks."
+      "StanceProtects": "Stance protects rather than sets up attacks.",
+      "TransformationGrantsStrike": "Transformation grants a Strike to use with a later action."
     },
     "SpellReason": {
       "SustainControl": "Sustained spell can keep a control effect active.",

@@ -996,7 +996,12 @@ function classifySystemActionBase(action, parsedCost) {
   const isFree = actionCost === 0;
   // A reaction's Trigger often names an enemy's Strike ("target of a physical ranged Strike"); that
   // Strike is not the actor's. Only a Strike named outside the Trigger makes it an attack.
-  const mentionsStrike = /\bstrikes?\b/.test(isReaction ? textWithoutTrigger(action) : text);
+  // A transformation that grants a Strike for later ("you can fling bolts of starlight ... with a
+  // Strike action": Starlit Transformation) makes no Strike itself.
+  const grantsLaterStrike = !isReaction && /\btransform/.test(text)
+    && /\byou can [^.]*\bwith a strike action\b/.test(text)
+    && !/\bstrikes?\b/.test(text.replace(/\bwith a strike action\b/g, ""));
+  const mentionsStrike = !grantsLaterStrike && /\bstrikes?\b/.test(isReaction ? textWithoutTrigger(action) : text);
   const offensive = category === "offensive" || traits.includes("attack") || mentionsStrike || Boolean(saveProfile || damageProfile);
 
   // "Summons two Medium undead entities": a summon, even when the text goes on to describe what the
@@ -1105,6 +1110,16 @@ function classifySystemActionBase(action, parsedCost) {
       gatingProfile,
       confidence: acSetupProfile.appliesCondition === "off-guard" ? "high" : "medium",
       reasons: [t("ActReason.ActionCanWeakenTarget", "Action can weaken target defenses before a Strike.")],
+    });
+  }
+
+  if (grantsLaterStrike) {
+    return inferred("transformation", {
+      activityProfile: { ...baseProfile(["transformation"]), polymorph: traits.includes("polymorph") },
+      targetingProfile: { self: true },
+      gatingProfile,
+      confidence: "medium",
+      reasons: [t("ActReason.TransformationGrantsStrike", "Transformation grants a Strike to use with a later action.")],
     });
   }
 
