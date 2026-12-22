@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  contextResourceHorizon,
   nextResourceHorizon,
   normalizeResourceHorizon,
   resourceHorizonAdjustment,
@@ -7,6 +8,23 @@ import {
   withResourceHorizon,
 } from '../../rules/resource-horizon.js';
 import { activatePanelRenderBindings } from '../../ui/panel/event-bindings.js';
+
+// Issue #25: the plan context's combatant is only { id, name, actor }, with no flags. A creature's
+// own horizon must still be read from its live combatant in the encounter.
+{
+  const savedGame = globalThis.game;
+  try {
+    const boss = { id: 'c-boss', flags: { 'pf2e-combater': { resourceHorizon: 'burst' } } };
+    const encounter = { id: 'combat-1', combatants: { get: (id) => (id === boss.id ? boss : null) } };
+    globalThis.game = { combat: encounter, combats: { get: (id) => (id === encounter.id ? encounter : null) } };
+    const read = { combat: { id: 'combat-1' }, combatant: { id: 'c-boss', name: 'Boss', actor: {} } };
+    assert.equal(contextResourceHorizon(read, 'normal'), 'burst', "the planner plans by the creature's own horizon");
+    assert.equal(contextResourceHorizon({ ...read, combatant: { id: 'c-minion' } }, 'conserve'), 'conserve', 'without its own, it follows the panel');
+    assert.equal(contextResourceHorizon(null, 'burst'), 'burst');
+  } finally {
+    globalThis.game = savedGame;
+  }
+}
 
 function context(mode, { enemies = 2, round = 1, hpPercent = 1, allyHpPercent = 1 } = {}) {
   return {

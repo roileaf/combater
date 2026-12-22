@@ -28,7 +28,7 @@ import { readSustainedSpellEntries } from "../../engine/sustained-spells.js";
 import { intelLedgerView, isNpcIntelTarget } from "../../rules/intel-ledger.js";
 import { tacticPersonalityView } from "../../rules/tactic-personality.js";
 import {
-  effectiveResourceHorizon,
+  contextResourceHorizon,
   resourceHorizonView,
   withResourceHorizon,
 } from "../../rules/resource-horizon.js";
@@ -355,7 +355,7 @@ export function reachSpellDraftStepActions(context, draft, actions, approachable
 export function preparePanelContext(panel) {
   const read = readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant, exact: panel.fixedCombatant === true });
   // A creature's own horizon (set by a script) wins over the panel's.
-  const context = trackedActionContext(withResourceHorizon(read, effectiveResourceHorizon(read?.combatant, panel.resourceHorizon)));
+  const context = trackedActionContext(withResourceHorizon(read, contextResourceHorizon(read, panel.resourceHorizon)));
   panel._context = context;
   panel._syncTurnIntentContext?.(context);
 

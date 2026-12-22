@@ -2,7 +2,7 @@ import { executeDraftStep } from "../engine/action/executor.js";
 import { actionBudget } from "../engine/action/budget.js";
 import { executionReadinessForStep, nextPendingExecutionStep } from "../engine/execution/state.js";
 import { MODULE_ID } from "../constants.js";
-import { RESOURCE_HORIZON_FLAG, RESOURCE_HORIZON_MODES, normalizeResourceHorizon } from "../rules/resource-horizon.js";
+import { RESOURCE_HORIZON_FLAG, RESOURCE_HORIZON_MODES, effectiveResourceHorizon } from "../rules/resource-horizon.js";
 import { TACTIC_CHANGED_HOOK, mergedTactic, mergedTurnIntent, planSetupOptions, tacticScope, tacticShape, tacticTarget, turnIntentShape } from "./plan-setup.js";
 import { API_VERSION, serializeDraft, serializeExecution, serializePlan } from "./shape.js";
 import { encounterOdds } from "../ui/encounter-odds.js";
@@ -282,8 +282,9 @@ export function createCombaterApi({
   }
 
   async function getResourceHorizon({ combatantId } = {}) {
-    const { panel } = await panelOf(combatantId);
-    return normalizeResourceHorizon(panel._context.resourceHorizon);
+    const { panel, combatant } = await panelOf(combatantId);
+    // The creature's own horizon, or the panel's when it has none: what it plans by (issue #25).
+    return effectiveResourceHorizon(combatant, panel.resourceHorizon);
   }
 
   // Kept on the combatant for this encounter; null goes back to the panel's own setting.
@@ -297,7 +298,7 @@ export function createCombaterApi({
       else await document.setFlag(MODULE_ID, RESOURCE_HORIZON_FLAG, mode);
       const { panel } = await panelOf(combatant.id);
       await replan(panel, "resource-horizon");
-      return normalizeResourceHorizon(panel._context.resourceHorizon);
+      return effectiveResourceHorizon(combatant, panel.resourceHorizon);
     });
   }
 

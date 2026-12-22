@@ -129,6 +129,16 @@ export function effectiveResourceHorizon(combatant, fallback) {
   return combatantResourceHorizon(combatant) ?? normalizeResourceHorizon(fallback);
 }
 
+// The horizon a read plan context plans by. Its combatant is a plain { id, name, actor } with no
+// flags (issue #25), so the creature's own horizon is read from the live combatant in its encounter.
+export function contextResourceHorizon(context, fallback) {
+  const id = context?.combatant?.id;
+  const game = globalThis.game;
+  const encounter = (context?.combat?.id && game?.combats?.get?.(context.combat.id)) || game?.combat;
+  const live = id ? encounter?.combatants?.get?.(id) : null;
+  return effectiveResourceHorizon(live ?? context?.combatant, fallback);
+}
+
 export function resourceHorizonDescription(mode) {
   return {
     conserve: t('ResourceHorizon.ConserveDescription', 'Favors renewable actions and protects scarce resources (spell slots, focus points, consumables) for later rounds.'),

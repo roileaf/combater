@@ -51,7 +51,8 @@ try {
       async refresh(source) {
         refreshed.push(source);
         const context = contextFor(combatant);
-        this._context = { ...context, resourceHorizon: effectiveResourceHorizon(combatant, "normal") };
+        // As the real panel's context: the panel's own horizon, whatever the creature's flag says.
+        this._context = { ...context, resourceHorizon: "normal" };
       },
       async _setTurnIntent(intent) { this._turnIntent = intent; await this.refresh("turn-intent-update"); },
     };
@@ -137,7 +138,7 @@ try {
   assert.equal(await api.getResourceHorizon({ combatantId: "c-rat" }), "normal");
   assert.equal(await api.setResourceHorizon({ combatantId: "c-rat", mode: "burst" }), "burst");
   assert.equal(rat.getFlag(MODULE_ID, "resourceHorizon"), "burst", "kept on the combatant, for this encounter");
-  assert.equal(panels.get("c-rat")._context.resourceHorizon, "burst", "the planner sees it at once");
+  assert.equal(await api.getResourceHorizon({ combatantId: "c-rat" }), "burst", "issue #25: get reads the creature's own horizon");
   assert.equal(await api.getResourceHorizon({ combatantId: "c-fighter" }), "normal");
   assert.equal(effectiveResourceHorizon(fighter, "conserve"), "conserve", "without its own, a creature follows the panel");
   await assert.rejects(api.setResourceHorizon({ combatantId: "c-rat", mode: "reckless" }), /conserve, normal or burst/);

@@ -73,7 +73,7 @@ import {
 } from "./minion-step-helpers.js";
 import { t } from "../../i18n.js";
 import { nextTacticalRouteMode, tacticalRouteModeForStep } from "../../rules/tactical-routes.js";
-import { effectiveResourceHorizon, withResourceHorizon } from "../../rules/resource-horizon.js";
+import { contextResourceHorizon, withResourceHorizon } from "../../rules/resource-horizon.js";
 
 // Reads/writes route to the shared draft when the GM is editing or executing a player plan;
 // otherwise they use the local per-user draft.
@@ -1384,7 +1384,7 @@ function sameItemUse(candidate, step) {
 function rebuildPanelAutoFillContext(panel, draft = null, targetKey = "") {
   const read = readCombatContext(panel.refreshSource, { combatant: panel._selectedCombatant, exact: panel.fixedCombatant === true });
   // A creature's own horizon (set by a script) wins over the panel's.
-  const context = trackedActionContext(withResourceHorizon(read, effectiveResourceHorizon(read?.combatant, panel.resourceHorizon)));
+  const context = trackedActionContext(withResourceHorizon(read, contextResourceHorizon(read, panel.resourceHorizon)));
   if (!context) return null;
   panel._syncTurnIntentContext?.(context);
   const intentContext = withTurnIntent(context, panel._turnIntent);
