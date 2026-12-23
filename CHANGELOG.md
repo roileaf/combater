@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.14.0]
+
+### Added
+
+- **API: the GM's Intel editor for other HUDs.** `turn.canEditIntel(actor)` says whether this user can edit what the party knows about a creature; `turn.editIntel(actor)` opens the editor, as the GM's brain on the combat tracker does. PF2e Docker uses it for a brain button in its dock. See API.md.
+
 ## [3.13.0]
 
 ### Added
