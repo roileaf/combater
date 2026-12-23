@@ -181,7 +181,7 @@ export async function handlePf2eHudRecallKnowledge(message, {
     return { completed: false, reason: "blocked" };
   }
   if (!isGM && !hasActiveGM) {
-    notify("warn", t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM and socketlib."));
+    notify("warn", t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM."));
     return { completed: false, reason: "no-gm" };
   }
   const question = await promptQuestion({
@@ -209,7 +209,7 @@ export async function handlePf2eHudRecallKnowledge(message, {
     result = await requestGm(payload);
   }
   if (!result?.completed) {
-    notify("warn", result?.reason ?? t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM and socketlib."));
+    notify("warn", result?.reason ?? t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM."));
   }
   return result ?? null;
 }

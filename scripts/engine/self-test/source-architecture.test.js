@@ -1003,8 +1003,8 @@ assert.ok(
   "a player's Retch result should be ruled by the GM after the roll",
 );
 assert.ok(
-  /socketlib\.ready[\s\S]*registerModule[\s\S]*socket\.register\("promptRetchDc"/.test(mainSource),
-  "main should register Retch adjudication handlers with socketlib",
+  /registerSocketHandlers\(\{\s*queries: \{[\s\S]*promptRetchDc,/.test(mainSource),
+  "main should register Retch adjudication handlers as user queries",
 );
 assert.ok(mainSource.includes("promptUnsustainedSpellCleanup"), "turn changes should prompt cleanup for unsustained spells");
 for (const oldTabId of ["plan", "alternatives", "debug"]) {

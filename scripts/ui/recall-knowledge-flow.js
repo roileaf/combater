@@ -19,7 +19,7 @@ export function recallKnowledgeBlockedText() {
 }
 
 function gmUnavailableText() {
-  return t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM and socketlib.");
+  return t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM.");
 }
 
 // Asks and rolls. Returns the roll's result (which may have failed) with the payload the GM rules on,

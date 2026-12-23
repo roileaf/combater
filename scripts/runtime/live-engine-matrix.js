@@ -252,7 +252,7 @@ export function createLiveEngineMatrix(adapter) {
     ));
 
     if (!adapter.socketReady()) {
-      results.push(result("socket-round-trip", "failed", "socketlib is not ready."));
+      results.push(result("socket-round-trip", "failed", "User queries are not ready."));
     } else {
       const nonce = adapter.randomId();
       const response = await adapter.socketPing({ nonce });
@@ -260,7 +260,7 @@ export function createLiveEngineMatrix(adapter) {
       results.push(result(
         "socket-round-trip",
         socketPassed ? "passed" : "failed",
-        socketPassed ? "socketlib GM round trip passed." : "socketlib GM round trip failed.",
+        socketPassed ? "GM query round trip passed." : "GM query round trip failed.",
         { gmUserId: String(response?.userId ?? "") },
       ));
     }

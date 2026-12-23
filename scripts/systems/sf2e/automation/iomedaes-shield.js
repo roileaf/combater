@@ -60,7 +60,7 @@ function effectForKind(kind, caster) {
 const hasImmunity = (actor) => [...(actor?.items ?? [])].some((item) => item.type === "effect" && item.slug === IMMUNITY_SLUG);
 
 // GM side of the socket: put the shield or its immunity on an actor the requesting player doesn't own.
-// A plain function: socketlib calls it with `this.socketdata.userId` naming the requester, who must
+// A plain function: socket.js calls it with `this.socketdata.userId` naming the requester, who must
 // own the caster. The client writes the immunity first, so a shield is refused without one and a
 // second immunity is refused, which keeps a crafted request from stacking shields.
 export async function applySf2eEffect({ actorUuid, casterUuid, kind } = {}) {

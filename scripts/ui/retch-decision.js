@@ -2,7 +2,7 @@ import { t } from "../i18n.js";
 
 // Retch's Fortitude save is rolled against the DC of the effect that sickened the actor — and only
 // the GM knows that DC and owns the final ruling. The flow is: GM sets the DC -> the player rolls
-// the save -> GM sets the result. The player↔GM hand-off runs over socketlib (see scripts/socket.js
+// the save -> GM sets the result. The player↔GM hand-off runs over user queries (see scripts/socket.js
 // and the registration in main.js): these prompt functions are registered as the GM-side handlers
 // and are also called directly when a GM executes Retch itself. Returns:
 //   promptRetchDc     -> a DC number, or null if dismissed
@@ -30,7 +30,7 @@ function degreeHint(rolled) {
 }
 
 // GM: ask for the DC of the effect that sickened the actor. Resolves to a DC number, or null when
-// dismissed. Registered as the socketlib "promptRetchDc" handler and called directly by a GM.
+// dismissed. Registered as the "promptRetchDc" query and called directly by a GM.
 export async function promptRetchDc({ actorName } = {}) {
   const name = actorName ?? t("Dialog.Retch.DefaultActor", "the creature");
   const message = t("Dialog.Retch.DcMessage", "Set {actor}'s Retch save DC (the DC of the effect that sickened them).", { actor: name });
@@ -56,7 +56,7 @@ export async function promptRetchDc({ actorName } = {}) {
 
 // GM: rule on the result of the save the player just rolled (the rolled degree, if known, pre-selects
 // the matching button). Resolves to { succeeded, critical } or null when dismissed. Registered as the
-// socketlib "promptRetchResult" handler and called directly by a GM.
+// "promptRetchResult" query and called directly by a GM.
 export async function promptRetchResult({ actorName, rolled } = {}) {
   const name = actorName ?? t("Dialog.Retch.DefaultActor", "the creature");
   const hint = degreeHint(rolled);

@@ -248,7 +248,7 @@ async function runSpecial(testCase, fixture) {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     if (!shared?.value)
-      throw Error('Player draft did not reach GM-owned actor flag through socketlib');
+      throw Error('Player draft did not reach GM-owned actor flag through the socket');
     result.gmSharedDraft = shared.value;
   }
   return result;

@@ -101,7 +101,7 @@ Read-only smoke report over the actually installed Foundry and PF2e manifests an
 _Avoid_: package-script source grep, duplicated version comparison, claiming artifact inspection executes live movement or sockets
 
 **Live engine matrix**:
-Authenticated in-world diagnostic behind `runLiveEngineMatrix(options)`. It owns ready-world and PF2e-action checks, a socketlib GM ping, and GM-only opt-in multi-waypoint movement measurement, hook/history/region observation, recorded Undo, and emergency origin restoration. Production and fixture adapters meet the same small interface.
+Authenticated in-world diagnostic behind `runLiveEngineMatrix(options)`. It owns ready-world and PF2e-action checks, a GM query ping, and GM-only opt-in multi-waypoint movement measurement, hook/history/region observation, recorded Undo, and emergency origin restoration. Production and fixture adapters meet the same small interface.
 _Avoid_: ad-hoc console movement test, source inspection presented as live behavior, automatic token mutation, live test without guaranteed cleanup
 
 **Native outcome ranking**:

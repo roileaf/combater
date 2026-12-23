@@ -37,12 +37,6 @@
           "verified": "6.1.2"
         }
       }
-    ],
-    "requires": [
-      {
-        "id": "socketlib",
-        "type": "module"
-      }
     ]
   },
   "esmodules": [

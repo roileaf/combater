@@ -59,7 +59,7 @@ async function promptRecoveryHelp(recovery, { asGm = false } = {}) {
 
 // GM: rule on a player's assisted recovery. Resolves to { dc } (the damage's own DC, or the fitting
 // one), { autoEnd: true } when the help ends it outright, or { cancelled: true } when it doesn't
-// count. Registered as the socketlib "promptRecoveryDc" handler.
+// count. Registered as the "promptRecoveryDc" query.
 export async function promptRecoveryDc({ actorName = "", allyName = "", damage = "", dc = RECOVERY_DC } = {}) {
   const base = Number(dc) || RECOVERY_DC;
   const fitting = fittingRecoveryDc(base);
@@ -117,7 +117,7 @@ export async function chooseRecovery({ actorName, recovery, onWaiting = null }) 
 }
 
 // GM: end persistent damage after a player's successful assisted recovery. Only ever deletes a
-// persistent damage condition. Registered as the socketlib "endPersistentDamage" handler.
+// persistent damage condition. Registered as the "endPersistentDamage" query.
 export async function endPersistentDamageRequest({ conditionUuid } = {}) {
   const condition = conditionUuid ? await globalThis.fromUuid?.(conditionUuid) : null;
   if ((condition?.slug ?? condition?.system?.slug) !== "persistent-damage" || typeof condition.delete !== "function") return false;

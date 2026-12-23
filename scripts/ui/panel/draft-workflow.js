@@ -1798,7 +1798,7 @@ export async function syncPanelDraftToGM(panel, { notify = false } = {}) {
     };
 
     if (!shareDraftPlan(payload)) {
-      console.warn(`${MODULE_ID} | Cannot sync plan: socketlib is not available.`);
+      console.warn(`${MODULE_ID} | Cannot sync plan: the socket is not available.`);
       if (notify) globalThis.ui?.notifications?.warn?.(t("Notify.SyncNoSocket", "Cannot sync plan with GM: Foundry socket is not available."));
       return false;
     }

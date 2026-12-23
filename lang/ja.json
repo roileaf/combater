@@ -1332,7 +1332,7 @@
       "DieUnavailable": "〈知識を思い出す〉のd20の結果が取得できない。",
       "DocumentsUnavailable": "〈知識を思い出す〉のアクターまたは対象が利用できない。",
       "DubiousKnowledgeGM": "「不確かな知識」：正しい答えと誤った答えを1つずつ手動で伝えること。プランナーの情報はどちらが真実か判別できないよう変更されない。",
-      "GMUnavailable": "〈知識を思い出す〉にはアクティブなGMとsocketlibが必要。",
+      "GMUnavailable": "〈知識を思い出す〉にはアクティブなGMが必要。",
       "IntelRevealed": "GMが〈知識を思い出す〉の事実を{count}件、情報に追加した。",
       "ManualUndo": "〈知識を思い出す〉の試行状態と公開済み情報は、GMが手動で取り消す必要がある。",
       "NativeUnavailable": "Foundryの〈知識を思い出す〉ロールが利用できない。",

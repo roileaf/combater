@@ -24,7 +24,7 @@ import { collectionValues } from "./foundry-data.js";
 import { clearMovementCollisionCache } from "./readers/action/reach.js";
 import { promptRetchDc, promptRetchResult } from "./ui/retch-decision.js";
 import { MinimalPartsMenu } from "./ui/minimal-parts-menu.js";
-import { setSocket } from "./socket.js";
+import { canQueryUsers, registerSocketHandlers } from "./socket.js";
 import { t, brandLoadedTranslations } from "./i18n.js";
 import { documentRelevantToContext } from "./state/context-relevance.js";
 import { changeOnlyTouchesForeignFlags, panelRefreshDeferred, queuedRefreshAlreadyCovered } from "./state/panel-refresh-gate.js";
@@ -622,7 +622,7 @@ Hooks.on("pf2e-combater.componentsChanged", () => {
   Hooks.callAll("pf2e-combater.panelModeChanged");
 });
 
-// GM-side handler for a player's shared draft plan (runs on each GM via socketlib.executeForAllGMs).
+// GM-side handler for a player's shared draft plan (runs on each GM's client).
 function receiveSharedDraft(payload) {
   if (game.user?.isGM !== true) return;
   writeSharedDraftPlanPayload(payload);
@@ -632,28 +632,30 @@ function receiveSharedDraft(payload) {
   }
 }
 
-// socketlib owns the player↔GM transport (Retch adjudication, shared-plan sync). Register our
-// handlers as soon as it's ready; the typed callers in scripts/socket.js use this instance.
-Hooks.once("socketlib.ready", () => {
-  const socket = globalThis.socketlib?.registerModule?.(MODULE_ID);
-  if (!socket) {
-    console.warn("PF2e Combater | socketlib unavailable — GM round-trips will fall back to local prompts");
-    return;
-  }
-  socket.register("promptRetchDc", promptRetchDc);
-  socket.register("promptRetchResult", promptRetchResult);
-  socket.register("resolveRecallKnowledge", resolveRecallKnowledgeRequest);
-  socket.register("applyAidEffect", applyAidEffect);
-  socket.register("applySf2eEffect", applySf2eEffect);
-  socket.register("promptAidDc", promptAidDc);
-  socket.register("promptRecoveryDc", promptRecoveryDc);
-  socket.register("endPersistentDamage", endPersistentDamageRequest);
-  socket.register("receiveSharedDraft", receiveSharedDraft);
-  socket.register("liveEngineMatrixPing", respondLiveEngineMatrixPing);
-  socket.register("turnControl", handleTurnControl);
-  socket.register("showKnowledgeReveal", showKnowledgeReveal);
-  socket.register("reactionPromptResolve", handleReactionPromptResolve);
-  setSocket(socket);
+// The handlers behind the typed callers in scripts/socket.js. Queries must exist before a client is
+// asked, so they register on init.
+Hooks.once("init", () => registerSocketHandlers({
+  queries: {
+    promptRetchDc,
+    promptRetchResult,
+    resolveRecallKnowledge: resolveRecallKnowledgeRequest,
+    applyAidEffect,
+    applySf2eEffect,
+    promptAidDc,
+    promptRecoveryDc,
+    endPersistentDamage: endPersistentDamageRequest,
+    liveEngineMatrixPing: respondLiveEngineMatrixPing,
+    turnControl: handleTurnControl,
+    showKnowledgeReveal,
+    reactionPromptResolve: handleReactionPromptResolve,
+  },
+  gmBroadcasts: { receiveSharedDraft },
+}));
+
+// Turn controls and GM rulings are queries, so say why they're off when the GM removed the permission.
+Hooks.once("ready", () => {
+  if (canQueryUsers() || !playerAccessAllowed()) return;
+  ui?.notifications?.warn?.(t("Notify.QueryPermission", "PF2e Combater can't ask the GM for you: your role lacks Foundry's Query User permission. A GM can grant it in the permission settings."));
 });
 
 // The GM can lock players out of the panel mid-session; each player's own client reacts by

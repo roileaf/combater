@@ -144,7 +144,7 @@ export function preflight() {
   if (!game.ready || !canvas.ready) throw Error('Foundry canvas is not ready');
   if (game.system.id !== 'pf2e') throw Error('PF2e world required');
   if (!game.modules.get(MODULE)?.active) throw Error('PF2e Combater must be enabled');
-  if (!game.modules.get('socketlib')?.active) throw Error('socketlib must be enabled');
+  if (!(`${MODULE}.turnControl` in CONFIG.queries)) throw Error('PF2e Combater queries are not registered');
   return {
     world: game.world.id,
     user: game.user.id,
@@ -437,7 +437,7 @@ export async function runFeature({ name, fixture }) {
     case 'environment-contract': {
       const module = game.modules.get(MODULE);
       requireCondition(module?.api?.runLiveEngineMatrix, 'Public live engine matrix API missing');
-      requireCondition(game.modules.get('socketlib')?.active, 'socketlib inactive');
+      requireCondition(`${MODULE}.turnControl` in CONFIG.queries, 'Combater queries missing');
       const report = await module.api.runLiveEngineMatrix();
       requireCondition(
         report?.ok === true,
@@ -854,7 +854,7 @@ export async function runFeature({ name, fixture }) {
       const actor = game.actors.get(fixture.actors.hero);
       details.shared = actor.getFlag(MODULE, 'sharedDraftPlans') ?? null;
       requireCondition(
-        details.shared || game.modules.get('socketlib')?.active,
+        details.shared || game.user.hasPermission('QUERY_USER'),
         'Player draft neither persisted nor had socket transport',
       );
       break;

@@ -950,6 +950,7 @@
       "NotEnoughActions": "Not enough actions remaining.",
       "SustainUnavailable": "Sustain a Spell is not available.",
       "RevertBeforeReorder": "Revert executed steps before reordering.",
+      "QueryPermission": "PF2e Combater can't ask the GM for you: your role lacks Foundry's Query User permission. A GM can grant it in the permission settings.",
       "SyncNoSocket": "Cannot sync plan with GM: Foundry socket is not available.",
       "PlanShared": "Plan shared with GM.",
       "SyncFailed": "Could not sync plan with GM.",
@@ -2107,7 +2108,7 @@
     "RecallKnowledge": {
       "TargetRequired": "Choose a creature target before using Recall Knowledge.",
       "Blocked": "A failed Recall Knowledge check prevents further attempts against this creature.",
-      "GMUnavailable": "Recall Knowledge requires an active GM and socketlib.",
+      "GMUnavailable": "Recall Knowledge requires an active GM.",
       "DocumentsUnavailable": "Recall Knowledge actor or target is unavailable.",
       "WaitingGM": "Roll sent. Waiting for the GM to adjudicate Recall Knowledge.",
       "IntelRevealed": "GM added {count} Recall Knowledge fact(s) to Intel.",

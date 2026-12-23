@@ -1795,11 +1795,11 @@ try {
   assert.deepEqual(await promptRetchResult({ rolled: { succeeded: true, critical: true } }), { succeeded: true, critical: true }, "headless promptRetchResult settles to the rolled degree");
   assert.deepEqual(await promptRetchResult({}), { succeeded: false, critical: false }, "headless promptRetchResult with no roll is no reduction");
 
-  // Retch is routed to the active GM over socketlib (executeAsGM), which runs the registered prompt
+  // Retch is routed to the active GM over a user query (executeAsGM), which runs the registered prompt
   // on the GM and returns its result. The typed callers in scripts/socket.js wrap that, returning
-  // null when socketlib isn't ready so the panel falls back to a local prompt.
-  assert.equal(await requestRetchDc({ actorName: "Ezren" }), null, "no socketlib → DC request returns null (local fallback)");
-  assert.equal(await requestRetchResult({ actorName: "Ezren" }), null, "no socketlib → result request returns null (local fallback)");
+  // null when the socket isn't ready so the panel falls back to a local prompt.
+  assert.equal(await requestRetchDc({ actorName: "Ezren" }), null, "no socket → DC request returns null (local fallback)");
+  assert.equal(await requestRetchResult({ actorName: "Ezren" }), null, "no socket → result request returns null (local fallback)");
 
   const socketCalls = [];
   const sharedDraftCalls = [];
@@ -1823,7 +1823,7 @@ try {
 
     // A handler that throws (e.g. no GM connected) degrades to null rather than rejecting.
     setSocket({ executeAsGM: async () => { throw new Error("No GM connected"); }, executeForAllGMs: () => { } });
-    assert.equal(await requestRetchDc({ actorName: "Ezren" }), null, "a socketlib error (no GM) resolves to null so the caller can fall back");
+    assert.equal(await requestRetchDc({ actorName: "Ezren" }), null, "a socket error (no GM) resolves to null so the caller can fall back");
   } finally {
     setSocket(null);
   }

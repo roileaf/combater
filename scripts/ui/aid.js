@@ -82,7 +82,7 @@ function readDc(button) {
 }
 
 // GM: set the DC for the check a player chose. Resolves to { dc }, or { cancelled: true } when the
-// GM refuses the help. Registered as the socketlib "promptAidDc" handler.
+// GM refuses the help. Registered as the "promptAidDc" query.
 export async function promptAidDc({ actorName = "", allyName = "", checkLabel = "", aidedLabel = "" } = {}) {
   const message = allyName
     ? t("TurnControls.AidDcMessageAlly", "{actor} Aids {ally}'s {aided} with {check}.", { actor: actorName, ally: allyName, aided: aidedLabel, check: checkLabel })

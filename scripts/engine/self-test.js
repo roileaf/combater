@@ -214,6 +214,7 @@ await import("./self-test/turn-start-auto-fill.test.js");
 await import("./self-test/scripting-api.test.js");
 await import("./self-test/hud-api.test.js");
 await import("./self-test/recall-knowledge-api.test.js");
+await import("./self-test/native-socket.test.js");
 await import("./self-test/turn-reaction-api.test.js");
 await import("./self-test/untracked-uses.test.js");
 await import("./self-test/plan-reuse.test.js");

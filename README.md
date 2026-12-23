@@ -26,9 +26,9 @@ Use any one without the others: a table that only wants the tracker can switch t
 1. In Foundry, open **Add-on Modules → Install Module**.
 2. Search for **PF2e Combater**, or paste the manifest URL:
    `https://github.com/roileaf/pf2e-combater/releases/latest/download/module.json`
-3. Enable **PF2e Combater** and **socketlib** in your world.
+3. Enable **PF2e Combater** in your world.
 
-**Requires** Foundry VTT v14, the Pathfinder 2e, Starfinder 2e or D&D 5e (5.0+) system, and socketlib. See [Installation and Requirements](https://github.com/roileaf/pf2e-combater/wiki/Installation-and-Requirements).
+**Requires** Foundry VTT v14 and the Pathfinder 2e, Starfinder 2e or D&D 5e (5.0+) system. See [Installation and Requirements](https://github.com/roileaf/pf2e-combater/wiki/Installation-and-Requirements).
 
 ## Quick start
 

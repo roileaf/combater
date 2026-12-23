@@ -10,7 +10,7 @@ const OGRE_TOKEN = "Scene.s.Token.ogre";
 const OGRE_ACTOR = `${OGRE_TOKEN}.Actor.ogre`;
 const HERO_SYNTHETIC = "Scene.s.Token.hero.Actor.hero";
 const BLOCKED = "A failed Recall Knowledge check prevents further attempts against this creature.";
-const NO_GM = "Recall Knowledge requires an active GM and socketlib.";
+const NO_GM = "Recall Knowledge requires an active GM.";
 const WAITING = "Roll sent. Waiting for the GM to adjudicate Recall Knowledge.";
 
 const globals = ["game", "ui", "Hooks", "foundry", "fromUuid", "fromUuidSync", "Roll", "ChatMessage", "getDocumentClass"];

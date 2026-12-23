@@ -37,7 +37,7 @@ function isActiveGM() {
 }
 
 /**
- * GM side: record a row as used or skipped. socketlib supplies the sender on `this`; the request's
+ * GM side: record a row as used or skipped. socket.js supplies the sender on `this`; the request's
  * own fields are never trusted for who is asking.
  */
 export async function handleReactionPromptResolve(payload = {}) {

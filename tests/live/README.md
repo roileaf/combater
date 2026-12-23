@@ -2,11 +2,11 @@
 
 Live tests use same safety/configuration model as PF2e Visioner: visible Playwright Chromium, separate GM and player browser contexts, disposable-world guard, source fingerprint, per-case screenshots, JSON report, atomic runner lock, and write-ahead recovery journal.
 
-Tests run only against a running Foundry 14 / PF2e world with source checkout of PF2e Combater and socketlib enabled. Runner never starts Foundry, switches worlds, touches campaign documents, runs in GitHub Actions, or enters release ZIP.
+Tests run only against a running Foundry 14 / PF2e world with source checkout of PF2e Combater enabled. Runner never starts Foundry, switches worlds, touches campaign documents, runs in GitHub Actions, or enters release ZIP.
 
 ## First run
 
-1. Use shared disposable world with ID `visioner-qa`. Enable PF2e Combater and socketlib.
+1. Use shared disposable world with ID `visioner-qa`. Enable PF2e Combater.
 2. Create password-protected GM plus separate player account. Player may have confirmed blank password.
 3. Run `npm ci`, then `npx playwright install chromium` once.
 4. Launch `combater-qa`, close other sessions using test accounts, then run `npm run test:live:full`.

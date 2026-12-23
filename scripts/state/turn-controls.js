@@ -451,7 +451,7 @@ export function sendTurnControlRequest(request) {
     : requestTurnControl(request);
 }
 
-// socketlib supplies the sender on `this`; never accept an actor/user identity
+// socket.js supplies the sender on `this`; never accept an actor/user identity
 // from the request as permission to mutate the encounter. Serialize double-clicks.
 export function handleTurnControl(request = {}) {
   const senderId = this?.socketdata?.userId ?? globalThis.game?.user?.id;
