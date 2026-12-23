@@ -236,6 +236,18 @@ try {
     assert.equal(await api.showIntel(ogreToken), false);
     assert.equal(await setup({ system: "dnd5e" }).api.showIntel(ogreToken), false);
   }
+  // The Intel editor is the GM's, for NPCs, while Intel is on.
+  {
+    const can = (options) => { const { api, ogreToken } = setup({ isGM: true, ...options }); return api.canEditIntel(ogreToken.actor); };
+    assert.equal(can({}), true);
+    assert.equal(can({ isGM: false }), false, "a player");
+    assert.equal(can({ targetType: "character" }), false, "not an NPC");
+    assert.equal(can({ system: "dnd5e" }), false);
+    assert.equal(can({ settings: { [SETTINGS.componentIntel]: false } }), false, "Intel switched off");
+    assert.equal(setup({ isGM: true }).api.canEditIntel(null), false);
+    const { api, ogreToken } = setup();
+    assert.equal(await api.editIntel(ogreToken.actor), false, "opens nothing for a player");
+  }
 } finally {
   setSocket(null);
   for (const name of globals) globalThis[name] = previous[name];

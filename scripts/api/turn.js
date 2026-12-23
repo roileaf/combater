@@ -182,6 +182,18 @@ async function showIntel(token) {
   return true;
 }
 
+// Whether this user can open the Intel editor for an actor: the GM, for an NPC, with Intel switched on.
+function canEditIntel(actor) {
+  return globalThis.game?.user?.isGM === true && !isDnd5e() && intelAccessAllowed() && Boolean(actor) && isNpcIntelTarget({ actor });
+}
+
+// Opens the GM's Intel editor for an actor, as the brain on the combat tracker does. False when it can't.
+async function editIntel(actor) {
+  if (!canEditIntel(actor)) return false;
+  const { openRecallKnowledgeIntelWindow } = await import("../ui/recall-knowledge.js");
+  return openRecallKnowledgeIntelWindow(actor, { preselectIdentity: false });
+}
+
 function loadedDocument(uuid, documentName) {
   try {
     const document = globalThis.fromUuidSync?.(uuid);
@@ -531,5 +543,5 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, intel, showIntel, recallOffer, recall });
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, intel, showIntel, canEditIntel, editIntel, recallOffer, recall });
 }
