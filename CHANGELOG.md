@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.15.0]
+
+### Changed
+
+- **socketlib is no longer needed** ([#26](https://github.com/roileaf/combater/issues/26)). Combater now talks between players and the GM with Foundry's own queries and sockets, so there is one less module to install; you can turn socketlib off if nothing else uses it. **Everyone at the table has to reload after updating**, because a client still on the old version can't reach one on the new version.
+- A request that waits on someone, such as a GM's DC prompt, now ends when that person disconnects.
+- Players need Foundry's *Query User* permission, which every player role has by default. If a GM has removed it, Combater warns the player when the world loads.
+
 ## [3.14.0]
 
 ### Added
