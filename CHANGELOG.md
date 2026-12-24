@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **API: readied actions and prepared Aid for other HUDs.** `turn.readied(combatantId)` tells what a creature still holds, `turn.useReadied` and `turn.clearReadied` use it or let it go, and `turn.prepareAid` leaves an Aid waiting for an ally. PF2e Docker uses them for its Ready and Aid cards. See API.md.
+
 ## [3.15.0]
 
 ### Changed

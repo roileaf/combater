@@ -1,7 +1,7 @@
 import { isDnd5e } from "../system.js";
 import { componentEnabled, intelAccessAllowed, playerAccessAllowed, trackerOnlyMode } from "../settings.js";
 import { adjustTrackedActions, trackedActionContext } from "../state/action-tracker.js";
-import { attacksThisTurn, delayedTurn, ownsTurn, turnIdentity } from "../state/turn-controls.js";
+import { attacksThisTurn, delayedTurn, ownsTurn, readiedAction, turnIdentity } from "../state/turn-controls.js";
 import { actionTrackerView } from "../ui/panel/action-tracker.js";
 import { runTurnControl, sendTurnControl, turnControlsView } from "../ui/panel/turn-controls.js";
 import { autoFillAllowed } from "../ui/panel/auto-fill-access.js";
@@ -166,6 +166,16 @@ function waiting(combatantId) {
     label: view.waitingLabel, hint: view.waitingHint ?? "",
     rejoin: view.rejoin ? { label: view.rejoin.label, hint: view.rejoin.tooltip ?? "" } : null,
   };
+}
+
+// The readied action or prepared Aid this creature still holds, or null. Its owner's (and the GM's) to see.
+function readied(combatantId) {
+  if (isDnd5e() || !playerAccessAllowed()) return null;
+  const combatant = ownedCombatant(combatantId);
+  const ready = readiedAction(combatant);
+  if (!ready) return null;
+  const aid = ready.aid ? { allyUuid: ready.aid.allyUuid || null, allyName: ready.aid.allyName || "" } : null;
+  return { label: ready.label, strike: ready.strike ?? null, mapIndex: ready.mapIndex ?? 0, round: ready.round ?? null, aid };
 }
 
 function intel(token) {
@@ -502,6 +512,42 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     });
   }
 
+  // Uses the readied action as the creature's reaction, as Use in the panel does. False when nothing came of it.
+  function useReadied(combatantId, event = null) {
+    if (!readied(combatantId)) return Promise.resolve(false);
+    return runReadied(combatantId, "ready-use", event);
+  }
+
+  // Lets the readied action or prepared Aid go. No reaction is spent.
+  function clearReadied(combatantId) {
+    if (!readied(combatantId)) return Promise.resolve(false);
+    return runReadied(combatantId, "ready-clear");
+  }
+
+  function runReadied(combatantId, action, event = null) {
+    return once(async () => {
+      try {
+        await runTurnControl(await panelFor(ownedCombatant(combatantId)), { action, readiedId: combatantId }, event ?? {});
+        return !readied(combatantId);
+      } catch (error) {
+        globalThis.ui?.notifications?.warn?.(error.message);
+        return false;
+      }
+    });
+  }
+
+  // Leaves an Aid reaction waiting for that ally, as Prepare to Aid does. The action is the caller's to spend.
+  async function prepareAid(combatantId, { allyUuid = "", allyName = "" } = {}) {
+    if (isDnd5e() || !playerAccessAllowed() || !ownedCombatant(combatantId)) return false;
+    try {
+      await sendTurnControl({ ...turnIdentity(globalThis.game.combat), action: "prepare-aid", readiedId: combatantId, allyUuid, allyName });
+      return true;
+    } catch (error) {
+      globalThis.ui?.notifications?.warn?.(error.message);
+      return false;
+    }
+  }
+
   // Asks the question and posts the secret roll. True once it is posted: the GM rules in the background,
   // and the action is the caller's to spend. False when nothing was rolled.
   let recalling = false;
@@ -543,5 +589,5 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, intel, showIntel, canEditIntel, editIntel, recallOffer, recall });
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, readied, useReadied, clearReadied, prepareAid, intel, showIntel, canEditIntel, editIntel, recallOffer, recall });
 }
