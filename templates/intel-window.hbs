@@ -188,7 +188,7 @@
                       <div class="combater-intel-false-draft" data-intel-false-draft hidden>
                         <span class="combater-intel-false-draft-label"><i class="fa-solid fa-triangle-exclamation"></i> {{falseInformationLabel}}</span>
                         <select data-intel-false-fact aria-label="{{falseInformationLabel}}">
-                          <option value="">Choose false {{label}} fact</option>
+                          {{#unless falseSingleOption}}<option value="">Choose false {{label}} fact</option>{{/unless}}
                           {{#each falseOptions}}<option value="{{id}}">{{label}}</option>{{/each}}
                         </select>
                         {{#if falseHasValue}}

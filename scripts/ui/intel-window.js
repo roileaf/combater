@@ -125,6 +125,7 @@ function localizedConfigOptions(mapNames, fallback = []) {
 }
 
 function falseFactOptions(categoryId) {
+  if (categoryId === "ac") return [{ id: "ac", label: t("Intel.ArmorClass", "AC") }];
   if (categoryId === "saves") return ["fortitude", "reflex", "will"].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
   if (categoryId === "perception") return [{ id: "perception", label: t("Intel.Perception", "Perception") }];
   if (categoryId === "identity" || categoryId === "traits") {
@@ -322,7 +323,7 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
   }
   const falseValueKind = ["saves", "perception"].includes(category.id)
     ? "dc"
-    : (["weaknesses", "resistances", "skills"].includes(category.id) ? "amount" : "none");
+    : (["ac", "weaknesses", "resistances", "skills"].includes(category.id) ? "amount" : "none");
   const requested = editable && (entry.requestedCategories ?? []).includes(category.id);
   return {
     ...category,
@@ -388,6 +389,8 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
         ].filter(Boolean).join(" · "),
       })),
     falseOptions,
+    // AC and Perception have one fact: it's picked already, only the number is asked.
+    falseSingleOption: falseOptions.length === 1,
     falseHasValue: falseValueKind !== "none",
     falseIsDc: falseValueKind === "dc",
     canRevealFalseInformation,
@@ -1008,14 +1011,16 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const draft = this._falseDraft(category);
     if (!draft) return;
     draft.hidden = false;
-    draft.querySelector("select")?.focus();
+    const select = draft.querySelector("[data-intel-false-fact]");
+    const input = draft.querySelector("[data-intel-false-value]");
+    (select?.options.length === 1 && input ? input : select)?.focus();
   }
 
   _closeFalseDraft(draft) {
     if (!draft) return;
     draft.hidden = true;
     const select = draft.querySelector("[data-intel-false-fact]");
-    if (select) select.value = "";
+    if (select) select.selectedIndex = 0;
     const input = draft.querySelector("[data-intel-false-value]");
     if (input) input.value = "";
   }
@@ -1033,7 +1038,13 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const factLabel = select.selectedOptions?.[0]?.textContent?.trim() ?? select.value;
-    const amount = String(draft.querySelector("[data-intel-false-value]")?.value ?? "").trim();
+    const input = draft.querySelector("[data-intel-false-value]");
+    const amount = String(input?.value ?? "").trim();
+    // A lone fact (AC, Perception) says nothing without its number.
+    if (select.options.length === 1 && input && !/^\d+$/.test(amount)) {
+      input.focus();
+      return;
+    }
     const fragment = template.content.cloneNode(true);
     const record = fragment.querySelector("[data-intel-false-record]");
     record.dataset.intelFalseRecordEntry = entry.dataset.intelEntryIndex;

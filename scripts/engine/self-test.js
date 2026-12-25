@@ -193,6 +193,7 @@ await import("./self-test/gm-tracker-intel.test.js");
 await import("./self-test/pf2e-hud-knowledge.test.js");
 await import("./self-test/intel-per-actor.test.js");
 await import("./self-test/intel-details.test.js");
+await import("./self-test/false-ac.test.js");
 await import("./self-test/area-cube.test.js");
 await import("./self-test/flank-approach.test.js");
 await import("./self-test/downed-target.test.js");
