@@ -20,6 +20,7 @@ import { applyCombatStartCharacterActions } from "./combat-start-character-actio
 import { registerFlankingSizeRuleWrapper } from "./flanking/flanking-size-rule.js";
 import { registerFlankingHighlightOriginHooks } from "./flanking/flanking-highlight-origin.js";
 import { mountFlankingSettingsCards, registerFlankingSettingsCardClicks } from "./flanking/flanking-settings-ui.js";
+import { groupSettings } from "./ui/settings-groups.js";
 import { collectionValues } from "./foundry-data.js";
 import { clearMovementCollisionCache } from "./readers/action/reach.js";
 import { promptRetchDc, promptRetchResult } from "./ui/retch-decision.js";
@@ -477,6 +478,7 @@ Hooks.once("init", () => {
   registerSettings({ decorateFlankingFormGroup: mountFlankingSettingsCards, minimalPartsMenu: MinimalPartsMenu });
   registerFlankingSettingsCardClicks();
   Hooks.on("renderSettingsConfig", (_app, html) => mountFlankingSettingsCards(html));
+  Hooks.on("renderSettingsConfig", groupSettings);
   registerFlankingHighlightOriginHooks();
   registerCombatTrackerIntel();
   registerCombatTrackerActions();

@@ -171,6 +171,15 @@
       "IntelHint": "A button straight to what your character knows about the enemies (the GM edits it there)."
     },
     "Settings": {
+      "Groups": {
+        "Window": "Combater window",
+        "Tracker": "Action tracker",
+        "Planner": "Turn planner",
+        "Intel": "Intel and Recall Knowledge",
+        "Reactions": "Reactions and auras",
+        "Rules": "Combat rules",
+        "Starfinder": "Starfinder automation"
+      },
       "RunBrowserPicks": {
         "Name": "Run browser picks on your turn",
         "Hint": "On your own turn, an action you pick from the browser runs at once when it's next in the plan and needs nothing more (a target, if needed, is your current Foundry target). Otherwise it's only added to the plan."

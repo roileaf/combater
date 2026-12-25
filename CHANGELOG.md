@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Settings are sorted into folding groups.** Combater's page in Foundry's settings now starts with the three component switches (Action tracker, Turn planner, Intel tracker), followed by groups you can open: Combater window, Action tracker, Turn planner, Intel and Recall Knowledge, Reactions and auras, Combat rules, and Starfinder automation in Starfinder worlds. Searching opens the groups that match.
+- **Switching a component off hides its settings**, as soon as you untick it. Their values are kept and come back with the component.
+
 ## [3.16.1]
 
 ### Fixed

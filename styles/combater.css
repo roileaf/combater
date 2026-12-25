@@ -4764,6 +4764,45 @@
   color: var(--combater-ink);
   background: var(--combater-surface-raised);
 }
+/* Foundry's settings page: Combater's settings in folding groups. */
+.combater-settings-group {
+  flex: none;
+  margin: 0;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 8px;
+}
+
+.combater-settings-group > summary {
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.combater-settings-group > summary > i {
+  width: 1.4em;
+  text-align: center;
+}
+
+.combater-settings-count {
+  font-weight: 400;
+  opacity: .7;
+}
+
+.combater-settings-group[open] > summary {
+  border-bottom: 1px solid rgb(128 128 128 / 30%);
+}
+
+.combater-settings-group > .form-group {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+/* A setting of a switched-off part. Not `hidden`: Foundry's search clears that on every row. */
+.form-group.combater-setting-off { display: none; }
+
+/* Nothing left to show in the group: its part is off, or the search matches none of it. */
+.combater-settings-group:not(:has(> .form-group:not([hidden], .combater-setting-off))) { display: none; }
+
 .combater-flanking-setting .form-fields { display: none; }
 
 .combater-flanking-cards {
