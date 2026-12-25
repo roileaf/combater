@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.16.1]
+
+### Fixed
+
+- **A false AC is now a number you type.** In the GM's Intel editor, *+ False fact* on the AC row listed damage types and had no box for a value. It now has AC already picked and asks for the number. Perception works the same way, since it also has only one fact to choose. A false AC saved earlier as a damage type stays until you delete it.
+
 ## [3.16.0]
 
 ### Added
