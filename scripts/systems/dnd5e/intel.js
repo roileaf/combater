@@ -67,6 +67,21 @@ export function challengeRating(actor) {
   return numeric(actor?.system?.details?.cr, null);
 }
 
+const CR_FRACTIONS = { "1/8": 0.125, "1/4": 0.25, "1/2": 0.5 };
+
+// 0.25 as "1/4", the way ratings are written.
+export function crText(value) {
+  return Object.keys(CR_FRACTIONS).find((text) => CR_FRACTIONS[text] === Number(value)) ?? String(value);
+}
+
+// "1/4", "0.25" or "5" as a number; null for anything that isn't a rating.
+export function parseCr(value) {
+  const text = String(value ?? "").trim();
+  if (text in CR_FRACTIONS) return CR_FRACTIONS[text];
+  if (/^\d+$/.test(text)) return Number(text);
+  return Object.values(CR_FRACTIONS).find((fraction) => text && fraction === Number(text)) ?? null;
+}
+
 export function saveModifier(actor, ability) {
   const save = actor?.system?.abilities?.[ability]?.save;
   return numeric(typeof save === "object" ? save?.value : save, null);
@@ -106,6 +121,12 @@ function identityFacts(actor) {
   return name ? [fact("identity", name)] : [];
 }
 
+// A monster without a rating has null, which isn't CR 0.
+function challengeFacts(actor) {
+  const cr = parseCr(actor?.system?.details?.cr);
+  return cr === null ? [] : [fact("level", t("Dnd5e.IntelCr", "CR {cr}", { cr: crText(cr) }))];
+}
+
 function traitFacts(actor) {
   const details = actor?.system?.details ?? {};
   const type = creatureType(actor);
@@ -127,6 +148,22 @@ function defenseNumberFacts(actor) {
     facts.push(fact(ability, t("Dnd5e.IntelSave", "{ability} save {mod}", { ability: ABILITY_LABELS[ability], mod: signed(mod) }), { value: mod }));
   }
   return facts;
+}
+
+// The false facts a GM can plant beside the real AC and saves.
+export function dnd5eFalseSaveOptions() {
+  return [
+    { id: "ac", label: t("Dnd5e.IntelAcShort", "AC") },
+    ...DND5E_ABILITIES.map((id) => ({ id, label: t("Dnd5e.IntelSaveShort", "{ability} save", { ability: ABILITY_LABELS[id] }) })),
+  ];
+}
+
+// "AC 18" or "DEX save +4", as the real facts read. Null for anything else (a PF2e save kept from before).
+export function dnd5eFalseSaveText(id, label, value) {
+  if (id !== "ac" && !DND5E_ABILITIES.includes(id)) return null;
+  const number = value === "" ? null : numeric(value, null);
+  if (value === null || value === undefined || number === null) return label;
+  return `${label} ${id === "ac" ? number : signed(number)}`;
 }
 
 function perceptionFacts(actor) {
@@ -206,6 +243,7 @@ export function dnd5eIntelFacts(enemy) {
   if (!actor) return {};
   return {
     identity: identityFacts(actor),
+    level: challengeFacts(actor),
     traits: traitFacts(actor),
     saves: defenseNumberFacts(actor),
     perception: perceptionFacts(actor),
@@ -223,6 +261,7 @@ export function dnd5eIntelFacts(enemy) {
 
 // 5e names for the shared categories.
 export const DND5E_CATEGORY_LABELS = {
+  level: "Challenge Rating",
   saves: "AC & Saves",
   perception: "Passive Perception",
   weaknesses: "Vulnerabilities",
@@ -244,15 +283,15 @@ export function dnd5eDefensiveMeta(actor, { canSee, known = () => false }) {
     if (mod !== null && (canSee || known("saves", ability))) saves[ability] = mod;
   }
   const ac = numeric(actor?.system?.attributes?.ac?.value, null);
-  const identityKnown = canSee || known("identity", "identity");
+  const challengeKnown = canSee || known("level", "level") || known("identity", "identity");
   return {
     ac: canSee || known("saves", "ac") ? ac : null,
     saves,
     resistances: pick("resistances"),
     weaknesses: pick("weaknesses"),
     immunities: pick("immunities"),
-    // The challenge it shows once identified, for estimating what isn't known.
-    dnd5eCr: identityKnown ? challengeRating(actor) : null,
+    // The challenge it shows once its rating or its name is known, for estimating what isn't known.
+    dnd5eCr: challengeKnown ? challengeRating(actor) : null,
     // What kind of creature it is shows at a glance (it picks the Study skill).
     creatureType: creatureType(actor),
   };

@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.js";
 import { t } from "../i18n.js";
 import { isDnd5e } from "../system.js";
+import { dnd5eFalseSaveOptions, dnd5eFalseSaveText } from "../systems/dnd5e/intel.js";
 
 // D&D 5e: facts come from Study, not Recall Knowledge, and its numbers aren't level-scaled (no bands).
 function knowledgeText(text) {
@@ -10,7 +11,9 @@ import {
   INTEL_REVEAL_MODES,
   NONE_FACT_ID,
   normalizeIntelDetails,
+  intelLevelText,
   normalizeIntelFalseInformation,
+  parseIntelLevel,
   normalizeIntelLedger,
   normalizeIntelRevealMode,
   PARTY_INTEL_AUDIENCE,
@@ -125,8 +128,9 @@ function localizedConfigOptions(mapNames, fallback = []) {
 }
 
 function falseFactOptions(categoryId) {
-  if (categoryId === "level") return [{ id: "level", label: t("Intel.Level", "Level") }];
+  if (categoryId === "level") return [{ id: "level", label: isDnd5e() ? t("Dnd5e.IntelCrShort", "CR") : t("Intel.Level", "Level") }];
   if (categoryId === "ac") return [{ id: "ac", label: t("Intel.ArmorClass", "AC") }];
+  if (categoryId === "saves" && isDnd5e()) return dnd5eFalseSaveOptions();
   if (categoryId === "saves") return ["fortitude", "reflex", "will"].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
   if (categoryId === "perception") return [{ id: "perception", label: t("Intel.Perception", "Perception") }];
   if (categoryId === "identity" || categoryId === "traits") {
@@ -163,7 +167,10 @@ function selectedFactIds(value, facts) {
 function falseChipLabel(record, options, valueKind) {
   if (!record?.factId && record?.text) return String(record.text);
   const label = options.find((option) => option.id === record?.factId)?.label ?? record?.factLabel ?? "";
-  const value = String(record?.value ?? "").trim();
+  const raw = String(record?.value ?? "").trim();
+  const save5e = isDnd5e() && record?.category === "saves" ? dnd5eFalseSaveText(record.factId, label, raw) : null;
+  if (save5e !== null) return save5e;
+  const value = raw && record?.category === "level" ? intelLevelText(raw) : raw;
   if (!value || valueKind === "none") return label;
   return valueKind === "dc" ? `${label} DC ${value}` : `${label} ${value}`;
 }
@@ -322,9 +329,10 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
       else revealedItems.push(falseItem);
     }
   }
-  const falseValueKind = ["saves", "perception"].includes(category.id)
+  const isSaves5e = isDnd5e() && category.id === "saves";
+  const falseValueKind = ["saves", "perception"].includes(category.id) && !isSaves5e
     ? "dc"
-    : (["level", "ac", "weaknesses", "resistances", "skills"].includes(category.id) ? "amount" : "none");
+    : (isSaves5e || ["level", "ac", "weaknesses", "resistances", "skills"].includes(category.id) ? "amount" : "none");
   const requested = editable && (entry.requestedCategories ?? []).includes(category.id);
   return {
     ...category,
@@ -394,7 +402,8 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
     falseSingleOption: falseOptions.length === 1,
     falseHasValue: falseValueKind !== "none",
     falseIsDc: falseValueKind === "dc",
-    falseCanBeNegative: category.id === "level",
+    // A level or a 5e save can be below zero, a Challenge Rating a fraction.
+    falsePattern: category.id === "level" && isDnd5e() ? "[0-9]+|1/[248]" : (category.id === "level" || isSaves5e ? "-?[0-9]*" : ""),
     canRevealFalseInformation,
     falseDefaultRevealed: revealsByDefault,
     falseInformationLabel: t("Intel.FalseInformation", "False information"),
@@ -1043,7 +1052,7 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const input = draft.querySelector("[data-intel-false-value]");
     const amount = String(input?.value ?? "").trim();
     // A lone fact (Level, AC, Perception) says nothing without its number.
-    const isNumber = (category.dataset.intelCategory === "level" ? /^-?\d+$/ : /^\d+$/).test(amount);
+    const isNumber = category.dataset.intelCategory === "level" ? parseIntelLevel(amount) !== null : /^\d+$/.test(amount);
     if (select.options.length === 1 && input && !isNumber) {
       input.focus();
       return;
@@ -1057,7 +1066,8 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     record.dataset.intelFalseFactLabel = factLabel;
     record.dataset.intelFalseAmount = amount;
     const label = record.querySelector("[data-intel-false-chip-label]");
-    if (label) label.textContent = amount ? `${factLabel} ${record.dataset.falsedc === "true" ? "DC " : ""}${amount}` : factLabel;
+    const save5e = isDnd5e() && category.dataset.intelCategory === "saves" ? dnd5eFalseSaveText(select.value, factLabel, amount) : null;
+    if (label) label.textContent = save5e ?? (amount ? `${factLabel} ${record.dataset.falsedc === "true" ? "DC " : ""}${amount}` : factLabel);
     record.querySelector("[data-intel-remove-false]")?.addEventListener("click", () => record.remove());
     record.querySelector("[data-intel-toggle-false]")?.addEventListener("click", (event) => this._toggleFalseInformation(record, event.currentTarget));
     container.append(fragment);

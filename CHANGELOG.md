@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Challenge Rating in Intel for D&D 5e.** The GM can reveal a creature's Challenge Rating on its own row, under Identity, with or without its name. Fractions read "CR 1/4", and a false rating can be planted. Once the rating is known, plans use it to estimate defenses the party hasn't learned, as they already did once the name was known.
+
+### Fixed
+
+- **D&D 5e: no more empty AC row in Intel.** It always said "No ac", since a creature's AC is listed under *AC & Saves*. False facts moved there too: that row now offers AC and the six ability saves instead of Fortitude, Reflex and Will. A false AC planted earlier is kept and shown there.
+
 ## [3.17.3]
 
 ### Added

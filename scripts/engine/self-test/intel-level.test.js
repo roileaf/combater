@@ -5,7 +5,9 @@ import {
   intelLedgerCategories,
   intelLedgerView,
   normalizeIntelFalseInformation,
+  parseIntelLevel,
 } from "../../rules/intel-ledger.js";
+import { dnd5eDefensiveMeta } from "../../systems/dnd5e/intel.js";
 import { RECALL_KNOWLEDGE_QUESTIONS, RECALL_KNOWLEDGE_SECTIONS } from "../../rules/recall-knowledge.js";
 
 // A creature's level is its own Intel row: the GM reveals it apart from the name.
@@ -92,15 +94,38 @@ assert.deepEqual(bestiaryRevealChanges({ level: { value: -1, revealed: false } }
   assert.equal(row.falseIsDc, false);
 }
 
-// 5e creatures have a Challenge Rating instead: no empty Level row there.
+// D&D 5e: the same row is the Challenge Rating, fractions included.
 {
   const previousGame = globalThis.game;
   globalThis.game = { ...previousGame, system: { id: "dnd5e" } };
   try {
-    assert.ok(!intelLedgerCategories().some(({ id }) => id === "level"));
+    assert.equal(intelLedgerCategories().find(({ id }) => id === "level")?.label, "Challenge Rating");
+    const monster = (cr, extra = {}) => ({ id: "m", uuid: "Actor.m", name: "Skeleton", type: "npc", items: [], system: { details: { cr } }, ...extra });
+    for (const [cr, label] of [[0, "CR 0"], [0.125, "CR 1/8"], [0.25, "CR 1/4"], [0.5, "CR 1/2"], [17, "CR 17"]]) {
+      const known = view(monster(cr, { intelLedger: { level: ["level"] } }));
+      assert.deepEqual(known.revealed.level, [label]);
+      assert.deepEqual(known.revealed.identity, [], "the rating doesn't give the name away");
+    }
+    for (const cr of [null, undefined]) assert.deepEqual(view(monster(cr), true).availableFacts.level, [], "no rating: no fact");
+
+    // A false rating reads just like a real one; it can't be negative.
+    const planted = (value) => normalizeIntelFalseInformation([{ category: "level", factId: "level", factLabel: "CR", value }])[0];
+    assert.deepEqual([planted("1/4").value, planted("1/4").label], [0.25, "CR 1/4"]);
+    assert.deepEqual([planted(0.25).value, planted(0.25).label], [0.25, "CR 1/4"], "the same once saved");
+    assert.equal(planted("17").label, "CR 17");
+    for (const bad of ["-1", "1/3", "high", ""]) assert.equal(parseIntelLevel(bad), null, bad);
+
+    // A plan may use a rating the party knows, with or without the name.
+    const meta = (...ids) => dnd5eDefensiveMeta(monster(5), { canSee: false, known: (category) => ids.includes(category) });
+    assert.equal(meta("level").dnd5eCr, 5);
+    assert.equal(meta("identity").dnd5eCr, 5, "a known name still gives it to the plan");
+    assert.equal(meta().dnd5eCr, null);
   } finally {
     globalThis.game = previousGame;
   }
 }
+
+for (const bad of ["1/4", "high", ""]) assert.equal(parseIntelLevel(bad), null, "PF2e levels are whole numbers");
+assert.equal(parseIntelLevel("-1"), -1);
 
 console.log("Intel level tests passed.");

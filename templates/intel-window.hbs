@@ -194,7 +194,7 @@
                         {{#if falseHasValue}}
                           <label class="combater-intel-false-value">
                             <span>{{#if falseIsDc}}DC{{else}}Value{{/if}}</span>
-                            <input {{#if falseCanBeNegative}}type="text" pattern="-?[0-9]*"{{else}}type="text" inputmode="numeric" pattern="[0-9]*"{{/if}} data-intel-false-value aria-label="{{#if falseIsDc}}DC{{else}}Value{{/if}}">
+                            <input {{#if falsePattern}}type="text" pattern="{{falsePattern}}"{{else}}type="text" inputmode="numeric" pattern="[0-9]*"{{/if}} data-intel-false-value aria-label="{{#if falseIsDc}}DC{{else}}Value{{/if}}">
                           </label>
                         {{/if}}
                         <button type="button" class="combater-intel-false-confirm" data-intel-false-confirm data-tooltip="{{addFalseConfirmLabel}}" aria-label="{{addFalseConfirmLabel}}"><i class="fa-solid fa-plus"></i></button>

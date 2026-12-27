@@ -3,7 +3,7 @@ import { entityKey } from "../foundry-data.js";
 import { t } from "../i18n.js";
 import { defaultIntelRevealMode } from "../settings.js";
 import { isDnd5e } from "../system.js";
-import { DND5E_CATEGORY_LABELS, dnd5eIntelFacts } from "../systems/dnd5e/intel.js";
+import { DND5E_ABILITIES, DND5E_CATEGORY_LABELS, crText, dnd5eFalseSaveText, dnd5eIntelFacts, parseCr } from "../systems/dnd5e/intel.js";
 import { revealIntelInBestiary } from "../integrations/bestiary.js";
 
 export const INTEL_LEDGER_FLAG = "intelLedger";
@@ -218,6 +218,17 @@ export async function writeIntelFlags(actor, values = {}) {
   return base;
 }
 
+// A typed level, or in 5e a Challenge Rating ("1/4"), as a number; null when it isn't one.
+export function parseIntelLevel(value) {
+  if (isDnd5e()) return parseCr(value);
+  const text = String(value ?? "").trim();
+  return /^-?\d+$/.test(text) ? Number(text) : null;
+}
+
+export function intelLevelText(value) {
+  return isDnd5e() ? crText(value) : String(value);
+}
+
 export function normalizeIntelFalseInformation(value) {
   return (Array.isArray(value) ? value : []).flatMap((entry, index) => {
     const text = String(entry?.text ?? (typeof entry === "string" ? entry : "")).trim();
@@ -225,14 +236,18 @@ export function normalizeIntelFalseInformation(value) {
     const factLabel = String(entry?.factLabel ?? "").trim();
     const numericValue = Number(entry?.value);
     const hasValue = entry?.value !== "" && entry?.value !== null && entry?.value !== undefined && Number.isFinite(numericValue);
-    const category = CATEGORY_IDS.has(String(entry?.category ?? "")) ? String(entry.category) : "traits";
-    // Only a level goes below zero.
-    const valueNumber = hasValue && (numericValue >= 0 || category === "level") ? numericValue : null;
+    const givenCategory = CATEGORY_IDS.has(String(entry?.category ?? "")) ? String(entry.category) : "traits";
+    // 5e had an AC row of its own once: a false AC from it belongs with "AC & Saves".
+    const category = isDnd5e() && givenCategory === "ac" ? "saves" : givenCategory;
+    const isModifier = isDnd5e() && category === "saves" && DND5E_ABILITIES.includes(factId);
+    const valueNumber = category === "level" ? parseIntelLevel(entry?.value) : (hasValue && (numericValue >= 0 || isModifier) ? numericValue : null);
     if (!text && !factId) return [];
     let label = String(entry?.label ?? "").trim();
     if (factId) {
-      if (category === "saves" || category === "perception") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` DC ${valueNumber}`}`;
-      else if (category === "level") label = `${factLabel || "Level"}${valueNumber === null ? "" : ` ${valueNumber}`}`;
+      const save5e = isDnd5e() && category === "saves" ? dnd5eFalseSaveText(factId, factLabel || titleCase(factId), valueNumber) : null;
+      if (save5e !== null) label = save5e;
+      else if (category === "saves" || category === "perception") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` DC ${valueNumber}`}`;
+      else if (category === "level") label = `${factLabel || "Level"}${valueNumber === null ? "" : ` ${intelLevelText(valueNumber)}`}`;
       else if (category === "ac") label = `${factLabel || "AC"}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "weaknesses" || category === "resistances") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "skills") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` +${valueNumber}`}`;
@@ -505,8 +520,8 @@ export function canUseIntelFact(context, target, category, factId) {
 // The categories with the active system's names (5e reads "AC & Saves" where PF2e reads "Saves").
 export function intelLedgerCategories() {
   if (!isDnd5e()) return INTEL_LEDGER_CATEGORIES;
-  // 5e creatures have a Challenge Rating, not a level.
-  return INTEL_LEDGER_CATEGORIES.filter(({ id }) => id !== "level")
+  // 5e's AC is one of the "AC & Saves" facts.
+  return INTEL_LEDGER_CATEGORIES.filter(({ id }) => id !== "ac")
     .map((entry) => ({ ...entry, label: DND5E_CATEGORY_LABELS[entry.id] ?? entry.label }));
 }
 
