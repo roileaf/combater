@@ -16,6 +16,16 @@ const slugify = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+
 const itemSlug = (item) => slugify(item?.slug ?? item?.system?.slug);
 const expired = (item) => item?.isExpired === true || item?.system?.expired === true;
 
+// A marker on the caster of a spell, named after it: Combater's sustain and area timers, and PF2e
+// Sustain Reminder's "Sustaining: ..." effect. The spell does nothing to them. (A sustained duration
+// alone says nothing: the effect on the target can have one too.)
+function castersOwnMarker(item) {
+  const flags = item?.flags?.["pf2e-combater"];
+  return Boolean(flags?.sustainedSpell || flags?.areaRegion)
+    || itemSlug(item).startsWith("sustaining-effect-")
+    || /^sustaining:/iu.test(String(item?.name ?? ""));
+}
+
 // With "Reactions before first turn" off, a creature has no reaction until its first turn of the
 // encounter starts: round 1, before the order reaches it. The system's roundOfLastTurn flag is not
 // used, since it survives resetting or re-running an encounter. A creature that started its turn
@@ -34,7 +44,7 @@ export function reactionBlock(actor) {
     && item.active !== false && BLOCKING_CONDITIONS.includes(itemSlug(item)));
   if (condition) return { slug: itemSlug(condition), name: condition.name ?? itemSlug(condition) };
   const effect = collectionValues(actor?.itemTypes?.effect).find((item) => {
-    if (expired(item)) return false;
+    if (expired(item) || castersOwnMarker(item)) return false;
     const keys = [itemSlug(item), slugify(item.name)];
     return BLOCKING_EFFECTS.some((slug) => keys.some((key) => key.includes(slug)));
   });

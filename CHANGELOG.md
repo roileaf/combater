@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Casting Roaring Applause no longer costs the caster their reaction.** The effect that tracks sustaining the spell was mistaken for the spell's own effect. This also covers PF2e Sustain Reminder's effect and other spells of this kind, such as Laughing Fit. An effect on the target, for example from Extempore Effects, still blocks its reactions as before.
+
 ## [3.17.0]
 
 ### Changed

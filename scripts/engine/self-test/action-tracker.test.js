@@ -380,6 +380,21 @@ console.log("action tracker tests passed");
   assert.equal(blocked([], [{ slug: "spell-effect-faerie-dust-failure", name: "Faerie Dust" }])?.slug, "spell-effect-faerie-dust-failure");
   assert.equal(blocked([], [{ name: "Spell Effect: Hideous Laughter", isExpired: true }]), null, "an expired effect does not block");
   assert.equal(blocked([{ slug: "frightened" }], [{ name: "Spell Effect: Bless" }]), null);
+
+  // The caster only carries a marker for sustaining the spell; the target's effect is what stops reactions.
+  const { buildAreaTimerEffectData, buildSustainedSpellEffectData } = await import("../area/duration.js");
+  const applause = { name: "Roaring Applause", slug: "roaring-applause" };
+  const oneMinute = { value: 1, unit: "minutes", sustained: true };
+  const ownMarker = buildSustainedSpellEffectData({ action: applause, duration: oneMinute });
+  const reminderMarker = { name: "Sustaining: Roaring Applause", slug: "sustaining-effect-roaring-applause", system: { duration: { sustained: true } } };
+  const areaTimer = buildAreaTimerEffectData({ action: { name: "Phantasmagoria" }, regionId: "r1", duration: oneMinute });
+  const extempore = { name: "Effect: Roaring Applause", slug: "temporary-effect-roaring-applause", system: { duration: { sustained: true } } };
+  assert.equal(blocked([], [ownMarker]), null, "Combater's sustain marker leaves the caster's reaction");
+  assert.equal(blocked([], [reminderMarker]), null, "so does PF2e Sustain Reminder's");
+  assert.equal(blocked([], [{ name: "Sustaining: Roaring Applause" }]), null, "with or without its slug");
+  assert.equal(blocked([], [areaTimer]), null, "and the caster's timer for an area spell");
+  assert.equal(blocked([], [extempore])?.name, "Effect: Roaring Applause", "an Extempore Effect on the target still blocks, sustained or not");
+  assert.equal(blocked([], [ownMarker, extempore])?.name, "Effect: Roaring Applause", "a caster who is also a target is blocked");
   const reactingActor = { ...actor, itemTypes: { condition: [], effect: [{ name: "Spell Effect: Laughing Fit" }] } };
   const view = actionTrackerView(trackedActionContext({ ...context, combatant: { ...combatant, actor: reactingActor } }, { combat, messages: [] }));
   assert.equal(view.reaction.blocked, true, "the tracker glyph shows the reaction as blocked");
