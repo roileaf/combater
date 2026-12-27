@@ -257,7 +257,8 @@ export function readyUnavailableReason(combat) {
 export function attacksThisTurn(combat) {
   const active = combat?.combatant;
   const context = trackedActionContext({ combat, combatant: active, actor: active?.actor }, { combat });
-  return (context?.actionTracker?.entries ?? []).filter((entry) => entry.slug === "strike").length;
+  // Strikes, and everything else that counts toward the multiple attack penalty: Trip, Escape, spell attacks.
+  return (context?.actionTracker?.entries ?? []).reduce((sum, entry) => sum + (entry.slug === "strike" ? 1 : entry.attacks ?? 0), 0);
 }
 
 const READY_MOVEMENT_SLUGS = new Set(["stride", "step"]);

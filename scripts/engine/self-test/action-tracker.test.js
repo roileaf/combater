@@ -41,6 +41,13 @@ assert.equal(actionBudget(trackedActionContext(context, { combat, messages: [car
 const attack = message("strike", "", { flags: { pf2e: { context: { type: "attack-roll", options: ["action:strike"] } } } });
 assert.equal(chatActionEntry(attack, combat).cost, 1);
 assert.equal(chatActionEntry(attack, combat).slug, "strike");
+const check = (options) => chatActionEntry(message("check", "A", { flags: { pf2e: { context: { type: "skill-check", options } } } }), combat);
+assert.equal(check(["action:trip", "attack"]).attack, true, "Trip has the attack trait");
+assert.equal(check(["action:demoralize"]).attack, undefined);
+assert.equal(chatActionEntry(spellRoll, combat).attack, true);
+const castCard = (item) => chatActionEntry(message("cast", "D", { item: { type: "spell", name: "Spell", ...item } }), combat);
+assert.equal(castCard({ isAttack: true }).attack, true, "the card of a spell attack is the attack");
+assert.equal(castCard({ isAttack: false }).attack, undefined);
 assert.equal(chatActionEntry(message("save", "A", { flags: { pf2e: { context: { type: "saving-throw" } } } }), combat), null);
 assert.equal(chatActionEntry(message("explicit-zero", "A", { flags: { pf2e: { context: { options: ["self:action:cost:0"] } } } }), combat), null);
 assert.equal(chatActionEntry(message("variable", "A to T"), combat), null);

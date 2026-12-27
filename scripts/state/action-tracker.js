@@ -131,6 +131,17 @@ function forecastActionContext(context, combat) {
   };
 }
 
+// An attack counts when its card is posted; the first attack roll after that card is the same attack.
+function countAttack(owner, entry) {
+  if (!entry.attack) return;
+  if (entry.phase === "roll" && owner.announcedAttacks > 0) {
+    owner.announcedAttacks -= 1;
+    return;
+  }
+  owner.attacks = (owner.attacks ?? 0) + 1;
+  if (entry.phase === "card") owner.announcedAttacks = (owner.announcedAttacks ?? 0) + 1;
+}
+
 export function trackedActionContext(context, { combat = globalThis.game?.combat, messages = globalThis.game?.messages } = {}) {
   if (!context || context.combat?.id !== combat?.id) return context;
   if (combat?.started && combat.combatant?.id && context.combatant?.id
@@ -150,13 +161,24 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
     const entry = message.flags?.[MODULE_ID]?.actionSpend;
     if (!entry || entry.turnKey !== snapshot.key || seenMessages.has(message.id)) continue;
     seenMessages.add(message.id);
-    if (coveredMessages.has(message.id) || (entry.executionId && allExecutionIds.includes(entry.executionId))) continue;
+    if (coveredMessages.has(message.id) || (entry.executionId && allExecutionIds.includes(entry.executionId))) {
+      // The attacks a planned step rolled are that step's.
+      const step = entry.attack && entries.find((owner) => owner.executionId
+        && (owner.executionId === entry.executionId || owner.messageIds?.includes(message.id)));
+      if (step && !step.noMap) countAttack(step, entry);
+      continue;
+    }
     // An ability/spell card may produce a follow-up check. Spend the card only.
     const card = entry.phase === "roll" && cards.findLast((candidate) =>
       (entry.origin ? candidate.origin === entry.origin : candidate.slug === entry.slug)
       && (!candidate.rolled || candidate.spell));
-    if (card) { card.rolled = true; continue; }
+    if (card) {
+      card.rolled = true;
+      countAttack(card, entry);
+      continue;
+    }
     const copy = { ...entry };
+    countAttack(copy, entry);
     entries.push(copy);
     if (entry.phase === "card") cards.push(copy);
   }
@@ -301,6 +323,8 @@ async function persistTrackedExecution(context, step, result) {
   const entry = {
     cost, slug: action.source === "strike" ? "strike" : action.slug, label: action.name ?? "",
     ...(action.activityProfile?.dash ? { dash: true } : {}),
+    // Grab, Knockdown and Push roll a check with the attack trait that doesn't count as an attack.
+    ...(action.activityProfile?.mapAttacks === 0 ? { noMap: true } : {}),
     // D&D 5e two-weapon fighting: a light weapon's Attack opens the off-hand attack.
     ...(action.dnd5e?.lightMelee ? { light: true } : {}),
     ...(action.dnd5e?.offHand ? { offHand: true } : {}),

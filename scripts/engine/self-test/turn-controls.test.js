@@ -418,6 +418,27 @@ try {
   const readySnapshot = combat.flags[MODULE_ID].actionTurn;
   globalThis.game.messages = [{ id: "hit", flags: { [MODULE_ID]: { actionSpend: { turnKey: readySnapshot.key, cost: 1, slug: "strike" } } } }];
   assert.equal(attacksThisTurn(combat), 1, "attacks made this turn feed the readied attack's MAP");
+  const spent = (id, actionSpend) => ({ id, flags: { [MODULE_ID]: { actionSpend: { turnKey: readySnapshot.key, cost: 1, ...actionSpend } } } });
+  const onlyStrike = globalThis.game.messages;
+  globalThis.game.messages = [spent("trip", { slug: "trip", phase: "roll", attack: true })];
+  assert.equal(attacksThisTurn(combat), 1, "a Trip counts toward the MAP");
+  globalThis.game.messages = [spent("demoralize", { slug: "demoralize", phase: "roll" })];
+  assert.equal(attacksThisTurn(combat), 0, "a check without the attack trait doesn't");
+  const ray = { slug: "ray", origin: "ray", spell: true, attack: true };
+  globalThis.game.messages = [spent("spell", { ...ray, phase: "card" })];
+  assert.equal(attacksThisTurn(combat), 1, "a spell attack counts when it is cast, before its roll");
+  globalThis.game.messages.push(spent("ray", { ...ray, phase: "roll" }));
+  assert.equal(attacksThisTurn(combat), 1, "its attack roll is the same attack");
+  globalThis.game.messages.push(spent("ray-2", { ...ray, phase: "roll" }));
+  assert.equal(attacksThisTurn(combat), 2, "another attack roll of the spell is another attack");
+  // A step of the plan keeps the attacks its own cards rolled; a monster's Grab counts none.
+  const runner = combat.combatant.actor, flagsBefore = runner.flags;
+  const planned = (receipt) => { runner.flags = { ...flagsBefore, [MODULE_ID]: { ...flagsBefore?.[MODULE_ID], actionReceipts: { turnKey: readySnapshot.key, entries: { step: { cost: 1, messageIds: ["trip"], ...receipt } } } } }; return attacksThisTurn(combat); };
+  globalThis.game.messages = [spent("trip", { slug: "trip", phase: "roll", attack: true })];
+  assert.equal(planned({ slug: "trip" }), 1);
+  assert.equal(planned({ slug: "grab", noMap: true }), 0);
+  runner.flags = flagsBefore;
+  globalThis.game.messages = onlyStrike;
   assert.match(turnControlsView(context(combat), combat, gm).delayDetail, /before spending/, "Delay explains why it is unavailable");
   assert.equal(turnControlsView(context(combat), combat, gm).canReady, true, "Ready works mid-turn with 2 actions left");
   globalThis.game.messages.push({ id: "move", flags: { [MODULE_ID]: { actionSpend: { turnKey: readySnapshot.key, cost: 1, slug: "seek" } } } });

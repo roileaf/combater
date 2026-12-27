@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Trip, Grapple, Shove, Disarm, Escape and spell attacks count toward the multiple attack penalty.** Only Strikes did, so after a Trip from the character sheet, PF2e Docker showed no penalty for the next Strike, and the Ready window picked the wrong one. The checks of a monster's Grab, Knockdown and Push still don't count when they are run from Combater's plan.
+
 ## [3.17.1]
 
 ### Fixed

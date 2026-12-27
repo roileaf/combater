@@ -38,6 +38,13 @@ export function includedMoveCount(item) {
   return match[1] ? 2 : 1;
 }
 
+// A roll that counts toward the multiple attack penalty: any attack roll, or a check with the
+// attack trait (Trip, Grapple, Escape).
+const isAttackRoll = (type, options) => type.endsWith("attack-roll") || (type.endsWith("-check") && options.includes("attack"));
+
+// The card of a spell or ability that is itself an attack: it counts as soon as it is used.
+const isAttackItem = (item) => Boolean(item?.isAttack || item?.system?.traits?.value?.includes?.("attack"));
+
 export function readChatAction(message) {
   if (isDnd5e()) return readDnd5eChatAction(message);
   const flags = systemFlags(message) ?? {};
@@ -65,14 +72,16 @@ export function readChatAction(message) {
     ?? item?.slug ?? item?.system?.slug ?? slugify(heading.label);
   const movement = ["stride", "step", "swim", "fly", "climb", "burrow", "leap"].includes(slug);
   const includedMoves = movement || isStrike || item?.type === "spell" ? 0 : includedMoveCount(item);
+  const phase = type.endsWith("-roll") || type.endsWith("-check") ? "roll" : "card";
   return {
     cost,
     slug,
     label: item?.name ?? heading.label ?? slug,
     origin: flags.origin?.uuid ?? (context.type === "self-effect" ? context.item : null),
-    phase: type.endsWith("-roll") || type.endsWith("-check") ? "roll" : "card",
+    phase,
     spell: item?.type === "spell" || Boolean(flags.casting),
     movement,
+    ...((phase === "roll" ? isAttackRoll(type, options) : isAttackItem(item)) ? { attack: true } : {}),
     ...(includedMoves ? { includedMoves } : {}),
   };
 }
