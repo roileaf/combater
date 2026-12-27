@@ -81,7 +81,7 @@ async function editorCategories(falseInformation = []) {
   const app = Object.create(IntelWindow.prototype);
   app._addFalseInformation(category);
   assert.deepEqual(focused, ["number"]);
-  for (const value of ["", "high"]) {
+  for (const value of ["", "high", "-1"]) {
     input.value = value;
     app._confirmFalseInformation(category);
     assert.equal(added, 0, `no false AC from "${value}"`);
@@ -93,6 +93,13 @@ async function editorCategories(falseInformation = []) {
   assert.equal(record.dataset.intelFalseAmount, "25");
   assert.equal(input.value, "");
   assert.equal(select.value, "ac", "AC stays picked for the next one");
+
+  // A creature's level can be -1.
+  category.dataset.intelCategory = "level";
+  input.value = "-1";
+  app._confirmFalseInformation(category);
+  assert.equal(added, 2);
+  assert.equal(record.dataset.intelFalseAmount, "-1");
 }
 
 console.log("False AC tests passed.");

@@ -154,6 +154,7 @@ export function bestiaryRevealChanges(system, ledger) {
     }
   };
   if (knows(ledger, 'identity', 'identity')) reveal('name', system?.name);
+  if (knows(ledger, 'level', 'level')) reveal('level', system?.level);
   if (knows(ledger, 'ac', 'ac')) reveal('ac', system?.ac);
   for (const save of ['fortitude', 'reflex', 'will']) {
     if (knows(ledger, 'saves', save)) reveal(`saves.${save}`, system?.saves?.[save]);

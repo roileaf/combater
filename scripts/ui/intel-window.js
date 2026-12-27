@@ -125,6 +125,7 @@ function localizedConfigOptions(mapNames, fallback = []) {
 }
 
 function falseFactOptions(categoryId) {
+  if (categoryId === "level") return [{ id: "level", label: t("Intel.Level", "Level") }];
   if (categoryId === "ac") return [{ id: "ac", label: t("Intel.ArmorClass", "AC") }];
   if (categoryId === "saves") return ["fortitude", "reflex", "will"].map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
   if (categoryId === "perception") return [{ id: "perception", label: t("Intel.Perception", "Perception") }];
@@ -323,7 +324,7 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
   }
   const falseValueKind = ["saves", "perception"].includes(category.id)
     ? "dc"
-    : (["ac", "weaknesses", "resistances", "skills"].includes(category.id) ? "amount" : "none");
+    : (["level", "ac", "weaknesses", "resistances", "skills"].includes(category.id) ? "amount" : "none");
   const requested = editable && (entry.requestedCategories ?? []).includes(category.id);
   return {
     ...category,
@@ -389,10 +390,11 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
         ].filter(Boolean).join(" · "),
       })),
     falseOptions,
-    // AC and Perception have one fact: it's picked already, only the number is asked.
+    // Level, AC and Perception have one fact: it's picked already, only the number is asked.
     falseSingleOption: falseOptions.length === 1,
     falseHasValue: falseValueKind !== "none",
     falseIsDc: falseValueKind === "dc",
+    falseCanBeNegative: category.id === "level",
     canRevealFalseInformation,
     falseDefaultRevealed: revealsByDefault,
     falseInformationLabel: t("Intel.FalseInformation", "False information"),
@@ -1040,8 +1042,9 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const factLabel = select.selectedOptions?.[0]?.textContent?.trim() ?? select.value;
     const input = draft.querySelector("[data-intel-false-value]");
     const amount = String(input?.value ?? "").trim();
-    // A lone fact (AC, Perception) says nothing without its number.
-    if (select.options.length === 1 && input && !/^\d+$/.test(amount)) {
+    // A lone fact (Level, AC, Perception) says nothing without its number.
+    const isNumber = (category.dataset.intelCategory === "level" ? /^-?\d+$/ : /^\d+$/).test(amount);
+    if (select.options.length === 1 && input && !isNumber) {
       input.focus();
       return;
     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Creature level in Intel.** The GM can reveal a creature's level on its own row, under Identity: to the whole party or to chosen characters, with or without its name. Players see the exact level, also when numbers are shown as Low, Mid or High. Recall Knowledge doesn't reveal it by itself, so the GM decides. A false level can be planted, and with PF2e Bestiary Tracking a level revealed to the party is revealed there too. PF2e and Starfinder 2e only.
+
 ## [3.17.2]
 
 ### Fixed

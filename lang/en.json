@@ -1903,6 +1903,7 @@
       "NoDescription": "No description.",
       "Ranged": "ranged",
       "NothingKnownYet": "Nothing known about this creature yet.",
+      "Level": "Level",
       "LevelShort": "Level {level}",
       "DetailsLabel": "Details",
       "DetailsNotesEdited": "GM notes edited",

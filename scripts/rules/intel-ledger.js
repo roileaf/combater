@@ -23,6 +23,7 @@ export const INTEL_REVEAL_MODES = {
 
 export const INTEL_LEDGER_CATEGORIES = [
   { id: "identity", label: "Identity" },
+  { id: "level", label: "Level" },
   { id: "traits", label: "Traits" },
   { id: "ac", label: "AC" },
   { id: "saves", label: "Saves" },
@@ -224,12 +225,14 @@ export function normalizeIntelFalseInformation(value) {
     const factLabel = String(entry?.factLabel ?? "").trim();
     const numericValue = Number(entry?.value);
     const hasValue = entry?.value !== "" && entry?.value !== null && entry?.value !== undefined && Number.isFinite(numericValue);
-    const valueNumber = hasValue && numericValue >= 0 ? numericValue : null;
     const category = CATEGORY_IDS.has(String(entry?.category ?? "")) ? String(entry.category) : "traits";
+    // Only a level goes below zero.
+    const valueNumber = hasValue && (numericValue >= 0 || category === "level") ? numericValue : null;
     if (!text && !factId) return [];
     let label = String(entry?.label ?? "").trim();
     if (factId) {
       if (category === "saves" || category === "perception") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` DC ${valueNumber}`}`;
+      else if (category === "level") label = `${factLabel || "Level"}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "ac") label = `${factLabel || "AC"}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "weaknesses" || category === "resistances") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` ${valueNumber}`}`;
       else if (category === "skills") label = `${factLabel || titleCase(factId)}${valueNumber === null ? "" : ` +${valueNumber}`}`;
@@ -502,7 +505,9 @@ export function canUseIntelFact(context, target, category, factId) {
 // The categories with the active system's names (5e reads "AC & Saves" where PF2e reads "Saves").
 export function intelLedgerCategories() {
   if (!isDnd5e()) return INTEL_LEDGER_CATEGORIES;
-  return INTEL_LEDGER_CATEGORIES.map((entry) => ({ ...entry, label: DND5E_CATEGORY_LABELS[entry.id] ?? entry.label }));
+  // 5e creatures have a Challenge Rating, not a level.
+  return INTEL_LEDGER_CATEGORIES.filter(({ id }) => id !== "level")
+    .map((entry) => ({ ...entry, label: DND5E_CATEGORY_LABELS[entry.id] ?? entry.label }));
 }
 
 export function intelCategoryLabel(category) {
@@ -550,7 +555,7 @@ function actorDefense(actor, category) {
   return actor?.system?.attributes?.[category] ?? actor?.system?.[category] ?? null;
 }
 
-function targetLevel(target) {
+function knownLevel(target) {
   const actor = targetActor(target) ?? target?.actor ?? target;
   const value = Number(
     target?.level
@@ -558,7 +563,11 @@ function targetLevel(target) {
       ?? actor?.system?.details?.level?.value
       ?? actor?.system?.details?.level,
   );
-  return Number.isFinite(value) ? Math.round(value) : 0;
+  return Number.isFinite(value) ? Math.round(value) : null;
+}
+
+function targetLevel(target) {
+  return knownLevel(target) ?? 0;
 }
 
 function expectedSaveDc(level) {
@@ -736,6 +745,14 @@ function identityFacts(enemy) {
   return [fact("identity", name, { exactLabel: name, bandLabel: name })];
 }
 
+// Exact in band mode too: bands compare a creature with others of its level.
+function levelFacts(enemy) {
+  const level = knownLevel(enemy);
+  if (level === null) return [];
+  const label = t("Intel.LevelShort", "Level {level}", { level });
+  return [fact("level", label, { exactLabel: label, bandLabel: label })];
+}
+
 function defenseFacts(enemy, category, { showValue = true, revealMode = INTEL_REVEAL_MODES.exact } = {}) {
   return defenseEntries(enemy?.[category] ?? actorDefense(targetActor(enemy), category))
     .map((entry) => fact(intelDefenseFactId(entry, { showValue }), defenseLabel(entry, { showValue, revealMode, target: enemy }), {
@@ -847,6 +864,7 @@ function availableIntelFacts(enemy, { revealMode = readIntelRevealMode(enemy) } 
   }
   return {
     identity: identityFacts(enemy),
+    level: levelFacts(enemy),
     traits: traitFacts(enemy),
     ac: acFacts(enemy, { revealMode }),
     saves: saveFacts(enemy, { revealMode }),
