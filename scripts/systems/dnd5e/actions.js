@@ -11,7 +11,9 @@ import { contextActorDocument } from "../../engine/actor-context.js";
 import { collectionValues } from "../../foundry-data.js";
 import { t } from "../../i18n.js";
 import { tacticPersonalityAdjustment } from "../../rules/tactic-personality.js";
+import { judgesByFight } from "../../rules/npc-targeting.js";
 import { dnd5eClassTacticAdjustment } from "./tactics.js";
+import { moveTowardFoe, npcApproachFoe, pickNpcEntry } from "./npc-target.js";
 import { damageMultiplier, estimatedCr, expectedDefenses, studyCandidate } from "./intel.js";
 import { readIntelLedger } from "../../rules/intel-ledger.js";
 import { componentEnabled } from "../../settings.js";
@@ -281,12 +283,19 @@ function rangedDisadvantage(candidate, enemy, context) {
   return "";
 }
 
-function scoreAttack(candidate, enemies, context = null) {
+// The foe to use it on: the best score, or for an NPC the foe it wants most. `rivals`: the foes it
+// could reach this turn by moving.
+function pickEntry(context, candidate, price, enemies, rivals) {
+  const entries = enemies.map(price);
+  if (context && judgesByFight(context)) return pickNpcEntry(context, candidate, entries, (rivals ?? []).filter((enemy) => !enemies.includes(enemy)).map(price));
+  return entries.reduce((best, entry) => (!best || entry.score > best.score ? entry : best), null);
+}
+
+function scoreAttack(candidate, enemies, context = null, rivals = null) {
   const attacks = attackProfileOf(candidate);
   // Flanking (optional rule): melee attacks against an enemy an ally flanks from the other side.
   const mode = context && candidate.activityType === "attack" && !candidate.isRanged ? dnd5eFlankingMode() : "off";
-  let best = null;
-  for (const enemy of enemies) {
+  const price = (enemy) => {
     const ac = targetAc(enemy, context);
     const ally = mode !== "off" ? flankingAlly(context, enemy) : null;
     const defense = damageMultiplier(enemy, candidate.dnd5e?.damageTypes, { properties: candidate.dnd5e?.damageProperties });
@@ -302,9 +311,9 @@ function scoreAttack(candidate, enemies, context = null) {
     const kill = hp !== null && hp > 0 && expected >= hp ? 15 : 0;
     const finisher = (1 - hpPercent(enemy)) * 10;
     const score = expected * POINTS_PER_HP + kill + finisher;
-    if (!best || score > best.score) best = { enemy, score, chance, expected, attacks: attacks.length, flank: ally && !disadvantage ? flankingReason(enemy, ally, flank) : "", defenseNote: defense.note, disadvantage };
-  }
-  return best;
+    return { enemy, score, chance, expected, attacks: attacks.length, flank: ally && !disadvantage ? flankingReason(enemy, ally, flank) : "", defenseNote: defense.note, disadvantage };
+  };
+  return pickEntry(context, candidate, price, enemies, rivals);
 }
 
 // Who an area catches from where the creature stands: the shared placement search picks the aim.
@@ -320,7 +329,7 @@ function areaPlacementFor(candidate, context, enemies) {
   });
 }
 
-function scoreSave(candidate, enemies, context = null) {
+function scoreSave(candidate, enemies, context = null, rivals = null, judge = context) {
   const dc = candidate.dnd5e.saveDc;
   const ability = candidate.dnd5e.saveAbilities[0] ?? "dex";
   const average = candidate.averageDamage;
@@ -351,15 +360,14 @@ function scoreSave(candidate, enemies, context = null) {
     };
   }
   const hits = candidate.targetingProfile.area ? Math.max(1, Math.min(enemies.length, areaHitEstimate(candidate))) : 1;
-  let best = null;
-  for (const enemy of enemies) {
+  const price = (enemy) => {
     const fail = saveFailChance(dc, saveOf(enemy));
     const expected = expectedOn(enemy) * hits;
     const controlValue = candidate.role === "debuff" ? 25 * fail : 0;
     const score = expected * POINTS_PER_HP + controlValue + (1 - hpPercent(enemy)) * 6;
-    if (!best || score > best.score) best = { enemy, score, chance: fail, expected, defenseNote: damageMultiplier(enemy, candidate.dnd5e?.damageTypes, { properties: candidate.dnd5e?.damageProperties }).note };
-  }
-  return best;
+    return { enemy, score, chance: fail, expected, defenseNote: damageMultiplier(enemy, candidate.dnd5e?.damageTypes, { properties: candidate.dnd5e?.damageProperties }).note };
+  };
+  return pickEntry(judge, candidate, price, enemies, rivals);
 }
 
 function areaHitEstimate(candidate) {
@@ -443,11 +451,14 @@ export function scoreDnd5eCandidate(context, candidate, { allowApproach = false,
       // Out of reach: the planner's Move closes on the nearest enemy, so the approach is priced
       // against that enemy (a better target further off would still be out of reach after it).
       const nearest = (list) => list.toSorted((left, right) => numeric(left?.distance, Infinity) - numeric(right?.distance, Infinity)).slice(0, 1);
-      const pool = reachable.length ? reachable : afterMove.length ? nearest(afterMove) : nearest(enemies);
+      // An NPC walks to the foe it wants, when it can get there.
+      const wanted = reachable.length ? null : npcApproachFoe(context, afterMove, speed, range);
+      const pool = reachable.length ? reachable : wanted ? [wanted] : afterMove.length ? nearest(afterMove) : nearest(enemies);
       needsApproach = !reachable.length && enemies.length > 0;
       const best = candidate.dnd5e.attackBonus !== null && candidate.activityType === "attack"
-        ? scoreAttack(candidate, pool, context)
-        : candidate.dnd5e.saveDc !== null ? scoreSave(candidate, pool, reachable.length ? context : null) : scoreAttack({ ...candidate, dnd5e: { ...candidate.dnd5e, attackBonus: 99 } }, pool);
+        ? scoreAttack(candidate, pool, context, afterMove)
+        : candidate.dnd5e.saveDc !== null ? scoreSave(candidate, pool, reachable.length ? context : null, afterMove, context)
+          : scoreAttack({ ...candidate, dnd5e: { ...candidate.dnd5e, attackBonus: 99 } }, pool, judgesByFight(context) ? context : null, afterMove);
       if (!best) return { ...candidate, score: BLOCKED_SCORE, reason: t("Dnd5e.NoEnemy", "No enemy to target.") };
       areaPlacement = best.placement ?? null;
       score = best.score;
@@ -474,6 +485,7 @@ export function scoreDnd5eCandidate(context, candidate, { allowApproach = false,
       } else {
         reasons.push(t("Dnd5e.DamageReason", "About {damage} damage to {name}.", { damage: Math.round(best.expected), name: best.enemy.name }));
       }
+      if (!best.areaHits) reasons.push(...(best.why ?? []));
       if (best.flank) reasons.push(best.flank);
       if (best.disadvantage) reasons.push(best.disadvantage);
       if (best.defenseNote) reasons.push(best.defenseNote);
@@ -796,14 +808,18 @@ function genericCandidates(context) {
 
 // Move stays at 0 (see below); Dash, Dodge and Disengage follow the tactic profile (a cautious
 // creature Dodges sooner, a skirmisher Dashes).
+function isAimedMove(candidate) {
+  return /^dnd5e-(?:flank|toward)-/.test(String(candidate.id ?? ""));
+}
+
 function isFreeMove(candidate) {
-  return candidate.id === "dnd5e-move" || String(candidate.id ?? "").startsWith("dnd5e-flank-");
+  return candidate.id === "dnd5e-move" || isAimedMove(candidate);
 }
 
 function scoreGeneric(context, candidate) {
   // A move into a flanking square is worth the attacks it improves; the planner re-prices those
   // from the square it ends in, so the move itself scores like any Move.
-  if (String(candidate.id ?? "").startsWith("dnd5e-flank-")) return { ...candidate, score: 0 };
+  if (isAimedMove(candidate)) return { ...candidate, score: 0 };
   const scored = scoreGenericBase(context, candidate);
   return isFreeMove(candidate) ? scored : withDnd5eTactics(context, scored);
 }
@@ -1051,6 +1067,27 @@ export function readDnd5eActions(context) {
   return [...generic, ...flankMoves(context, generic, fromItems), ...fromItems, ...(opportunity ? [opportunity] : [])];
 }
 
+// Moves to the foes an NPC wants: the one each out-of-range attack was priced against, and the one it
+// would rather hit in melee than whoever stands in front of it. Not for one that does better from
+// where it stands (a mage with a dagger).
+function wantedMoves(context, candidates, approachable) {
+  if (!judgesByFight(context)) return [];
+  const move = candidates.find((candidate) => candidate.id === "dnd5e-move");
+  const feetLeft = Number(move?.movementFeet) || 0;
+  if (!feetLeft) return [];
+  const enemies = contextEnemies(context).filter(canAttackTarget).filter((entry) => hpPercent(entry) > 0);
+  const isMelee = (candidate) => candidate.activityType === "attack" && !candidate.isRanged;
+  const fromHere = Math.max(0, ...candidates.filter((candidate) => candidate.source === DND5E_SOURCE && candidate.actionCost === 1 && !isMelee(candidate)).map((candidate) => candidate.score));
+  const wanted = new Map();
+  const want = (enemy, range) => { if (enemy && numeric(enemy.distance, Infinity) > range && !wanted.has(enemy.id)) wanted.set(enemy.id, { enemy, range }); };
+  for (const candidate of [...approachable, ...candidates]) {
+    if (!isMelee(candidate) || (candidate.approachEstimate ?? candidate.score) < fromHere) continue;
+    const range = Math.max(candidate.targetingProfile?.maxRange ?? MELEE_REACH, MELEE_REACH);
+    want(npcApproachFoe(context, enemies, feetLeft, range), range);
+  }
+  return [...wanted.values()].map(({ enemy, range }) => moveTowardFoe(context, enemy, feetLeft, range, move)).filter(Boolean);
+}
+
 // Same result shape as the PF2e buildCandidates.
 export function buildDnd5eCandidates(context) {
   const detected = readDnd5eActions(context);
@@ -1083,5 +1120,6 @@ export function buildDnd5eCandidates(context) {
     }
     candidates.push(scored);
   }
+  candidates.push(...wantedMoves(context, candidates, approachable));
   return { candidates: candidates.toSorted((left, right) => right.score - left.score), rejected, detected, approachable };
 }

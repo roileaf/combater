@@ -4,6 +4,7 @@
 import { maxRange } from "../scoring/facts.js";
 import { canAffectTarget } from "../scoring/targets.js";
 import { contextEnemies } from "../target-pool.js";
+import { judgesByFight, smartsProfile } from "../../rules/npc-targeting.js";
 import { countsAsDamageStep, expectedAttackOutcome, foeThreat, killChance } from "./outcome.js";
 
 export const SEARCH_STEP_BUDGET = 86;
@@ -34,6 +35,8 @@ function targetValue(context, step, enemy) {
 
 // The 2nd and 3rd best targets in reach for the top damage actions (no movement needed).
 export function targetVariants(context, candidates = []) {
+  // A mindless creature or an animal doesn't shop around for a better trade.
+  if (judgesByFight(context) && !smartsProfile(context).danger) return [];
   const enemies = contextEnemies(context).filter((enemy) => enemy?.hpPercent !== 0 && Number.isFinite(Number(enemy?.distance)));
   const variants = [];
   let widened = 0;

@@ -6,6 +6,7 @@ import {
   readyStrikeCanReach,
 } from "../action/reach.js";
 import { t } from "../../i18n.js";
+import { interestValue, judgesByFight } from "../../rules/npc-targeting.js";
 import {
   canStandBeforeMovement,
   contextProfile,
@@ -62,7 +63,14 @@ function strideStrikePlan(context, profile, strike, readyStrikes, maxStrides = 2
   // A foe this turn's Strikes can drop is worth the walk even past the three cheapest approaches.
   const kept = ranked.slice(0, MAX_COMPOSITE_TARGETS);
   const finisher = ranked.slice(MAX_COMPOSITE_TARGETS).find((plan) => droppableThisTurn(strike, plan));
-  return finisher ? [...kept, finisher] : kept;
+  const plans = finisher ? [...kept, finisher] : kept;
+  // So is the foe an NPC most wants.
+  const wanted = judgesByFight(context) ? mostWanted(context, ranked) : null;
+  return wanted && !plans.includes(wanted) ? [...plans, wanted] : plans;
+}
+
+function mostWanted(context, plans) {
+  return plans.toSorted((left, right) => interestValue(context, right.target) - interestValue(context, left.target))[0] ?? null;
 }
 
 const MAX_COMPOSITE_TARGETS = 3;
@@ -175,7 +183,11 @@ function strideMultiattackPlan(context, profile, reach, maxStrides, canStep = fa
   const speed = movementRange(profile);
   const intrinsicMovement = speed * Math.max(0, Number(intrinsicStrides) || 0);
   const slack = diagonalReachSlack(reach);
-  for (const target of [...contextTargets(context), ...contextEnemies(context)].filter(canAttackTarget)) {
+  const pool = [...contextTargets(context), ...contextEnemies(context)].filter(canAttackTarget);
+  // One composite per activity: an NPC walks to the foe it most wants, anyone else to the first in line.
+  const targets = judgesByFight(context)
+    ? pool.toSorted((left, right) => interestValue(context, right) - interestValue(context, left)) : pool;
+  for (const target of targets) {
     const distance = target?.distance ?? Infinity;
     if (distance <= intrinsicMovement + reach) continue;
     if (canStep && distance <= intrinsicMovement + reach + 5 + slack) {

@@ -73,6 +73,7 @@ import { promptAidDc } from "./ui/aid.js";
 import { endPersistentDamageRequest, promptRecoveryDc } from "./ui/assisted-recovery.js";
 import { applyAidEffect } from "./engine/execution/prepare-to-aid.js";
 import { applySf2eEffect } from "./systems/sf2e/automation/iomedaes-shield.js";
+import { registerFightMemoryHooks } from "./rules/fight-memory.js";
 import { registerObservedIntelHooks } from "./rules/observed-intel.js";
 import { registerSuppressingFireHooks } from "./rules/suppressing-fire.js";
 import { registerLeadByExampleHooks } from "./engine/execution/get-em.js";
@@ -485,6 +486,7 @@ Hooks.once("init", () => {
   registerEncounterOdds();
   registerRecallKnowledgeChatHooks();
   registerPf2eHudKnowledgeHooks();
+  registerFightMemoryHooks();
   registerObservedIntelHooks();
   registerSuppressingFireHooks();
   registerLeadByExampleHooks();

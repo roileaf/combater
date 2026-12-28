@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **NPCs pick targets by how the fight is going, on PF2e, Starfinder 2e and D&D 5e.** Until now a character with a Heal spell on their sheet drew more attacks than the one swinging the greatsword. Now an NPC weighs how dangerous each foe has shown itself to be (damage dealt and HP healed, recent rounds counting most) against how much its action would do to them, and remembers who hurt it.
+- **Clever and simple creatures fight differently.** Mindless creatures go for whoever is near or hurt them last. Animals turn on whoever hurt them and favor lone foes. Clever NPCs also look for casters, healers and foes they can finish. Role, temperament and the tactic sliders still tilt the choice.
+- **Best target says why**, with what happened: "Dealt 74 damage this fight."
+- Player characters' suggestions work as before.
+
+### Fixed
+
+- **NPCs that have to walk to a target now weigh who it is**, instead of mostly taking the closest.
+- **D&D 5e: a Multiattack of "two melee attacks or two ranged attacks" is two attacks**, not four (Scout, Wight, Centaur, Manticore and others).
+
 ## [3.18.0]
 
 ### Fixed

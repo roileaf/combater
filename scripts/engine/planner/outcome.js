@@ -5,6 +5,7 @@ import { t } from "../../i18n.js";
 import { systemFamily, systemId } from "../../system.js";
 import { planningEngine } from "../../settings.js";
 import { normalizedActionFacts } from "../action/facts.js";
+import { dangerRatio, foeDanger, judgesByFight } from "../../rules/npc-targeting.js";
 import { projectContextFromPlanState } from "../plan-state.js";
 import { planEndState, provokingEnemies, threatsWithShare } from "./danger.js";
 import { damageAdjustment, damageAverage, degreeDistribution, hasSpellcastingCapability, hpPercent, targetFullyImmuneToDamage } from "../scoring/facts.js";
@@ -428,7 +429,9 @@ export function evaluatePlanOutcome(context, initialState, steps, endState, { ta
         const before = isAttackRoll(step)
           ? expectedAttackOutcome(context, step, original, attackIndex).expectedDamage
           : damagePerHit(context, step, original, average);
-        extras.retarget += result.expectedDamage - before;
+        // Damage on a dangerous foe is worth more to an NPC than the same damage on a harmless one.
+        const worth = (foe) => (judgesByFight(context) ? dangerRatio(context, foe) : 1);
+        extras.retarget += result.expectedDamage * worth(target) - before * worth(original);
       }
     }
     if (isAttackRoll(step)) attackIndex += 1;
@@ -440,7 +443,7 @@ export function evaluatePlanOutcome(context, initialState, steps, endState, { ta
   for (const { target, attacks } of attacksOn.values()) {
     const chance = killChance(context, target, attacks);
     if (chance <= 0) continue;
-    terms.kills += chance * foeThreat(context, target);
+    terms.kills += chance * (judgesByFight(context) ? foeDanger(context, target) : foeThreat(context, target));
     if (chance >= 0.5) {
       reasons.push(t("ScoreReason.OutcomeLikelyDrops", "Likely drops {target} ({hp} HP)", { target: target.name, hp: knownHp(context, target) }));
     }

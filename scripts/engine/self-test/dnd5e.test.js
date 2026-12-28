@@ -201,6 +201,10 @@ try {
   const dagger = { id: "mBUKIzY6aUW5Fnlm", name: "Dagger" };
   assert.deepEqual(parseMultiattackSequence("<p>The [[lookup @name lowercase]]{monster} makes three melee attacks: two with its [[/item .tSPkVJScEndipsFU]]{scimitar} and one with its [[/item .mBUKIzY6aUW5Fnlm]]{dagger}. Or the [[lookup @name lowercase]]{monster} makes two ranged attacks with its [[/item .mBUKIzY6aUW5Fnlm]]{daggers}.</p>", [scim, dagger]),
     [scim.id, scim.id, dagger.id], "Bandit Captain: the first option only");
+  const either = (text) => parseMultiattackSequence(text, [{ id: "melee", name: "Shortsword" }, { id: "bow", name: "Longbow", ranged: true }, { id: "flame", name: "Hurl Flame", ranged: true }]);
+  assert.deepEqual(either("The scout makes two [[/item .melee]]{melee} attacks or two [[/item .bow]]{ranged} attacks."), ["melee", "melee"], "Scout: two attacks, not four");
+  assert.deepEqual(either("It makes two attacks: one with its [[/item .melee]]{pike} and one with its [[/item .flame]]{hooves} or two with its [[/item .bow]]{longbow}."), ["melee", "flame"], "Centaur");
+  assert.deepEqual(either("It makes two [[/item .melee]]{scimitar} attacks or uses its [[/item .flame]]{Hurl Flame} twice."), ["melee", "melee"], "Efreeti");
   const bite = { id: "060hAjIEDdMDfVoE", name: "Bite" };
   const claw = { id: "pzDFBmC7wfQsMJzw", name: "Claw" };
   assert.deepEqual(parseMultiattackSequence("<p>The [[lookup @name lowercase]]{monster} can use its [[/item .ySrfqC410pMPhqpH]]{Frightful Presence}. It then makes three attacks: one with its [[/item .060hAjIEDdMDfVoE]]{bite} and two with its [[/item .pzDFBmC7wfQsMJzw]]{claws}.</p>", [bite, claw]),

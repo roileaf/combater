@@ -5735,12 +5735,16 @@ const npcAggroContext = {
     allies: [],
   },
 };
-const healerAggro = aggroProfile(npcAggroContext, aggroHealerTarget);
+// A Heal spell alone makes nobody a healer: healing in this fight does.
+const fightDeed = (kind, id, amount) => ({ combatId: "fight", round: 1, kind, amount, source: { actorUuid: null, tokenId: id }, target: { actorUuid: null, tokenId: "ally" } });
+assert.equal(aggroProfile(npcAggroContext, aggroHealerTarget).roles.includes("healer"), false);
+const healedFightContext = { ...npcAggroContext, fightEvents: [fightDeed("healing", "healer", 60)] };
+const healerAggro = aggroProfile(healedFightContext, aggroHealerTarget);
 assert.equal(healerAggro.roles.includes("healer"), true);
 assert.equal(healerAggro.gmOnly, true);
-assert.ok(aggroTargetValue(npcAggroContext, { role: "damage" }, "damage", aggroHealerTarget)
-  > aggroTargetValue(npcAggroContext, { role: "damage" }, "damage", aggroDefenderTarget));
-const npcAggroShot = scoreCandidate(npcAggroContext, {
+assert.ok(aggroTargetValue(healedFightContext, { role: "damage" }, "damage", aggroHealerTarget)
+  > aggroTargetValue(healedFightContext, { role: "damage" }, "damage", aggroDefenderTarget));
+const npcAggroShot = scoreCandidate(healedFightContext, {
   id: "shortbow",
   name: "Shortbow",
   slug: "strike",
@@ -6615,7 +6619,7 @@ const prosyTarget = {
 assert.equal(aggroProfile(npcAggroContext, prosyTarget).roles.includes("controller"), false,
   "control words in description prose no longer flag a controller");
 
-// main-attacker scales with actual offense — a feat-stacked, multi-weapon striker outranks a mook.
+// main-attacker is whoever deals the damage, not whoever has the most feats and weapons.
 const mookTarget = {
   id: "mook", name: "Mook", distance: 30, hpPercent: 1, ac: 16, attackTargetable: true,
   conditions: { slugs: [], values: {} },
@@ -6651,10 +6655,15 @@ const strikerTarget = {
     }
   },
 };
-assert.ok(
-  aggroProfile(npcAggroContext, strikerTarget).roleScores["main-attacker"]
-  > aggroProfile(npcAggroContext, mookTarget).roleScores["main-attacker"],
-  "a feat-stacked, multi-weapon striker reads as a bigger attacker than a one-weapon mook");
+const attackerContext = (id) => ({
+  ...npcAggroContext,
+  fightEvents: [fightDeed("damage", id, 40)],
+  battlefield: { targets: [mookTarget], enemies: [mookTarget, strikerTarget], allies: [] },
+});
+assert.ok(aggroProfile(attackerContext("mook"), mookTarget).roles.includes("main-attacker"));
+assert.ok(!aggroProfile(attackerContext("mook"), strikerTarget).roles.includes("main-attacker"),
+  "a feat-stacked striker who did nothing isn't the main attacker");
+assert.ok(aggroProfile(attackerContext("striker"), strikerTarget).roles.includes("main-attacker"));
 
 // Aggro-driven auto-fill: the GM's NPC auto-fill should pre-pick the target.
 assert.equal(canUseFullAggro({ isGM: true, profile: { actorType: "npc" } }), true, "GM + NPC enables aggro target picking");
@@ -7151,7 +7160,7 @@ assert.ok(strideTowardPlannedTarget && strideTowardPlannedTarget.destination.x >
   }
 }
 
-const npcAggroControl = scoreCandidate(npcAggroContext, {
+const npcAggroControl = scoreCandidate({ ...npcAggroContext, fightEvents: [fightDeed("damage", "caster", 40)] }, {
   id: "slow",
   name: "Slow",
   slug: "slow",

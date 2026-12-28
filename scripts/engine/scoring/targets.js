@@ -1,7 +1,7 @@
 import { systemFlags } from "../../system.js";
 import { hasDemoralizeImmunity } from "../../rules/demoralize-immunity.js";
 import { battlefieldPressure } from "../../rules/battlefield-analysis.js";
-import { aggroProfile, aggroTargetValue } from "../../rules/aggro.js";
+import { aggroProfile, aggroTargetValue, fightTacticValue } from "../../rules/aggro.js";
 import { livingMarkedTarget, readCombatState, targetHasMarkState, targetHasTokenMark, targetIsDefeated } from "../../rules/combat-state.js";
 import { hasExploitVulnerabilityMark, isExploitVulnerabilityAction } from "../../rules/exploit-vulnerability.js";
 import { tauntProtectionValue } from "../../rules/class-tactics.js";
@@ -33,7 +33,9 @@ import {
   targetTraitSlugs,
 } from "./facts.js";
 import { canAttackTarget, contextAllies, contextEnemies, firstContextTarget } from "../target-pool.js";
-import { profileReach } from "./tactic-helpers.js";
+import { interestReasons, judgesByFight } from "../../rules/npc-targeting.js";
+import { npcTargetParts } from "./npc-target-value.js";
+import { profileReach, profileSpeed } from "./tactic-helpers.js";
 import { grabbedBySelf } from "../own-grab.js";
 import { actionSkillDcSlug, skillCheckScore } from "./skills.js";
 import { t } from "../../i18n.js";
@@ -148,28 +150,42 @@ export function offensiveTargetParts(context, action, role, target, { ignoreRang
   if (pressure.meleeThreatKeys.has(entityKey(target))) parts.meleeThreat = W.meleeThreatTargetValue;
   if ((role === "grab" || action?.targetingProfile?.reach) && !inRange(action, target)) parts.outOfReach = -20;
   const defenseSlug = targetDefenseSlug(action);
-  if (defenseSlug && canUseTargetSave(context, target, defenseSlug)) {
-    const dc = targetDc(target, defenseSlug);
-    if (Number.isFinite(dc)) parts.defense = 30 - dc;
+  const dcOf = (foe) => {
+    const dc = defenseSlug && canUseTargetSave(context, foe, defenseSlug) ? targetDc(foe, defenseSlug) : null;
+    return Number.isFinite(dc) ? dc : null;
+  };
+  const acOf = (foe) => attackTargetAc(context, action, foe);
+  // An NPC judges its foes by the fight (rules/npc-targeting.js); everyone else by known defenses.
+  const byFight = judgesByFight(context);
+  if (byFight) {
+    Object.assign(parts, npcTargetParts(context, action, role, target, { acOf, dcOf }));
+    parts.tactic = fightTacticValue(context, action, role, target);
+  } else {
+    const dc = dcOf(target);
+    if (dc !== null) parts.defense = 30 - dc;
+    const ac = acOf(target);
+    // A substantial hit-chance disadvantage must outweigh proximity/offense aggro cues.
+    // Keep tactical bonuses useful for close defenses rather than forcing lowest AC every time.
+    if (ac !== null) parts.ac = (30 - ac) * 4;
   }
-  const ac = attackTargetAc(context, action, target);
-  // A substantial hit-chance disadvantage must outweigh proximity/offense aggro cues.
-  // Keep tactical bonuses useful for close defenses rather than forcing lowest AC every time.
-  if (ac !== null) parts.ac = (30 - ac) * 4;
   const appliedConditions = [
     action?.activityProfile?.appliesCondition,
     ...(Array.isArray(action?.activityProfile?.appliesConditions) ? action.activityProfile.appliesConditions : []),
   ].filter(Boolean);
   if (appliedConditions.some((condition) => hasCondition(target, condition))) parts.alreadyApplied = -12;
-  const adjustment = damageAdjustment(context, action, target);
-  if (adjustment?.scoreDelta) parts.damageAdjustment = adjustment.scoreDelta;
-  parts.aggro = aggroTargetValue(context, action, role, target);
+  if (!byFight) {
+    const adjustment = damageAdjustment(context, action, target);
+    if (adjustment?.scoreDelta) parts.damageAdjustment = adjustment.scoreDelta;
+    parts.aggro = aggroTargetValue(context, action, role, target);
+  }
   // Focus fire: an enemy your allies are already fighting drops sooner and keeps their flanks.
   parts.focusFire = Math.min(2, alliesEngaging(context, target)) * W.focusFirePerAlly;
   // Finish the wounded: a dropped enemy loses its whole next turn, which beats spreading damage.
-  const hp = hpPercent(target);
-  parts.wounded = (1 - hp) * W.woundedTargetValue + (hp > 0 && hp < 0.3 ? W.nearlyDownTargetBonus : 0);
-  parts.killShot = killShotValue(action, target);
+  if (!byFight) {
+    const hp = hpPercent(target);
+    parts.wounded = (1 - hp) * W.woundedTargetValue + (hp > 0 && hp < 0.3 ? W.nearlyDownTargetBonus : 0);
+    parts.killShot = killShotValue(action, target);
+  }
   // A Taunt (Guardian) belongs on the enemy menacing the most wounded ally.
   if (action?.activityProfile?.targetMark === "taunted") parts.tauntProtection = tauntProtectionValue(context, target);
   return parts;
@@ -197,6 +213,18 @@ function choiceValue(context, action, role, target) {
   return value;
 }
 
+// An NPC compares only foes it can still attack this turn: in range now, or after walking with all but
+// one of its actions. A better foe across the room is no reason to spare the one in front of it.
+const NPC_CHOICE_GAP_LIMIT = 30;
+const TURN_ACTIONS = 3;
+function attackableThisTurn(context, action, enemy) {
+  const profile = context?.profile ?? context?.actor?.profile;
+  const range = targetSelectionRange(context, action);
+  const strides = Math.max(0, TURN_ACTIONS - (Number(context?.actionsSpent?.total) || 0) - 1);
+  const limit = Math.max(Number.isFinite(range) ? range : 0, profileSpeed(profile) * strides + profileReach(profile));
+  return !(Number(enemy?.distance) > limit);
+}
+
 export function targetChoiceGap(context, action, role, target) {
   if (!target || (target.type && target.type !== "enemy") || isAreaAction(action)) return 0;
   const attack = action?.source === "strike" || action?.attackTrait === true || action?.activityProfile?.includesStrike === true;
@@ -207,8 +235,11 @@ export function targetChoiceGap(context, action, role, target) {
   if (!own || enemies.length < 2) return 0;
   const ownValue = choiceValue(context, action, role, own);
   if (ownValue === null) return 0;
-  const best = Math.max(...enemies.map((enemy) => choiceValue(context, action, role, enemy)).filter((value) => value !== null));
-  return Math.min(0, ownValue - best) * W.targetChoiceWeight;
+  const byFight = judgesByFight(context);
+  const rivals = byFight ? enemies.filter((enemy) => enemy === own || attackableThisTurn(context, action, enemy)) : enemies;
+  const best = Math.max(...rivals.map((enemy) => choiceValue(context, action, role, enemy)).filter((value) => value !== null));
+  const gap = Math.min(0, ownValue - best) * W.targetChoiceWeight;
+  return byFight ? Math.max(-NPC_CHOICE_GAP_LIMIT, gap) : gap;
 }
 
 function offensiveTargetValue(context, action, role, target) {
@@ -240,7 +271,8 @@ function actionAverageDamage(action) {
 
 function rankedTargetEntry(context, action, role, target) {
   const defenseSlug = targetDefenseSlug(action);
-  const dc = action?.skill && defenseSlug && canUseTargetSave(context, target, defenseSlug)
+  // An NPC weighs the DC against how dangerous the foe is, so it never sorts by DC alone.
+  const dc = action?.skill && defenseSlug && !judgesByFight(context) && canUseTargetSave(context, target, defenseSlug)
     ? targetDc(target, defenseSlug)
     : null;
   return {
@@ -265,7 +297,7 @@ function sortRankedTargets(context, action, role, targets) {
 export function targetRankingReasons(context, action, role, target) {
   if (!target) return [];
 
-  const reasons = [];
+  const reasons = judgesByFight(context) ? interestReasons(context, target) : [];
   const pressure = battlefieldPressure(context);
   let hasOutcomeReason = false;
 

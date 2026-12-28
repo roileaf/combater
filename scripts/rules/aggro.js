@@ -5,10 +5,8 @@
 import { actorItems, collectionValues } from "../foundry-data.js";
 import { t } from "../i18n.js";
 import { tacticPersonalityTargetAdjustment } from "./tactic-personality.js";
-
-function roleCuePattern(words) {
-  return new RegExp(`\\b(${words.join("|")})\\b`, "i");
-}
+import { CONTROL_WORDS, cuePattern as roleCuePattern } from "./fight-memory.js";
+import { canUseFullAggro, dangerRatio, fightRecord, interestValue, isPlainCaster, judgesByFight, smartsProfile } from "./npc-targeting.js";
 
 // Offense: Strikes, damaging spells, martial damage feats, and common monster natural attacks.
 const DAMAGE_WORDS = roleCuePattern([
@@ -39,17 +37,6 @@ const DEFENDER_WORDS = roleCuePattern([
   "glimpse of redemption", "retributive strike",
 ]);
 
-// Control: actions and spells that impose conditions or restrict an enemy's options.
-const CONTROL_WORDS = roleCuePattern([
-  "slow", "slowed", "fear", "frighten", "frightened", "stun", "stunned", "paralyze", "paralyzed",
-  "grapple", "grab", "grabbed", "trip", "knockdown", "restrain", "restrained", "immobilize",
-  "immobilized", "entangle", "wall", "web", "command", "bane", "blind", "blinded", "dazzle",
-  "dazzled", "sicken", "sickened", "nauseate", "demoralize", "feint", "bon mot", "confuse",
-  "confusion", "sleep", "stupefy", "stupefied", "clumsy", "enfeeble", "enfeebled", "drained",
-  "doomed", "fascinate", "hideous laughter", "shove", "reposition", "disarm", "hold person",
-  "petrify", "deafen", "calm emotions", "synesthesia", "create a diversion", "stuck",
-]);
-
 function normalizeText(value) {
   return String(value ?? "")
     .replace(/[-_]+/g, " ")
@@ -61,20 +48,7 @@ function actorDocument(target) {
   return actor && typeof actor === "object" ? actor : null;
 }
 
-function actorType(actor) {
-  return String(actor?.type ?? actor?.document?.type ?? "").toLowerCase();
-}
-
-function activeActorType(context) {
-  const profileType = String(context?.profile?.actorType ?? context?.actor?.profile?.actorType ?? "").toLowerCase();
-  if (profileType) return profileType;
-  return actorType(context?.actor?.document ?? context?.combatant?.actor ?? context?.actor);
-}
-
-export function canUseFullAggro(context) {
-  const isGM = context?.isGM === true || globalThis.game?.user?.isGM === true;
-  return isGM && activeActorType(context) === "npc";
-}
+export { canUseFullAggro };
 
 // Cue-match against the item's identity — slug, name, label, role, traits — but NOT its description
 // prose. A rules paragraph like "you are not frightened" would otherwise trip the fear/control cues;
@@ -197,6 +171,20 @@ export function aggroProfile(context, target) {
   return computeAggroProfile(context, target);
 }
 
+// How far above the average foe's danger someone counts as a main attacker.
+const MAIN_ATTACKER_RATIO = 1.15;
+
+// Roles as the fight shows them: a healer has healed, a controller has controlled.
+function addFightRoles(profile, context, target, actor) {
+  const record = fightRecord(context, target);
+  if (record.healing > 0) addRole(profile, "healer", 42, t("Aggro.Healer", "Target can heal or recover allies."));
+  if (isPlainCaster(target)) addRole(profile, "caster", 24, t("Aggro.Caster", "Target has active spellcasting."));
+  if (record.control > 0) addRole(profile, "controller", 26, t("Aggro.Controller", "Target can control the fight."));
+  const ratio = dangerRatio(context, target);
+  if (ratio >= MAIN_ATTACKER_RATIO) addRole(profile, "main-attacker", Math.round(Math.min(28, 12 * ratio)), t("Aggro.MainAttacker", "Target has meaningful offense."));
+  if (hasDefensiveArmor(context, target, actor)) addRole(profile, "main-defender", 18, t("Aggro.MainDefender", "Target is built to defend or block."));
+}
+
 function computeAggroProfile(context, target) {
   const full = canUseFullAggro(context);
   const actor = actorDocument(target);
@@ -223,6 +211,12 @@ function computeAggroProfile(context, target) {
   }
 
   if (!full || !actor) {
+    profile.roles = [...new Set(profile.roles)];
+    return profile;
+  }
+
+  if (judgesByFight(context)) {
+    addFightRoles(profile, context, target, actor);
     profile.roles = [...new Set(profile.roles)];
     return profile;
   }
@@ -271,10 +265,17 @@ function roleWeightForAction(action, role, aggroRole) {
   return 0;
 }
 
+/** How the NPC's role, temperament and sliders tilt its choice. A mindless creature has none. */
+export function fightTacticValue(context, action, role, target) {
+  if (!smartsProfile(context).tactic) return 0;
+  return tacticPersonalityTargetAdjustment(context, action, { role, target, aggroProfile: aggroProfile(context, target) }).scoreDelta;
+}
+
 export function aggroTargetValue(context, action, role, target) {
   if (!canUseFullAggro(context)) return 0;
 
   const profile = aggroProfile(context, target);
+  if (judgesByFight(context)) return Math.round(interestValue(context, target) + fightTacticValue(context, action, role, target));
   let value = 0;
   for (const aggroRole of profile.roles) {
     const roleValue = profile.roleScores?.[aggroRole] ?? 0;

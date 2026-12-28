@@ -65,8 +65,9 @@ export function tokenizeMultiattackText(html, weapons) {
 export function parseMultiattackSequence(html, weapons) {
   if (!weapons.length) return [];
   const full = tokenizeMultiattackText(html, weapons);
-  // Only the first option: "Or ...", "Alternatively ...", "or it makes ..." start another.
-  const text = full.split(/(?:[.;]\s*(?:or|alternatively)\b|,?\s+or\s+(?:it|the\s+\w+|they)\s+(?:makes?|uses?)\b)/i)[0];
+  // Only the first option: "Or ...", "Alternatively ...", "or it makes ...", "or two ranged attacks",
+  // "or uses ..." start another.
+  const text = full.split(new RegExp(`[.;]\\s*(?:or|alternatively)\\b|,?\\s+or\\s+(?:(?:it|the\\s+\\w+|they)\\s+(?:makes?|uses?)|uses?|${COUNT})\\b`, "i"))[0];
   const counts = new Map();
   const add = (id, count) => counts.set(id, (counts.get(id) ?? 0) + count);
   // "two with its @claws@", "one melee attack with its @bite@"
