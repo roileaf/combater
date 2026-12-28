@@ -275,6 +275,8 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
     ownTurn: true,      // false: the forecast for its next turn
     turnKey: "QdOWCSwvgvHDoZg6", // changes every turn; null off its turn
     total: 3, spent: 1, // spent can go past total
+    included: 1,        // actions not spent because they were part of another one, such as Slam Down's Trip (3.18.0)
+    covers: { id: "m2Xq", worth: 2, left: { strike: 0, trip: 1 } }, // what the latest action still includes, or null (3.18.0)
     attacks: 1,         // attacks made this turn that count toward the multiple attack penalty
     reaction: { used: false, blocked: false, label: "Reaction available", guardian: false }, // or null
     canAdjust: true,    // this user may correct the count by clicking glyphs (the GM)

@@ -1,6 +1,7 @@
 import { isDnd5e, systemFlags } from "../system.js";
 import { readDnd5eChatAction } from "../systems/dnd5e/tracker.js";
 import { slugify } from "../engine/action/text.js";
+import { includedActions, includedMoves as movesInText } from "./included-actions.js";
 
 function numericCost(value) {
   if (value === null || value === undefined || value === "") return null;
@@ -19,23 +20,33 @@ function headingData(message) {
   return { cost, label };
 }
 
-function plainDescription(item) {
-  return String(item?.system?.description?.value ?? item?.description?.value ?? "")
-    .replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1")
-    .replace(/@\w+\[([^\]]*)\]/g, (_match, ref) => ref.split(".").at(-1))
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ");
-}
+const descriptionOf = (item) => item?.system?.description?.value ?? item?.description?.value ?? "";
+
+// A stance only says what it allows from then on.
+const isStance = (item) => (item?.system?.traits?.value ?? []).includes?.("stance") === true;
 
 // The Strides (or Steps) an action makes as part of itself: Doctor's Visitation ("You Stride, then
 // use Battle Medicine"), Sudden Charge ("Stride twice"). The token's move for them is the action,
 // not another Stride. A Step is a walk on the canvas too, so both count as stride movement.
 export function includedMoveCount(item) {
-  const text = plainDescription(item);
-  const match = text.match(/\byou (?:can |may )?(?:stride|step)\b( twice)?/i)
-    ?? text.match(/(?:^|[.:!;]\s+)(?:stride|step)\b( twice)?/i);
-  if (!match) return 0;
-  return match[1] ? 2 : 1;
+  return isStance(item) ? 0 : movesInText(descriptionOf(item));
+}
+
+// What else it makes as part of itself, by kind: Slam Down { strike: 1, trip: 1 }, Doctor's
+// Visitation's Battle Medicine. Null when there is nothing.
+export function includedUses(item) {
+  if (!item || item.type === "spell" || isStance(item)) return null;
+  const uses = includedActions(descriptionOf(item));
+  delete uses[item.slug ?? item.system?.slug];
+  return Object.keys(uses).length ? uses : null;
+}
+
+// Actions of the system that move the creature: the token's move is that action.
+const MOVING_CHECKS = new Set(["tumble-through", "sneak", "balance", "high-jump", "long-jump", "maneuver-in-flight"]);
+function movesOfCheck(slug, context) {
+  if (MOVING_CHECKS.has(slug)) return 1;
+  // After a Shove that worked, following the target is free.
+  return slug === "shove" && /success/i.test(context.outcome ?? "") && !/failure/i.test(context.outcome) ? 1 : 0;
 }
 
 // A roll that counts toward the multiple attack penalty: any attack roll, or a check with the
@@ -71,7 +82,8 @@ export function readChatAction(message) {
   const slug = isStrike ? "strike" : options.find((option) => /^action:[^:]+$/.test(option))?.slice(7)
     ?? item?.slug ?? item?.system?.slug ?? slugify(heading.label);
   const movement = ["stride", "step", "swim", "fly", "climb", "burrow", "leap"].includes(slug);
-  const includedMoves = movement || isStrike || item?.type === "spell" ? 0 : includedMoveCount(item);
+  const includedMoves = movement || isStrike || item?.type === "spell" ? 0 : Math.max(includedMoveCount(item), movesOfCheck(slug, context));
+  const includes = movement || isStrike ? null : includedUses(item);
   const phase = type.endsWith("-roll") || type.endsWith("-check") ? "roll" : "card";
   return {
     cost,
@@ -83,7 +95,22 @@ export function readChatAction(message) {
     movement,
     ...((phase === "roll" ? isAttackRoll(type, options) : isAttackItem(item)) ? { attack: true } : {}),
     ...(includedMoves ? { includedMoves } : {}),
+    ...(includes && phase === "card" ? { includes } : {}),
   };
+}
+
+// A free action or reaction that has the creature do something ("You Strike"): it costs no action,
+// and what it includes doesn't either.
+export function readFreeActivity(message) {
+  if (isDnd5e() || message?.rolls?.length || message?.isDamageRoll) return null;
+  let item;
+  try { item = message?.item; } catch (_error) { return null; }
+  const type = item?.actionCost?.type ?? item?.system?.actionType?.value;
+  if (!item || !["free", "reaction"].includes(type)) return null;
+  const includes = includedUses(item);
+  if (!includes) return null;
+  const includedMoves = includedMoveCount(item);
+  return { cost: 0, slug: item.slug ?? item.system?.slug ?? "", label: item.name ?? "", phase: "card", movement: false, includes, ...(includedMoves ? { includedMoves } : {}) };
 }
 
 // A free action that stands you up (Kip Up: "You stand up."). It costs nothing, but it is the

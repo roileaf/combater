@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.js";
 import { actorConditions, collectionValues } from "../foundry-data.js";
 import { actionBudget, quickenedEligible, turnActionPool } from "../engine/action/budget.js";
 import { slugify } from "../engine/action/text.js";
-import { includedMoveCount, readChatAction, readFreeStand } from "./chat-action-cost.js";
+import { includedMoveCount, includedUses, readChatAction, readFreeActivity, readFreeStand } from "./chat-action-cost.js";
 import { isUntrackedMessage } from "./untracked-uses.js";
 import { t } from "../i18n.js";
 import { movementActionsSpent } from "./token-refresh.js";
@@ -88,7 +88,7 @@ function speakerMatches(message, snapshot) {
 export function chatActionEntry(message, combat = globalThis.game?.combat) {
   const snapshot = currentActionTurn(combat);
   if (!snapshot || !speakerMatches(message, snapshot) || isUntrackedMessage(message)) return null;
-  const entry = readChatAction(message) ?? readFreeStand(message);
+  const entry = readChatAction(message) ?? readFreeStand(message) ?? readFreeActivity(message);
   if (!entry) return null;
   const scope = executionScopes.get(snapshot.actorId);
   return { ...entry, turnKey: snapshot.key, ...(scope?.turnKey === snapshot.key ? { executionId: scope.id } : {}) };
@@ -142,6 +142,16 @@ function countAttack(owner, entry) {
   if (entry.phase === "card") owner.announcedAttacks = (owner.announcedAttacks ?? 0) + 1;
 }
 
+// What the latest action still pays for: `left` by kind, `worth` what it cost itself.
+const coverFrom = (id, entry) => (entry.includes ? { id, worth: Math.max(1, Number(entry.cost) || 0), left: { ...entry.includes } } : null);
+
+// The kind of an entry inside that action, or null. A Stride may be flown, swum, climbed or burrowed.
+function kindInside(cover, entry) {
+  const kind = entry.spell ? "spell" : entry.slug;
+  if (cover?.left[kind] > 0) return kind;
+  return ["fly", "swim", "climb", "burrow"].includes(kind) && cover?.left.stride > 0 ? "stride" : null;
+}
+
 export function trackedActionContext(context, { combat = globalThis.game?.combat, messages = globalThis.game?.messages } = {}) {
   if (!context || context.combat?.id !== combat?.id) return context;
   if (combat?.started && combat.combatant?.id && context.combatant?.id
@@ -157,6 +167,10 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
   const coveredMessages = new Set(entries.flatMap((entry) => entry.messageIds ?? []));
   const seenMessages = new Set();
   const cards = [];
+  // The action whose parts come next, and the actions those parts would have cost.
+  let cover = null;
+  let included = 0;
+  const stepsSeen = new Set();
   for (const message of collectionValues(messages)) {
     const entry = message.flags?.[MODULE_ID]?.actionSpend;
     if (!entry || entry.turnKey !== snapshot.key || seenMessages.has(message.id)) continue;
@@ -166,6 +180,15 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
       const step = entry.attack && entries.find((owner) => owner.executionId
         && (owner.executionId === entry.executionId || owner.messageIds?.includes(message.id)));
       if (step && !step.noMap) countAttack(step, entry);
+      const owner = entries.find((candidate) => candidate.executionId
+        && (candidate.executionId === entry.executionId || candidate.messageIds?.includes(message.id)));
+      if (owner && !stepsSeen.has(owner.executionId)) {
+        stepsSeen.add(owner.executionId);
+        if (owner.cost > 0 || owner.includes) cover = coverFrom(owner.executionId, owner);
+      }
+      // What the step did by itself isn't left to do.
+      const own = kindInside(cover, entry);
+      if (own) cover.left[own] -= 1;
       continue;
     }
     // An ability/spell card may produce a follow-up check. Spend the card only.
@@ -174,10 +197,20 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
       && (!candidate.rolled || candidate.spell));
     if (card) {
       card.rolled = true;
+      if (entry.includedMoves > (card.includedMoves ?? 0)) card.includedMoves = entry.includedMoves;
       countAttack(card, entry);
       continue;
     }
     const copy = { ...entry };
+    // Part of the action before it (Slam Down's Strike and Trip): it takes an action only beyond that
+    // action's own cost. Any other action ends what was left.
+    const inside = kindInside(cover, entry);
+    if (inside) {
+      cover.left[inside] -= 1;
+      copy.cost = Math.max(0, entry.cost - cover.worth);
+      included += entry.cost - copy.cost;
+      if (entry.includes) cover = { ...cover, id: message.id, left: { ...cover.left, ...entry.includes } };
+    } else if (entry.cost > 0 || entry.includes) cover = coverFrom(message.id, entry);
     countAttack(copy, entry);
     entries.push(copy);
     if (entry.phase === "card") cards.push(copy);
@@ -214,13 +247,13 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
     reportedMovement.set(entry.slug, (reportedMovement.get(entry.slug) ?? 0) + entry.cost);
   }
   // An action with its own Stride (Doctor's Visitation, Sudden Charge) covers that many walking moves.
-  for (const entry of entries.filter((entry) => entry.includedMoves > 0)) {
-    reportedMovement.set("stride", (reportedMovement.get("stride") ?? 0) + entry.includedMoves);
-  }
+  // They may be flown, swum or climbed as well.
+  let movesInside = entries.reduce((sum, entry) => sum + (entry.includedMoves ?? 0), 0);
   const unreported = canvasEntries ?? Array.from({ length: movement }, () => ({ cost: 1, slug: "stride", movement: true }));
   for (const entry of unreported) {
     const covered = reportedMovement.get(entry.slug) ?? 0;
     if (covered > 0) reportedMovement.set(entry.slug, covered - 1);
+    else if (movesInside > 0) movesInside -= 1;
     else entries.push(entry);
   }
   // Removing Prone is a Stand. When a Stand was already counted (Combater's own, or PF2e's card),
@@ -245,7 +278,7 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
   const tracked = {
     ...context, turnActionPool: snapshot.pool, quickenedAllowed,
     actionsSpent: { movement, normal: normalSpent, quickened: quickenedSpent, total: normalSpent + quickenedSpent },
-    actionTracker: { turnKey: snapshot.key, executionIds, quickenedExecutionIds, entries, pool: snapshot.pool, nextTurnPool, quickenedAllowed, quickenedPending },
+    actionTracker: { turnKey: snapshot.key, executionIds, quickenedExecutionIds, entries, included, covers: cover, pool: snapshot.pool, nextTurnPool, quickenedAllowed, quickenedPending },
   };
   tracked.actionTracker.budget = actionBudget(tracked);
   return tracked;
@@ -320,6 +353,7 @@ async function persistTrackedExecution(context, step, result) {
   // the player makes for it is part of this action.
   const includedMoves = isMove || action.source === "strike" || movementIds.length
     ? 0 : includedMoveCount(action.item ?? action.effectiveItem ?? action);
+  const includes = isMove || action.source === "strike" || isDnd5e() ? null : includedUses(action.item ?? action.effectiveItem ?? action);
   const entry = {
     cost, slug: action.source === "strike" ? "strike" : action.slug, label: action.name ?? "",
     ...(action.activityProfile?.dash ? { dash: true } : {}),
@@ -334,6 +368,7 @@ async function persistTrackedExecution(context, step, result) {
     // A Stride run by Combater is this receipt; its canvas movement must not count as another.
     movementIds,
     ...(includedMoves ? { includedMoves } : {}),
+    ...(includes ? { includes } : {}),
     // Foundry merges this object into a stored receipt. A step run again after its undo must clear
     // the old receipt's `reverted`, or the new run spends nothing (issue #21).
     reverted: false,

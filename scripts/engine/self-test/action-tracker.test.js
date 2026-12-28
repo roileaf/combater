@@ -75,6 +75,34 @@ mentions.flags["pf2e-combater"] = { actionSpend: chatActionEntry(mentions, comba
 assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { movement: 1 } }, { combat, messages: [mentions] })).normalActions, 1,
   "a description that only mentions striding includes no Stride");
 
+// What else an action includes: using it right after the action is no second action.
+{
+  let n = 0;
+  const post = (entry) => { const made = message(`inc-${n++}`, entry.cost ?? "A", entry); made.flags = { pf2e: entry.pf2e ?? {} }; const spend = chatActionEntry(made, combat); made.flags["pf2e-combater"] = { actionSpend: spend }; return made; };
+  const feat = (name, slug, cost, text, type = "action") => post({ cost: { 1: "A", 2: "D" }[cost] ?? "F", item: { name, slug, actionCost: { type, value: cost }, system: { description: { value: text } } } });
+  const roll = (slug, type = "skill-check", more = {}) => post({ pf2e: { origin: { uuid: `x.${slug}` }, context: { type, options: [`action:${slug}`], ...more } } });
+  const spent = (messages, movement = 0) => trackedActionContext({ ...context, actionsSpent: { movement } }, { combat, messages }).actionsSpent.total;
+  const slam = feat("Slam Down", "slam-down", 2, "<p>Make a melee Strike. If it hits and deals damage, you can attempt an Athletics check to Trip the creature you hit.</p>");
+  const strike = roll("strike", "attack-roll");
+  assert.equal(spent([slam, strike, roll("trip")]), 2, "Slam Down's Strike and Trip are its 2 actions");
+  assert.equal(spent([slam, strike, roll("trip"), roll("trip")]), 3, "a second Trip is another action");
+  assert.equal(spent([slam, roll("demoralize"), strike]), 4, "another action in between ends what was left");
+  assert.equal(spent([strike, slam]), 3, "a Strike before it isn't part of it");
+  assert.equal(trackedActionContext(context, { combat, messages: [slam, strike] }).actionTracker.entries.filter((entry) => entry.slug === "strike").length, 1, "the Strike inside still counts as an attack");
+  const visit = feat("Doctor's Visitation", "doctors-visitation", 1, visitationItem.system.description.value);
+  assert.equal(spent([visit, roll("battle-medicine")], 1), 1, "the Stride and the Battle Medicine are Doctor's Visitation");
+  const aid = post({ cost: "D", pf2e: { origin: { uuid: "x.aid" }, context: { type: "skill-check", options: ["action:administer-first-aid"] } } });
+  assert.equal(spent([visit, aid], 1), 2, "with Administer First Aid it takes 2 actions");
+  const free = feat("Free Hit", "free-hit", null, "<p>You make a melee Strike.</p>", "free");
+  assert.equal(spent([free, strike]), 0, "a Strike a free action gives is free");
+  assert.equal(spent([roll("tumble-through")], 1), 1, "moving is part of Tumble Through");
+  assert.equal(spent([roll("shove", "skill-check", { outcome: "success" })], 1), 1, "following the target is part of the Shove");
+  assert.equal(spent([roll("shove", "skill-check", { outcome: "failure" })], 1), 2, "but only when it moved");
+  const tracker = trackedActionContext(context, { combat, messages: [slam, strike] }).actionTracker;
+  assert.equal(tracker.included, 1);
+  assert.deepEqual(tracker.covers.left, { strike: 0, trip: 1 });
+}
+
 const condition = (slug, value = 1) => ({ slug, system: { value: { value, isValued: true } } });
 actor.itemTypes.condition = [condition("quickened")];
 const newlyQuickened = trackedActionContext(context, { combat, messages: [] });

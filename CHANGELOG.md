@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Actions inside another action aren't charged again.** After using an action from the chat or the character sheet, what its text has you do is part of it: the Battle Medicine in Doctor's Visitation, the Strike and Trip in Slam Down, both Strikes of Twin Takedown, the spell and Strike in Spellstrike. Until now only its Strides and Steps were. It works for free actions and reactions too. A part that takes more actions than the action itself costs the difference, so Doctor's Visitation with Administer First Aid takes 2.
+- **Moving for Tumble Through, Sneak, Balance, High Jump or Long Jump isn't another Stride**, nor is following a target you Shoved. An action's Strides can also be flown, swum, climbed or burrowed.
+- **An ally's Stride isn't yours.** Actions that let someone else move, or that only mention moving, no longer hide a Stride of your own.
+
+### API
+
+- `turn.state` has `included` and `covers`: the actions that were part of another one, and what the latest action still includes.
+
 ## [3.17.4]
 
 ### Added

@@ -45,13 +45,16 @@ function state(combatantId) {
   const tracked = combatant ? trackedFor(combatant) : null;
   if (!tracked?.actionTracker) return null;
   const view = actionTrackerView(tracked);
-  const { forecast = false, turnKey = null, pool } = tracked.actionTracker;
+  const { forecast = false, turnKey = null, pool, included = 0, covers = null } = tracked.actionTracker;
   return {
     combatantId: combatant.id,
     ownTurn: !forecast,
     turnKey,
     total: pool.totalActions,
     spent: tracked.actionsSpent?.total ?? 0,
+    // Actions not spent because they were part of another, and what the latest one still includes.
+    included,
+    covers: covers && { id: covers.id, worth: covers.worth, left: { ...covers.left } },
     attacks: forecast ? 0 : attacksThisTurn(globalThis.game.combat),
     reaction: view.reaction ? { used: view.reaction.used, blocked: view.reaction.blocked, label: view.reaction.label, guardian: Boolean(view.reaction.guarder) } : null,
     // Whether clicking the glyphs may change them, as in the panel.
