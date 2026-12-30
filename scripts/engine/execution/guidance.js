@@ -16,7 +16,7 @@ export async function createGuidance(action, actor) {
       speaker: globalThis.ChatMessage.getSpeaker?.({ actor }) ?? {},
       content,
       whisper: globalThis.game?.user?.id ? [globalThis.game.user.id] : undefined,
-      ...(reaction ? { flags: { [MODULE_ID]: { reactionUse: true } } } : {}),
+      ...(reaction ? { flags: { [MODULE_ID]: { reactionUse: true, reactionName: action?.name ?? "" } } } : {}),
     });
     return true;
   }

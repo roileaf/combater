@@ -5,8 +5,8 @@
 import { MODULE_ID } from "../constants.js";
 import { t } from "../i18n.js";
 import { reactionBlock } from "../rules/reaction-block.js";
-import { reactionUsed } from "../state/turn-controls.js";
-import { actorReactions } from "./catalog.js";
+import { canUseReaction } from "../state/turn-controls.js";
+import { actorReactions, castableReactions } from "./catalog.js";
 import { liveStamp } from "./events.js";
 import { reactionStrikes } from "./matcher.js";
 import { ruleFor } from "./rules.js";
@@ -77,8 +77,9 @@ export async function postReactionList(combatant) {
   const game = globalThis.game;
   const combat = combatant?.parent ?? combatant?.combat ?? game?.combat ?? null;
   const actor = combatant?.actor ?? null;
-  const reactions = actor ? actorReactions(actor) : [];
-  const reason = reactionListBlock({ combatant, reactions, used: combatant ? reactionUsed(combatant) : false, block: actor ? reactionBlock(actor) : null });
+  const known = actor ? castableReactions(actor, actorReactions(actor)) : [];
+  const reactions = known.filter((reaction) => canUseReaction(combatant, reaction, combat));
+  const reason = reactionListBlock({ combatant, reactions: known, used: !reactions.length, block: actor ? reactionBlock(actor) : null });
   if (reason) throw Error(reason);
   const targets = [...(game?.user?.targets ?? [])];
   const flag = reactionListFlag({

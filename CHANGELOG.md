@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Reaction prompts for spells (PF2e).** Blood Vendetta, Hidebound, Wooden Double and other spells cast as a reaction are now prompted when their trigger happens, while the caster has a slot or Focus Point left and the target is in range. *Use* casts the spell at the lowest rank available and aims it at the right creature. They are in the list of reactions too, and casting one from the sheet spends the reaction.
+- **Extra reactions from feats and creature abilities (PF2e).** Quick Shield Block, Tactical Reflexes, Divine Reflexes, a hydra's heads, the Tarrasque's three reactions a round and others: Combater now counts them. An extra reaction is spent first, so the ordinary one stays free, and prompts go on for what is left. Each extra reaction is a gold glyph beside the ordinary one: click to spend it, right-click to give it back.
+
 ## [3.22.0]
 
 ### Changed

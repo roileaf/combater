@@ -4,7 +4,10 @@ import { collectionValues } from "../foundry-data.js";
 import { actorStrikeOptions } from "../readers/action/reader.js";
 import { awaitingFirstTurn as awaitingFirstTurnDefault, reactionBlock as reactionBlockDefault } from "../rules/reaction-block.js";
 import { reactionsBeforeFirstTurn as reactionsBeforeFirstTurnSetting } from "../settings.js";
+import { extraReactionFor } from "../state/extra-reactions.js";
 import { reactionUsed as reactionUsedDefault } from "../state/turn-controls.js";
+import { reactionSpellCast } from "../readers/spell-reader.js";
+import { t } from "../i18n.js";
 import { actorReactions as actorReactionsDefault } from "./catalog.js";
 import { EVENT_KIND } from "./events.js";
 import { feetBetween, pathLeavesReach, pathPassesWithin } from "./geometry.js";
@@ -57,6 +60,20 @@ export function reactionStrikes(actor, reaches) {
     .map((option) => ({ id: option.id, label: option.name }));
 }
 
+// A spell cast as a reaction: what casting it takes and whom it is aimed at, or null when it can't be
+// cast at all, or not that far.
+function spellUse(reaction, actor, token, { sourceToken, targets }) {
+  const cast = reactionSpellCast(actor, reaction.item);
+  if (!cast) return null;
+  const { rangeFeet, aim } = reaction.spell;
+  const aimedAt = (aim === "source" ? [sourceToken] : aim === "target" ? targets.map((target) => target.token) : []).filter(Boolean);
+  const inRange = aimedAt.filter((other) => rangeFeet === null || feetBetween(other, token) <= rangeFeet);
+  if (aimedAt.length && !inRange.length) return null;
+  const rank = t("Reactions.NoteSpellRank", "Cast at rank {rank}", { rank: cast.castRank });
+  const resource = cast.resource?.type === "cantrip" ? "" : cast.resource?.label ?? "";
+  return { targetTokenId: inRange[0]?.id ?? null, note: resource ? `${rank} · ${resource}` : rank };
+}
+
 function findCombatant(combat, ref) {
   if (!ref) return null;
   const combatants = collectionValues(combat?.combatants);
@@ -99,7 +116,10 @@ export function matchReactions(event, combat, deps = {}) {
     if (!actor || !token) continue;
     const reactions = actorReactions(actor);
     if (!reactions.length) continue;
-    if (reactionUsed(combatant)) continue;
+    // Its reaction is spent: only what an extra one (Quick Shield Block) still pays for.
+    const spent = reactionUsed(combatant);
+    const usable = spent ? reactions.filter((reaction) => extraReactionFor(combatant, reaction, combat)) : reactions;
+    if (!usable.length) continue;
     // By the time its "damage taken" card arrives, a creature that just dropped is already dying
     // and unconscious: that must not silence the reaction that answers dropping (Orc Ferocity).
     const block = reactionBlock(actor);
@@ -140,7 +160,7 @@ export function matchReactions(event, combat, deps = {}) {
       reactorDown: down,
     };
 
-    for (const reaction of reactions) {
+    for (const reaction of usable) {
       const rule = ruleFor(reaction.slug, reaction.name);
       if (down && rule && !rule.whenDown) continue;
       let result = false;
@@ -152,6 +172,9 @@ export function matchReactions(event, combat, deps = {}) {
         confidence = "possible";
       }
       if (!result) continue;
+
+      const cast = reaction.spell ? spellUse(reaction, actor, token, { sourceToken, targets }) : null;
+      if (reaction.spell && !cast) continue;
 
       // A Strike reaction hits whoever provoked it, or the creature an ally just hit.
       const strikeTarget = rule?.strikeTarget === "target"
@@ -174,13 +197,13 @@ export function matchReactions(event, combat, deps = {}) {
         slug: reaction.slug,
         name: reaction.name,
         confidence,
-        note: typeof result === "object" && result.note ? result.note : "",
+        note: [typeof result === "object" ? result.note : "", cast?.note].filter(Boolean).join(" "),
         // What using it does to the triggering roll, when that is a number on the card.
         amend: typeof result === "object" && result.amend ? result.amend : null,
         triggerText: confidence === "possible" ? reaction.trigger : "",
         strikes,
         strikeTargetTokenId: rule?.strike ? strikeTarget?.id ?? null : null,
-        castTargetTokenId: rule?.castOnSource ? sourceToken?.id ?? null : null,
+        castTargetTokenId: rule?.castOnSource ? sourceToken?.id ?? null : cast?.targetTokenId ?? null,
         psiAmp: reaction.psiAmp ?? null,
       });
     }

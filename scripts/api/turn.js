@@ -58,7 +58,7 @@ function state(combatantId) {
     included,
     covers: covers && { id: covers.id, worth: covers.worth, left: { ...covers.left } },
     attacks: forecast ? 0 : attacksThisTurn(globalThis.game.combat),
-    reaction: view.reaction ? { used: view.reaction.used, blocked: view.reaction.blocked, label: view.reaction.label, guardian: Boolean(view.reaction.guarder) } : null,
+    reaction: view.reaction ? { used: view.reaction.used, blocked: view.reaction.blocked, label: view.reaction.label, guardian: Boolean(view.reaction.guarder), extras: (view.reaction.extras ?? []).map(({ id, name, left, total }) => ({ id, name, left, total })) } : null,
     // Whether clicking the glyphs may change them, as in the panel.
     canAdjust: view.glyphControls === true,
   };

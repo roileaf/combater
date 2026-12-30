@@ -1261,6 +1261,16 @@
   opacity: 0.55;
 }
 
+/* An extra reaction from a feat (Quick Shield Block): gold, right beside the ordinary one. */
+.pf2e-combater .combater-tracker-reaction.is-extra {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.pf2e-combater .combater-tracker-reaction.is-extra:not(.is-used, .is-blocked) {
+  color: #f0c96f;
+}
+
 /* Can't react (Paralyzed, Laughing Fit...): struck through in red, distinct from a spent reaction. */
 .pf2e-combater .combater-tracker-reaction.is-blocked {
   position: relative;
@@ -6800,7 +6810,8 @@
 .combater-tracker-tip-hint { opacity: 0.75; font-size: 0.9em; }
 /* A guardian's reactions (PF2e Guarder): general, then gold guardian-only ones. */
 .pf2e-combater-tracker-actions .combater-tracker-reactions { display: inline-flex; align-items: center; gap: 1px; }
-.pf2e-combater-tracker-actions .combater-tracker-reaction.is-guardian { color: #f0c96f; }
+.pf2e-combater-tracker-actions .combater-tracker-reaction.is-guardian,
+.pf2e-combater-tracker-actions .combater-tracker-reaction.is-extra.is-ready { color: #f0c96f; }
 .pf2e-combater-tracker-actions .combater-tracker-reactions.is-editable:hover .combater-tracker-reaction {
   text-shadow: 0 0 6px rgb(200 245 217 / 80%);
 }

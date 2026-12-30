@@ -278,7 +278,8 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
     included: 1,        // actions not spent because they were part of another one, such as Slam Down's Trip (3.18.0)
     covers: { id: "m2Xq", worth: 2, left: { strike: 0, trip: 1 } }, // what the latest action still includes, or null (3.18.0)
     attacks: 1,         // attacks made this turn that count toward the multiple attack penalty
-    reaction: { used: false, blocked: false, label: "Reaction available", guardian: false }, // or null
+    reaction: { used: false, blocked: false, label: "Reaction available", guardian: false,
+    extras: [{ id, name: "Quick Shield Block", left: 1, total: 1 }] }, // or null. extras (3.23.0): extra reactions from feats; left and total are null when nobody can count them (a hydra's heads)
     canAdjust: true,    // this user may correct the count by clicking glyphs (the GM)
   }
   ```
@@ -289,7 +290,7 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
   await api.turn.untracked(combatant.id, () => game.macros.getName("Treat Wounds and Battle Medicine").execute());
   await api.turn.spend(combatant.id, 1);
   ```
-- `setReaction(combatantId, used)`: spends or gives back the reaction. Needs a GM connected. A guardian tracked by PF2e Guarder has several: each call spends or gives back one.
+- `setReaction(combatantId, used)`: spends or gives back the reaction. Needs a GM connected. A guardian tracked by PF2e Guarder has several: each call spends or gives back one. Extra reactions from feats (`reaction.extras`) are not touched.
 - `shown(combatantId)`: `{ actions, reaction, endTurn, plan, turnMenu, autoFill }`, what Combater's open window shows for that creature.
 - `verdicts(combatantId)` (1.3.0): on its own turn, whether each action works from where the creature stands, or `null`. One entry per button (an item with several activations gets its best one):
   ```js

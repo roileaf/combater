@@ -558,6 +558,18 @@ function readSpellAvailability(actor, item, entry = findSpellcastingEntry(actor,
   return { available: false, reason: t("Avail.UnknownPrepType", "Unknown spellcasting preparation type.") };
 }
 
+// A spell cast as a reaction: the lowest rank it can be cast at right now and what that draws on, or
+// null when the creature can't cast it (no slot, no Focus Point, not prepared).
+export function reactionSpellCast(actor, item) {
+  const entry = findSpellcastingEntry(actor, item);
+  for (const castRank of readSpellCastRanks(item, entry)) {
+    if (!readSpellAvailability(actor, item, entry, castRank).available) continue;
+    const innate = String(systemValue(entry?.system?.prepared) ?? "").toLowerCase() === "innate";
+    return { castRank: innate ? autoHeightenedRank(item, castRank) : castRank, resource: readSpellResource(actor, item, entry, castRank) };
+  }
+  return null;
+}
+
 function spellcastingEntryActive(entry) {
   if (!entry) return false;
   return entry.visible !== false

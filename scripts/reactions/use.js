@@ -9,10 +9,11 @@ import { executeOpenItem } from "../engine/execution/native-item.js";
 import { t } from "../i18n.js";
 import { adjustGuarderReaction, guarderReactionPool } from "../integrations/guarder.js";
 import { actorStrikeOptions } from "../readers/action/reader.js";
+import { reactionSpellCast } from "../readers/spell-reader.js";
 import { requestReactionPromptResolve } from "../socket.js";
 import { isDnd5e } from "../system.js";
 import { useDnd5eReaction } from "../systems/dnd5e/reaction-prompts.js";
-import { ownsTurn, reactionUsed, sendTurnControlRequest, sundryCountsReactionUse, turnIdentity } from "../state/turn-controls.js";
+import { canUseReaction, ownsTurn, sendTurnControlRequest, sundryCountsReactionUse, turnIdentity, withReactionInHand } from "../state/turn-controls.js";
 import { amendUpdate } from "./amend.js";
 import { ROW_STATE, liveRowState, promptFlag, refreshVisibleReactionCards } from "./card.js";
 import { ruleFor } from "./rules.js";
@@ -136,12 +137,13 @@ async function rollReactionStrike({ actor, option, strikeId, event }) {
   return roll !== null && roll !== undefined;
 }
 
-async function spendReaction(combat, combatant, { strike }) {
+async function spendReaction(combat, combatant, { strike, option }) {
   // PF2e Guarder counts a guardian's reaction cards itself; a Strike posts no such card.
   if (guarderReactionPool(combatant.actor)) return strike ? adjustGuarderReaction(combatant.actor, 1) : true;
-  if (reactionUsed(combatant)) return true;
+  if (!canUseReaction(combatant, option, combat)) return true;
   return sendTurnControlRequest({
     ...turnIdentity(combat), action: "reaction", reactionId: combatant.id, used: true,
+    reactionItemId: option.reactionId, reactionName: option.name,
     sundryCounted: sundryCountsReactionUse({ strike }),
   });
 }
@@ -162,8 +164,10 @@ function reactionPosted(result) {
   return Boolean(result) && !result.openedSheet && !result.opened && !result.guidance && !result.castFailed;
 }
 
-// A psi cantrip cast as a reaction (amped guidance): amped, aimed at the ally whose roll it answers.
+// A spell cast as a reaction, aimed at the creature it answers; a psi cantrip (amped guidance) amped.
 async function castReactionSpell({ actor, item, option, event }) {
+  const cast = option.psiAmp ? null : reactionSpellCast(actor, item);
+  if (!option.psiAmp && !cast) throw Error(t("Reactions.SpellUnavailable", "{name} can't be cast right now.", { name: option.name }));
   const action = {
     item,
     name: option.name,
@@ -171,7 +175,7 @@ async function castReactionSpell({ actor, item, option, event }) {
     actionCost: "reaction",
     actionType: "reaction",
     executable: "open-item",
-    psiAmp: option.psiAmp,
+    ...(cast ? { castRank: cast.castRank } : { psiAmp: option.psiAmp }),
     spellcastingEntryId: item.system?.location?.value ?? null,
   };
   return reactionPosted(await withTarget(option.castTargetTokenId, () => executeOpenItem({ actor, event, action })));
@@ -183,13 +187,13 @@ export async function useReactionFromCard({ message, combatantId, reactionId, st
   const key = `${message?.id}:${combatantId}`;
   if (!flag || !option || !combatant || busy.has(key)) return false;
   if (!ownsTurn(combatant)) throw Error(t("Reactions.NotYours", "You can only use your own creature's reaction."));
-  if (liveRowState(flag, row) !== ROW_STATE.PENDING) {
+  if (liveRowState(flag, row) !== ROW_STATE.PENDING || !canUseReaction(combatant, option, combat)) {
     refreshVisibleReactionCards();
     return false;
   }
   const actor = combatant.actor;
   busy.add(key);
-  try {
+  const using = async () => {
     let done;
     const strike = Boolean(option.strikes?.length);
     if (isDnd5e()) {
@@ -208,10 +212,13 @@ export async function useReactionFromCard({ message, combatantId, reactionId, st
     if (!done) return false;
     // Before the fight begins (a reaction to rolling initiative) there is no turn to spend it in,
     // and every creature regains its reaction when its first turn starts.
-    if (combat?.started) await spendReaction(combat, combatant, { strike });
+    if (combat?.started) await spendReaction(combat, combatant, { strike, option });
     if (ruleFor(option.slug, option.name)?.raiseShield) await raiseShield(actor);
     await resolveRow(message, combatantId, ROW_STATE.USED, option.name, option.reactionId);
     return true;
+  };
+  try {
+    return await withReactionInHand(combatantId, using);
   } finally {
     busy.delete(key);
     refreshVisibleReactionCards();

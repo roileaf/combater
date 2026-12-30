@@ -229,6 +229,8 @@ await import("./self-test/scripting-api.test.js");
 await import("./self-test/hud-api.test.js");
 await import("./self-test/recall-knowledge-api.test.js");
 await import("./self-test/native-socket.test.js");
+await import("./self-test/extra-reactions.test.js");
+await import("./self-test/reaction-spells.test.js");
 await import("./self-test/turn-reaction-api.test.js");
 await import("./self-test/reaction-prompt-api.test.js");
 await import("./self-test/untracked-uses.test.js");
