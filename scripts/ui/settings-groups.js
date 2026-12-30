@@ -95,6 +95,7 @@ export const SETTING_GROUPS = [
       [SETTINGS.reactionPromptsShown]: always,
       [SETTINGS.reactionsBeforeFirstTurn]: always,
       [SETTINGS.auraPrompts]: always,
+      [SETTINGS.channelPrompt]: always,
     },
   },
   {

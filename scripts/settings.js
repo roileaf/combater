@@ -43,6 +43,7 @@ const SETTINGS = {
   reactionPromptsPossible: "reactionPromptsPossible",
   reactionPromptsShown: "reactionPromptsShown",
   auraPrompts: "auraPrompts",
+  channelPrompt: "channelPrompt",
   combatTrackerActions: "combatTrackerActions",
   autoFillOnTurnStart: "autoFillOnTurnStart",
   runBrowserPicks: "runBrowserPicks",
@@ -106,6 +107,11 @@ export function reactionPromptsShown() {
 // one, and the aura calls for a save, a check or damage.
 export function auraPromptsEnabled() {
   return settingOrDefault(SETTINGS.auraPrompts, true) !== false;
+}
+
+// Ask this user what a kineticist takes with Channel Elements: a 1-action blast or stance impulse.
+export function channelPromptEnabled() {
+  return settingOrDefault(SETTINGS.channelPrompt, true) !== false;
 }
 
 // The reveal style of a creature whose Intel the GM hasn't set one for: "exact" or "band".
@@ -602,6 +608,14 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     name: "PF2E_COMBATER.Settings.AuraPrompts.Name",
     hint: "PF2E_COMBATER.Settings.AuraPrompts.Hint",
     scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+  registerSetting(SETTINGS.channelPrompt, {
+    name: "PF2E_COMBATER.Settings.ChannelPrompt.Name",
+    hint: "PF2E_COMBATER.Settings.ChannelPrompt.Hint",
+    scope: "client",
     config: true,
     type: Boolean,
     default: true,
