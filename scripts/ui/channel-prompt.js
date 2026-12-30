@@ -8,7 +8,6 @@ import { canBlast, channelBlasts, channelStances, defaultDamageType, mapSteps, s
 import { channelPromptEnabled } from "../settings.js";
 import { readDraftPlan } from "../state/draft-plans.js";
 import { attacksThisTurn } from "../state/turn-controls.js";
-import { beginUntracked } from "../state/untracked-uses.js";
 
 const escapeHtml = (value) => globalThis.foundry.utils.escapeHTML(String(value ?? ""));
 const localize = (value) => globalThis.game?.i18n?.localize?.(value) ?? value;
@@ -127,17 +126,6 @@ async function promptChannel(actor, blasts, stances, attacks, picked) {
   });
 }
 
-// The card of a stance would count as another action: Channel Elements paid for it. The blast needs
-// nothing here, its use is read from Channel Elements' own text (see state/included-actions.js).
-async function useStance(actor, combatant, item) {
-  const end = beginUntracked({ actorId: actor.id, tokenId: combatant.tokenId ?? null });
-  try {
-    await executeOpenItem({ actor, action: { item, name: item.name, slug: item.slug }, event: null });
-  } finally {
-    end();
-  }
-}
-
 // PF2e warns by itself when the target is out of range, and rolls nothing: the window
 // comes back with the same choices, so the blast isn't lost.
 async function askChannel(actor, combatant) {
@@ -153,7 +141,9 @@ async function askChannel(actor, combatant) {
     picked = answer;
     const [kind, id] = answer.choice.split(":");
     if (kind === "stance") {
-      await useStance(actor, combatant, actor.items.get(id));
+      // The tracker knows that Channel Elements includes it (see state/included-actions.js).
+      const item = actor.items.get(id);
+      await executeOpenItem({ actor, action: { item, name: item.name, slug: item.slug }, event: null });
       return;
     }
     const rolled = await (await oneActionBlast(actor, blast)).attack({
