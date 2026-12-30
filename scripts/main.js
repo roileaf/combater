@@ -1,6 +1,7 @@
 import { MODULE_ID } from "./constants.js";
 import { pruneStaleSharedDrafts } from "./state/draft-plans.js";
 import { registerRechargeTracking } from "./engine/npc-recharge-state.js";
+import { registerNpcShotTracking } from "./engine/npc-reload-state.js";
 import { registerActionTrackerHooks } from "./state/action-tracker.js";
 import { delayedTurn, handleTurnControl, registerTurnControlHooks, sendTurnControlRequest, turnIdentity } from "./state/turn-controls.js";
 import { registerDnd5eReactionHooks } from "./systems/dnd5e/reactions.js";
@@ -705,6 +706,7 @@ Hooks.once("ready", async () => {
   await migrateDeprecatedFlankingRule();
   registerFlankingSizeRuleWrapper();
   registerRechargeTracking();
+  registerNpcShotTracking();
   await initCommandererIntegration();
   initAnimaterIntegration(() => activePanel?.render?.({ force: true })?.catch?.((error) => console.warn(`${MODULE_ID} | Finisher refresh failed`, error)));
   pruneStaleSharedDrafts().catch((error) => console.warn(`${MODULE_ID} | Plan cleanup failed`, error));

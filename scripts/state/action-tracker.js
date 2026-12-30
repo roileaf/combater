@@ -258,8 +258,9 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
   let movesInside = entries.reduce((sum, entry) => sum + (entry.includedMoves ?? 0), 0);
   const unreported = canvasEntries ?? Array.from({ length: movement }, () => ({ cost: 1, slug: "stride", movement: true }));
   for (const entry of unreported) {
-    const covered = reportedMovement.get(entry.slug) ?? 0;
-    if (covered > 0) reportedMovement.set(entry.slug, covered - 1);
+    // A posted Step covers a walk short enough to be one; a posted Stride covers any.
+    const card = [entry.asStep ? "step" : null, entry.slug].find((slug) => reportedMovement.get(slug) > 0);
+    if (card) reportedMovement.set(card, reportedMovement.get(card) - 1);
     else if (movesInside > 0) movesInside -= 1;
     else entries.push(entry);
   }

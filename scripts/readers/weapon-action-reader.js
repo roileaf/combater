@@ -5,7 +5,7 @@ import { readItemAvailability } from "./item-action-reader.js";
 import { readyStrikeCanReach } from "./action/reach.js";
 import { isRangedStrike } from "./positional/tactic-helpers.js";
 import { t } from "../i18n.js";
-import { npcWeaponNeedsReload } from "../engine/npc-reload-state.js";
+import { actionReloadCost, npcReloadWeaponKey, npcWeaponNeedsReload } from "../engine/npc-reload-state.js";
 import { targetHasMatchingDefense } from "../engine/scoring/facts.js";
 
 const WORD_NUMBERS = {
@@ -308,24 +308,41 @@ function weaponHasLoadedAmmo(weapon) {
   });
 }
 
+// An NPC shoots with its attack, whatever its inventory says: the weapon behind it can be worn, or not exist.
+// Keyed like the planner's own Reload step, so that step finds its action.
+function readNpcAttackReloads(actor, held) {
+  const weapons = readWeaponItems(actor);
+  const known = new Set(held.map(({ weapon }) => npcReloadWeaponKey({ item: weapon })));
+  const attacks = new Set([...collectionValues(actor?.itemTypes?.melee), ...collectionValues(actor?.items).filter((item) => item?.type === "melee")]);
+  return [...attacks].flatMap((attack) => {
+    const key = npcReloadWeaponKey({ item: attack });
+    const reload = actionReloadCost({ item: attack });
+    if (!key || known.has(key) || reload <= 0) return [];
+    known.add(key);
+    return [{ weapon: weapons.find((weapon) => weapon.id === key) ?? attack, reload, key }];
+  });
+}
+
 function readReloadWeaponActions(actor) {
   const npcActor = actor?.type === "npc" || actor?.isOfType?.("npc") === true;
-  return readWeaponItems(actor)
+  const held = readWeaponItems(actor)
     .filter(isHeldWeapon)
-    .map((weapon) => ({ weapon, reload: weaponReloadValue(weapon) }))
-    .filter(({ reload }) => reload !== null && reload > 0)
-    .map(({ weapon, reload }) => ({
+    .map((weapon) => ({ weapon, reload: weaponReloadValue(weapon), key: weapon.id }))
+    .filter(({ reload }) => reload !== null && reload > 0);
+  return [...held, ...(npcActor ? readNpcAttackReloads(actor, held) : [])]
+    .map(({ weapon, reload, key }) => ({
       weapon,
       reload,
+      key,
       available: npcActor
         ? npcWeaponNeedsReload(actor, { item: weapon, reload })
         : !weaponHasLoadedAmmo(weapon),
     }))
     .filter(({ available }) => npcActor || available)
-    .map(({ weapon, reload, available }) => {
+    .map(({ weapon, reload, key, available }) => {
       const slug = slugify(weapon.slug ?? weapon.system?.slug ?? weapon.name);
       return {
-        id: `reload-weapon-${weapon.id ?? slug}`,
+        id: `reload-weapon-${key ?? slug}`,
         name: t("Action.Reload", "Reload {weapon}", { weapon: weapon.name }),
         slug: `reload-${slug}`,
         actionCost: Math.max(1, Math.min(3, reload)),
@@ -342,7 +359,7 @@ function readReloadWeaponActions(actor) {
         role: "setup",
         reload,
         autoFillEligible: !npcActor,
-        activityProfile: { includes: ["reload"], reload: true, reloadCost: reload, free: false, weaponId: weapon.id, weaponName: weapon.name },
+        activityProfile: { includes: ["reload"], reload: true, reloadCost: reload, free: false, weaponId: key, weaponName: weapon.name },
         targetingProfile: { self: true },
         setupFor: ["strike", "damage"],
         reasons: [t("Reason.ReloadWeapon", "Reload {weapon}.", { weapon: weapon.name })],

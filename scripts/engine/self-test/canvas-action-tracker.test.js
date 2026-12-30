@@ -78,6 +78,22 @@ try {
   flyMessage.flags["pf2e-combater"].actionSpend.slug = "fly";
   assert.equal(read([flyMessage]).actionsSpent.total, 3, "a Fly card does not cover a separate canvas Stride");
 
+  // The map records a Step as a walk. A posted Step pays for one of 5 feet, however it was dragged.
+  const stepMessage = structuredClone(message);
+  stepMessage.id = "step-card";
+  stepMessage.flags["pf2e-combater"].actionSpend.slug = "step";
+  history(waypoint("posted-step", 5));
+  assert.equal(read([stepMessage]).actionsSpent.total, 1, "a posted Step and its 5 feet are one action");
+  assert.equal(read([message]).actionsSpent.total, 1, "so are a posted Stride and 5 feet");
+  history(waypoint("posted-step", 10));
+  assert.equal(read([stepMessage]).actionsSpent.total, 2, "10 feet is no Step: that walk is a Stride");
+  history(waypoint("posted-step", 5), waypoint("second", 5));
+  assert.equal(read([stepMessage]).actionsSpent.total, 2, "one Step pays for one move");
+  history(waypoint("a-stride", 25), waypoint("a-step", 5));
+  assert.equal(read([stepMessage, message]).actionsSpent.total, 2, "a posted Step and Stride pay for one move each");
+  history(waypoint("a-step", 5), waypoint("a-stride", 25));
+  assert.equal(read([message, stepMessage]).actionsSpent.total, 2, "in either order");
+
   history();
   startTurn();
   const step = { instanceId: "managed", actionCost: 1, action: { slug: "stride", requiresDestination: true } };

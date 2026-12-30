@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- **An NPC's Reload no longer turns unavailable right after Auto-fill.** PF2e has no Reload for NPCs, so Combater makes one. It only did so for a weapon the NPC was holding; now it goes by the attack, so a worn sling or an attack with no weapon behind it works too. The Strike after that Reload also stays available.
+- **An NPC's shot counts wherever it is fired**: from the sheet, another HUD such as PF2e Docker, or a reaction. Before, only a shot from the plan emptied the weapon, so Auto-fill could leave out a Reload. Deleting the attack card or undoing the step loads it again, and joining a new encounter starts loaded.
+- **Posting Step and then moving 5 feet is one action**, not two, in either order. A longer move still counts as a Stride of its own.
 - **The stance impulse in Channel Elements isn't charged again.** It takes a 1-action Elemental Blast or a 1-action stance impulse as part of itself. The blast was already free; now the stance is too, but only one of them.
 
 ## [3.20.0]

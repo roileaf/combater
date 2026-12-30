@@ -49,10 +49,13 @@ export function canvasMovementEntries(combatant, excludedMovementIds = []) {
     }
     current.distance += cost;
   }
+  const stepSpeed = movementSpeed(actor, "step", speeds);
   return paths.flatMap(({ slug, distance, speed }) => {
     // Unknown movement modes (such as a Jump without a recorded range) cannot
     // safely convert feet to multiple actions. They still spend one action.
     const count = speed > 0 ? Math.max(1, Math.ceil((distance - 0.0001) / speed)) : 1;
-    return Array.from({ length: count }, () => ({ cost: 1, slug, movement: true, canvas: true }));
+    // A Step is recorded as a walk like any other: only its length tells.
+    const asStep = slug === "stride" && distance <= stepSpeed + 0.0001;
+    return Array.from({ length: count }, () => ({ cost: 1, slug, movement: true, canvas: true, ...(asStep ? { asStep } : {}) }));
   });
 }
