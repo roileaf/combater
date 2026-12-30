@@ -45,6 +45,24 @@ export function syntheticInteractAction(overrides = {}) {
   };
 }
 
+// The Interact of "Draw X -> Strike" draws that weapon: the same action Browse offers for it, so the step does it.
+function drawAction(action) {
+  const weapon = action?.activityProfile?.drawsWeapon === true ? action.item : null;
+  if (!weapon) return syntheticInteractAction();
+  const slug = slugify(weapon.slug ?? weapon.system?.slug ?? weapon.name);
+  return syntheticInteractAction({
+    id: `draw-weapon-${weapon.id ?? slug}`,
+    name: t("Action.Draw", "Draw {weapon}", { weapon: weapon.name }),
+    slug: `draw-${slug}`,
+    source: "system-inferred",
+    executable: "draw-weapon",
+    item: weapon,
+    activityProfile: { includes: ["draw", "interact"], drawsWeapon: true, weaponName: weapon.name },
+    ...(action.drawnStrike ? { drawnStrike: action.drawnStrike } : {}),
+    reason: t("Reason.DrawToReady", "Draw {weapon} to ready it.", { weapon: weapon.name }),
+  });
+}
+
 function syntheticReloadAction(action, reloadCost) {
   const weaponName = String(action?.name ?? action?.item?.name ?? "weapon").replace(/^Reload\s*->\s*/i, "").trim();
   const weaponKey = npcReloadWeaponKey(action) ?? action?.item?.id ?? action?.weapon?.id;
@@ -189,6 +207,8 @@ export function isCompositeAtomicAction(action) {
 }
 
 function compositeStrikeActionKey(action) {
+  // "Draw X -> Strike": the weapon's own Strike, which the sheet offers once it is drawn.
+  if (action?.activityProfile?.drawsWeapon === true && action.drawnStrike?.id) return action.drawnStrike.id;
   const values = [
     String(actionBuilderKey(action)).toLowerCase(),
     String(action?.slug ?? "").toLowerCase(),
@@ -438,7 +458,8 @@ export function builderAtomicActionsForStep(action) {
       }
       return [atom];
     }
-    if (normalized === "draw" || normalized === "interact") return [syntheticInteractAction()];
+    if (normalized === "draw") return [drawAction(action)];
+    if (normalized === "interact") return [syntheticInteractAction()];
     if (normalized === "strike") {
       // A chain that needs a new foe per Strike ends when the foes in reach run out.
       if (action.activityProfile?.chainUntilMiss === true && distinctTargets && strikeOccurrence >= distinctTargets.length) return [];

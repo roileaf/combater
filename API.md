@@ -323,6 +323,26 @@ For HUDs that show a creature's actions. It reads and changes the count Combater
 - `useReadied(combatantId, event)` (3.16.0): a promise that uses it as the creature's reaction, as *Use* in the panel does. Resolves `false` when it is still held afterwards (a roll window was closed, no GM connected).
 - `clearReadied(combatantId)` (3.16.0): a promise that lets it go without spending the reaction.
 - `prepareAid(combatantId, { allyUuid, allyName })` (3.16.0): a promise that leaves an Aid reaction waiting for that ally, as *Prepare to Aid* does. The action is the caller's to spend.
+- `reactionPrompts()` (3.20.0): the reaction prompts of the turn under way that this user may see, the same as the cards in chat, oldest first. Empty when prompts are switched off, for the world or for this user. One entry per creature:
+  ```js
+  {
+    messageId: "kX2b", combatantId: "NaZCuiE6RerBRgbH", tokenId: "16UUBOJvGIrFlVo9", name: "Valeros", img: "...",
+    sentence: "Goblin Warrior moves out of reach.", // already without what this reader could not see
+    state: "pending",  // or "used", "skipped", "expired"
+    usedName: "",      // the reaction used
+    asked: true,       // false: the GM sees that a player was asked
+    canUse: true,
+    options: [{
+      reactionId: "a1B2", slug: "reactive-strike", name: "Reactive Strike",
+      certain: true,   // false: "May apply", judged from its trigger text
+      note: "", trigger: "", target: "Goblin Warrior", targetTokenId: "9sKd",
+      strikes: [{ id: "strike-longsword", label: "Longsword", bonus: 15 }], // best first; empty when it is no Strike
+    }],
+  }
+  ```
+  Read it again when a chat message is created or changed, and on `turnStateChanged`.
+- `useReactionPrompt(messageId, combatantId, reactionId, { strikeId, event })` (3.20.0): a promise that uses it as the card's *Use* does, spending the reaction. Resolves `false` when nothing came of it (a roll window was closed, the prompt is over).
+- `skipReactionPrompt(messageId, combatantId)` (3.20.0): a promise that skips it as the card's *Skip* does.
 - `intel(token)` (1.3.0): what this user has learned about a token's creature, `{ facts: [{ id, label, values }], note }`, or `null`. Never holds anything unrevealed.
 - `showIntel(token)` (3.10.0): a promise that opens Combater's read-only Intel window on what this user has learned about a token's creature, the window the brain on the combat tracker opens. Resolves `false`, opening nothing, when nothing about it has been revealed to them (or under D&D 5e).
 - `canEditIntel(actor)` (3.14.0): whether this user can open the Intel editor for that actor: the GM, for an NPC, with Intel switched on (never under D&D 5e). Synchronous and cheap enough for every render.

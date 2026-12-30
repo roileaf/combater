@@ -348,9 +348,7 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   // about the plan, where the "1/N" counter may lag until Auto-fill or another plan is asked for.
   refreshKeepingPlans(refreshSource) {
     const plans = this._autoFillPreparationCache?.autoFillPlans;
-    const refreshed = this.refresh(refreshSource);
-    this._keptAutoFillPlans = Array.isArray(plans) ? { plans, targetKey: this._autoFillTargetKey } : null;
-    return refreshed;
+    return this.refresh(refreshSource, { keptPlans: Array.isArray(plans) ? { plans, targetKey: this._autoFillTargetKey } : null });
   }
 
   refreshInBackground(refreshSource) {
@@ -358,7 +356,9 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.refresh(refreshSource);
   }
 
-  async refresh(refreshSource = "manual") {
+  async refresh(refreshSource = "manual", { keptPlans = null } = {}) {
+    // Said before the redraw, for this one only: any other refresh plans the turn as it stands now.
+    this._keptAutoFillPlans = keptPlans;
     const background = this._backgroundRefresh === true;
     this._backgroundRefresh = false;
     this.refreshSource = refreshSource;
@@ -1466,7 +1466,9 @@ export class HeadlessCombaterPanel extends CombaterPanel {
     return this;
   }
 
-  async refresh(refreshSource = "manual") {
+  async refresh(refreshSource = "manual", { keptPlans = null } = {}) {
+    // The redraw below happens at once and reads this.
+    this._keptAutoFillPlans = keptPlans;
     this.refreshSource = refreshSource;
     this._autoFillPreparationCache = null;
     this._fillGapPlanCache = null;

@@ -18,6 +18,7 @@ import {
   buildActionBuilderModel,
   computeAreaMarker,
   isUnreachableStrikeStep,
+  resolveBuilderAction,
   projectContextForDraftDestination,
   projectContextForDraftStepOrigin,
 } from "../action/builder/index.js";
@@ -17607,6 +17608,19 @@ assert.equal(drawShortbow.actionCost, 2);
 assert.equal(drawShortbow.source, "system-inferred");
 assert.equal(drawShortbow.activityProfile.drawsWeapon, true);
 assert.equal(drawShortbow.targetingProfile.maxRange, 360, "a bow reaches six range increments");
+{
+  const [draw, strike] = builderAtomicActionsForStep(drawShortbow);
+  assert.equal(draw.executable, "draw-weapon", "the plan's first step draws the bow, it doesn't only say so");
+  assert.equal(draw.item, drawShortbow.item);
+  assert.equal(draw.id, `draw-weapon-${drawShortbow.item.id}`);
+  assert.equal(draw.actionCost, 1);
+  assert.equal(strike.actionCost, 1);
+  assert.equal(strike.id, drawShortbow.drawnStrike?.id ?? strike.id, "the second step is the bow's own Strike, there once it is drawn");
+  const offered = (...ids) => (key) => (ids.includes(key) ? { id: key, source: "strike" } : null);
+  assert.equal(resolveBuilderAction("strike-shortbow", offered("strike-shortbow-after-draw"))?.id, "strike-shortbow-after-draw", "before the draw");
+  assert.equal(resolveBuilderAction("strike-shortbow-after-draw", offered("strike-shortbow"))?.id, "strike-shortbow", "after it");
+  assert.equal(resolveBuilderAction("strike-shortbow", offered("strike-dagger")), null);
+}
 
 const scoredDrawShortbow = buildCandidates(drawStrikeContext).candidates
   .find((candidate) => candidate.slug === "draw-strike-shortbow");

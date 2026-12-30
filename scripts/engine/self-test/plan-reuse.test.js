@@ -69,6 +69,18 @@ try {
   preparePanelContext(panel);
   assert.notEqual(panel._autoFillPlans, plans, "an ordinary refresh plans again");
 
+  // The panel behind a HUD redraws at once: what it keeps is for that redraw, never left for the next one. It
+  // was, and Auto-fill brought back Strikes at foes that had died since.
+  const { HeadlessCombaterPanel } = await import("../../ui/CombaterPanel.js");
+  const hidden = Object.create(HeadlessCombaterPanel.prototype);
+  const seen = [];
+  hidden.render = async () => { seen.push(hidden._keptAutoFillPlans?.plans ?? null); hidden._keptAutoFillPlans = null; };
+  hidden._autoFillPreparationCache = { autoFillPlans: plans };
+  await hidden.refreshKeepingPlans("api");
+  assert.equal(hidden._keptAutoFillPlans, null);
+  await hidden.refresh("api");
+  assert.deepEqual(seen, [plans, null], "the question keeps the plans, the refresh after it doesn't");
+
   // The API: planDetails keeps the plans; using a step plans again.
   combat.combatants = new Map([[combatant.id, combatant], [other.id, other]]);
   globalThis.game.user = { ...user, isGM: true };

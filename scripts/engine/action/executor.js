@@ -21,6 +21,7 @@ import { executePrepareToAid } from "../execution/prepare-to-aid.js";
 import { executeAssistedRecovery } from "../execution/assisted-recovery.js";
 import { executeSystemAction } from "../execution/system-action.js";
 import { executeStrike, strikeVariantIndex } from "../execution/strike.js";
+import { executeDrawAndThrow, throwsDrawnBomb } from "../execution/draw-and-throw.js";
 import { executeAreaFire } from "../execution/area-fire.js";
 import { applyTargetMarkSelfEffect } from "../execution/mark-effect.js";
 import { raiseShieldAfterExploit } from "../execution/exploit-shield.js";
@@ -274,6 +275,8 @@ async function executeDraftStepImpl({ context, step, action = step?.action ?? st
     result = await executeAreaFire({ context, action: resolvedAction, step, choices, event, patch });
   } else if (resolvedAction?.executable === "strike" || resolvedAction?.source === "strike") {
     result = await executeStrike({ actor, step, action: resolvedAction, event, choices });
+  } else if (throwsDrawnBomb(resolvedAction)) {
+    result = await executeDrawAndThrow({ actor, step, action: resolvedAction, event, choices });
   } else if (resolvedAction?.activityProfile?.npcFamily === "grab-rider" && resolvedAction?.activityProfile?.noAttackRoll === true) {
     // Grab after a Strike that lists it: the creature hit is grabbed automatically (PF2e leaves
     // applying it to the GM), so post the ability and apply the condition it describes.

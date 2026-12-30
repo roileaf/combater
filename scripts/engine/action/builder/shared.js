@@ -31,6 +31,11 @@ export function resolveBuilderAction(key, lookup) {
     const plain = lookup(moved.startsWith("strike-") ? moved : `strike-${moved}`);
     if (plain?.source === "strike") return plain;
   }
+  // The Strike with a weapon the plan draws first: listed as "after draw" until it is in hand, then as the plain Strike.
+  if (baseKey.startsWith("strike-")) {
+    const drawn = lookup(baseKey.endsWith("-after-draw") ? baseKey.slice(0, -"-after-draw".length) : `${baseKey}-after-draw`);
+    if (drawn?.source === "strike") return drawn;
+  }
   if (baseKey === key) return null;
   const strike = lookup(baseKey);
   return strike?.source === "strike" && !strike.activityProfile?.requiresDistinctTargets ? strike : null;

@@ -91,13 +91,16 @@ export async function recordObservedIntel(actor, category, factId) {
 }
 
 // The started combat the message happened in: the one on the speaker's scene, not whichever scene
-// the GM happens to be viewing (game.combat follows the viewed scene).
+// the GM happens to be viewing (game.combat follows the viewed scene). The active one first: an old fight
+// on the same scene that was never ended may have the same token.
 export function combatForMessage(message, combats = globalThis.game?.combats?.contents ?? []) {
   const sceneId = message?.speaker?.scene ?? null;
   const tokenId = message?.speaker?.token ?? null;
   const started = combats.filter((combat) => combat?.started);
   const onScene = started.filter((combat) => !sceneId || !combat.scene || combat.scene.id === sceneId);
-  return onScene.find((combat) => tokenId && combat.combatants?.some?.((combatant) => combatant.tokenId === tokenId))
+  const withSpeaker = onScene.filter((combat) => tokenId && combat.combatants?.some?.((combatant) => combatant.tokenId === tokenId));
+  return withSpeaker.find((combat) => combat.active)
+    ?? withSpeaker[0]
     ?? onScene.find((combat) => combat.active)
     ?? onScene[0]
     ?? null;

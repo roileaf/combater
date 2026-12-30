@@ -25,6 +25,7 @@ import { attackableEnemies, isExtractElementAction } from "./targets.js";
 import { inActionReach } from "./tactic-helpers.js";
 import { contextAllies } from "../target-pool.js";
 import { HARD_BLOCK_SCORE } from "./weights.js";
+import { missingStanceRequirement } from "./stance-requirements.js";
 import { isSummonBuff, summonedRecipients } from "../../rules/summoned-creatures.js";
 
 // A squadmate in the banner's 30-ft aura that ends a 5-ft Step next to an opponent (gap 10 ft or less).
@@ -443,6 +444,10 @@ export function blockedCandidateResult(context, action, {
 
   if (isStanceAction(action) && activeStanceCount(context, profile) > 0) {
     return blockedAction(action, t("ScoreReason.StanceAlreadyActive", "A stance is already active."));
+  }
+  if (isStanceAction(action)) {
+    const missing = missingStanceRequirement(action, contextActorDocument(context));
+    if (missing) return blockedAction(action, missing);
   }
 
   // A heal nobody here can receive at all (Heal Animal with no animal in the party).

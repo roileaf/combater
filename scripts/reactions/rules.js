@@ -37,8 +37,22 @@ function provokes(event, ctx, { moveOnly = false } = {}) {
   return !moveOnly && event.kind === EVENT_KIND.STRIKE && event.ranged === true;
 }
 
-// What +bonus AC would do to this attack, when the numbers are on the card.
-function acNote(event, bonus) {
+// The circumstance bonus an actor's AC already has: a raised shield, cover, a spell. The highest one counts.
+function circumstanceToAc(actor) {
+  const modifiers = actor?.system?.attributes?.ac?.modifiers ?? actor?.armorClass?.modifiers ?? [];
+  const bonuses = Array.from(modifiers)
+    .filter((modifier) => modifier?.type === "circumstance" && modifier.enabled !== false && modifier.ignored !== true)
+    .map((modifier) => Number(modifier.modifier ?? modifier.value) || 0);
+  return Math.max(0, shieldRaised(actor) ? Number(shieldOf(actor)?.ac) || 0 : 0, ...bonuses);
+}
+
+// What a +full circumstance bonus to `actor`'s AC would do to this attack, when the numbers are on the card. It does not
+// stack with the circumstance bonus the AC already had: only the difference counts.
+function acNote(event, full, actor) {
+  const bonus = full - circumstanceToAc(actor);
+  if (!(bonus > 0)) {
+    return { note: t("Reactions.NoteNoStack", "+{bonus} AC does not add to the circumstance bonus the AC already has.", { bonus: full }), wasted: true };
+  }
   if (event.total === null || event.dc === null) return true;
   const margin = event.total - event.dc;
   // The bonus goes onto the AC the attack was rolled against (see amend.js).
@@ -162,7 +176,7 @@ export const REACTION_RULES = Object.freeze({
       const shield = shieldOf(ctx.reactor.actor);
       if (!hitsReactor(event, ctx) || event.ranged || !shield?.itemId || shieldRaised(ctx.reactor.actor)) return false;
       const bonus = Number(shield.ac);
-      const note = acNote(event, Number.isFinite(bonus) && bonus > 0 ? bonus : 2);
+      const note = acNote(event, Number.isFinite(bonus) && bonus > 0 ? bonus : 2, ctx.reactor.actor);
       return note?.wasted ? false : note;
     },
   },
@@ -171,7 +185,7 @@ export const REACTION_RULES = Object.freeze({
     match: (event, ctx) => event.kind === EVENT_KIND.TURN_END && ctx.sourceIsAlly === true
       && killStealReady(turnHitTally(ctx.source?.combatant?.id)),
   },
-  "nimble-dodge": { match: (event, ctx) => (hitsReactor(event, ctx) ? acNote(event, 2) : false) },
+  "nimble-dodge": { match: (event, ctx) => (hitsReactor(event, ctx) ? acNote(event, 2, ctx.reactor.actor) : false) },
   ferocity: {
     whenDown: true,
     match: (event, ctx) => event.kind === EVENT_KIND.DAMAGE_TAKEN && ctx.targetIsReactor
@@ -230,8 +244,9 @@ export const REACTION_RULES = Object.freeze({
   "guardians-deflection": {
     match(event, ctx) {
       if (event.kind !== EVENT_KIND.STRIKE || !HIT.has(event.outcome) || !ctx.sourceIsEnemy || ctx.targetIsReactor) return false;
-      if (!ctx.targets.some((target) => ctx.isAlly(target.actor, target.token) && ctx.feetTo(target.token) <= ctx.reachFeet)) return false;
-      const note = acNote(event, 2);
+      const ally = ctx.targets.find((target) => ctx.isAlly(target.actor, target.token) && ctx.feetTo(target.token) <= ctx.reachFeet);
+      if (!ally) return false;
+      const note = acNote(event, 2, ally.actor);
       // The feat only triggers when the +2 changes the result.
       return note?.wasted ? false : note;
     },

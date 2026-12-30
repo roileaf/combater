@@ -205,6 +205,23 @@ const combatant = (id, actorDoc, tokenDoc) => ({ id, actorId: actorDoc.id, token
   assert.equal(dodge[0].slug, "nimble-dodge");
   assert.match(dodge[0].note, /miss/);
   assert.doesNotMatch(matchReactions(strikeOn(25), fight, deps())[0].note, /into a miss/);
+  // Circumstance bonuses don't stack: with a raised shield the dodge adds nothing, behind a buckler only the difference.
+  const withAc = (attributes, total) => {
+    const plain = rogueActor.system;
+    rogueActor.system = { ...plain, attributes: { ...plain.attributes, ...attributes } };
+    try {
+      return matchReactions(strikeOn(total), fight, deps())[0];
+    } finally {
+      rogueActor.system = plain;
+    }
+  };
+  const behindShield = withAc({ shield: { raised: true, ac: 2 } }, 20);
+  assert.match(behindShield.note, /does not add/);
+  assert.equal(behindShield.amend ?? null, null, "nothing to change on the attack's card");
+  const covered = { ac: { modifiers: [{ type: "circumstance", modifier: 1, enabled: true }, { type: "circumstance", modifier: 4, enabled: false }, { type: "item", modifier: 3, enabled: true }] } };
+  assert.match(withAc(covered, 20).note, /\+1 AC turns this hit into a miss/);
+  assert.equal(withAc(covered, 20).amend.bonus, 1);
+  assert.doesNotMatch(withAc(covered, 21).note, /into a miss/);
   assert.equal(matchReactions(strikeOn(12, "failure"), fight, deps()).length, 0, "a miss needs no dodge");
   assert.equal(matchReactions(strikeOn(21, "success", "ftr", "f"), fight, deps()).length, 0, "the attack was not on the rogue");
 

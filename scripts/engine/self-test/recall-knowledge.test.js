@@ -771,6 +771,10 @@ try {
     const unstarted = { id: "prep", started: false, active: false, scene: { id: "camp" }, combatants: [{ tokenId: "horse-token" }] };
     const message = (scene, token) => ({ speaker: { scene, token } });
     assert.equal(combatForMessage(message("ruins", "ogre-token"), [elsewhere, fight])?.id, "fight", "observed Intel follows the speaker's scene, not the GM's viewed scene");
+    {
+      const forgotten = { ...fight, id: "forgotten", active: false };
+      assert.equal(combatForMessage(message("ruins", "ogre-token"), [forgotten, { ...fight, active: true }])?.id, "fight", "an old fight never ended doesn't stand in for the active one");
+    }
     assert.equal(combatForMessage(message("camp", "horse-token"), [elsewhere, fight, unstarted]), null, "nothing is learned outside a started combat on that scene");
   }
   assert.equal(observedIntelFact({ item: { type: "melee", name: "Fist" }, actor: { type: "character" } }), null, "PCs aren't Intel targets");

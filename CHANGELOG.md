@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Reaction prompts for other HUDs.** Modules such as PF2e Docker can show the reaction prompts outside chat and use or skip them. The chat card stays, and both always agree. See `reactionPrompts` in API.md.
+
+### Fixed
+
+- **Nimble Dodge, Reactive Shield and Guardian's Deflection no longer count a bonus that doesn't stack.** Their +2 to AC is a circumstance bonus, so with a raised shield or in cover only the difference counts. Before, the prompt could promise to turn a hit into a miss, and did so, when the bonus changed nothing.
+- **Quick Bomber and "Draw, then Strike" steps in a plan now work.** They only posted a card: nothing was drawn and no Strike was rolled, and the Strike after a draw then counted as no longer available. Undo puts the bomb back.
+- **Steps planned for a target that is already down are taken off the plan** when you get to them, so the second Strike of Double Slice or a Quick Reversal no longer blocks the rest. A step that can go to another foe in reach stays.
+- **Auto-fill from another HUD plans the fight as it is now.** From PF2e Docker's dock it could bring back a plan made earlier in the turn, with Strikes at foes that had died since.
+- **Reaction prompts follow the encounter being played.** An older encounter that was never ended could keep them from showing.
+- **Stances you can't use are no longer suggested**: those that need you to be unarmored or to wield a bow.
+
 ## [3.19.0]
 
 ### Changed

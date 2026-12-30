@@ -3510,7 +3510,7 @@ assert.ok(
 );
 assert.ok(
   panelSource.includes("this._autoFillPreparationCache = null")
-    && /async refresh\(refreshSource = "manual"\)[\s\S]*?this\._autoFillPreparationCache = null/.test(panelSource)
+    && /async refresh\(refreshSource = "manual"[^)]*\)[\s\S]*?this\._autoFillPreparationCache = null/.test(panelSource)
     && panelContextWorkflowSource.includes("const baseBuild = preparationCache?.baseBuild")
     && panelContextWorkflowSource.includes("panel._autoFillPreparationCache = {"),
   "draft-only renders should reuse the unchanged full-turn candidate/plan search while every external refresh invalidates it",

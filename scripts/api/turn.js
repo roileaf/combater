@@ -14,11 +14,13 @@ import { beginUntracked } from "../state/untracked-uses.js";
 import { adjustGuarderReaction, guarderReactionPool } from "../integrations/guarder.js";
 import { isNpcIntelTarget } from "../rules/intel-ledger.js";
 import { recallKnowledgeAttemptState } from "../rules/recall-knowledge.js";
+import { fallenSteps } from "./fallen-step.js";
 import { tacticPersonalityView } from "../rules/tactic-personality.js";
 import { t } from "../i18n.js";
 import { buildCandidates } from "../engine/candidates.js";
 import { readCombatContext } from "../state/combat-context.js";
 import { readDraftPlan, readSharedDraftPlan, shouldDisplaySharedDraft } from "../state/draft-plans.js";
+import { reactionPrompts, skipReactionPrompt, useReactionPrompt } from "./reactions.js";
 import { plannableOptions, serializeIntel, serializePlanDetails, serializePlanSteps, serializeVerdicts } from "./hud.js";
 
 // Turn state for other HUDs (API.md, "Turn state"): the count Combater's own tracker shows, so a
@@ -392,7 +394,14 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
       let name = tool;
       const ahead = !isRunningTurn(combatant);
       if (quick) {
-        const step = serializePlanDetails(viewOf(panel))?.steps[instanceId];
+        const details = serializePlanDetails(viewOf(panel))?.steps ?? {};
+        const step = details[instanceId];
+        const fallen = step?.blocked && !ahead ? fallenSteps(panel._builder?.draft?.steps ?? [], (id) => Boolean(details[id]?.blocked)) : [];
+        if (fallen.includes(instanceId)) {
+          await panel._removeDraftSteps(fallen);
+          globalThis.ui?.notifications?.info?.(t("Panel.TargetFell", "The target is down: what was planned for it is off the plan. Auto-fill plans the actions you have left."));
+          return true;
+        }
         if (!step || step.blocked) {
           // Never a click that does nothing: say why it can't run.
           globalThis.ui?.notifications?.warn?.(step?.tooltip || t("Panel.QuickStale", "Remove it, or Auto-fill again."));
@@ -592,5 +601,5 @@ export function createTurnApi({ openPanel = null, currentPanel = () => null, cre
     }
   }
 
-  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, readied, useReadied, clearReadied, prepareAid, intel, showIntel, canEditIntel, editIntel, recallOffer, recall });
+  return Object.freeze({ hook: TURN_STATE_HOOK, state, spend, untracked, setReaction, shown, verdicts, plan, planDetails, planTools, tactic, planSetup, addOptions, addStep, autoFill, clearPlan, undoClear, runStep, stepTool, moveStep, previewStep, controls, control, waiting, rejoin, readied, useReadied, clearReadied, prepareAid, reactionPrompts, useReactionPrompt, skipReactionPrompt, intel, showIntel, canEditIntel, editIntel, recallOffer, recall });
 }
