@@ -57,7 +57,7 @@ import {
   openPanelForCurrentCombatant,
   togglePanelForCurrentCombatant,
 } from "./ui/CombaterPanel.js";
-import { refreshCombatTrackerIntel, registerCombatTrackerIntel } from "./ui/combat-tracker-intel.js";
+import { refreshCombatTrackerIntel, registerCombatTrackerIntel, visibleCombatActors } from "./ui/combat-tracker-intel.js";
 import { openKnownCreaturesWindow } from "./ui/intel-window.js";
 import { openRecallKnowledgeIntelWindow } from "./ui/recall-knowledge.js";
 import { isNpcIntelTarget } from "./rules/intel-ledger.js";
@@ -570,7 +570,10 @@ async function openIntelForSelection() {
     const actor = (canvas?.tokens?.controlled ?? []).map((token) => token?.actor).find((entry) => isNpcIntelTarget({ actor: entry }));
     if (actor && await openRecallKnowledgeIntelWindow(actor, { preselectIdentity: false })) return;
   }
-  await openKnownCreaturesWindow();
+  await openKnownCreaturesWindow({
+    combatState: () => visibleCombatActors(),
+    onEdit: (actor) => openRecallKnowledgeIntelWindow(actor, { preselectIdentity: false }),
+  });
 }
 
 // The Known creatures journal: everything your characters know, in or out of combat.

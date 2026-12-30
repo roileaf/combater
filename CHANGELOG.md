@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Known creatures is now a list with one creature beside it.** Creatures in the current fight come first, and the one whose turn it is opens by itself until you pick another. AC and saves sit in one strip on top, with "?" for what nobody has learned, and a line says which topics are still unknown. The GM has an *Edit* button that opens that creature's Intel. In a narrow window the list and the creature take turns.
+- **A creature's own Intel view is more compact.** Topics known to hold nothing share one line ("No weaknesses, resistances, immunities"), and notes use the full width, with *Show more* for long ones.
+
+### Fixed
+
+- **Hebrew and Arabic notes in Intel read right to left**, with punctuation on the correct side.
+
 ## [3.21.0]
 
 ### Added

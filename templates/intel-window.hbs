@@ -1,5 +1,5 @@
-<div class="combater-intel-shell {{#if editable}}is-editable{{else}}is-readonly{{/if}}">
-  <p class="combater-intel-help">{{help}}</p>
+<div class="combater-intel-shell {{#if editable}}is-editable{{else}}is-readonly{{/if}}{{#if journal}} is-journal{{#if journal.detailOpen}} is-detail-open{{/if}}{{/if}}">
+  {{#unless journal}}<p class="combater-intel-help">{{help}}</p>{{/unless}}
   {{#with request}}
     <div class="combater-intel-request">
       <i class="fa-solid fa-brain" aria-hidden="true"></i>
@@ -33,25 +33,45 @@
     </section>
   {{/with}}
 
-  {{#with search}}
-    <label class="combater-intel-search">
-      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input type="search" data-intel-search placeholder="{{placeholder}}" aria-label="{{placeholder}}">
-      <small data-intel-search-count>{{countLabel}}</small>
-    </label>
-    {{#if traits.length}}
-      <div class="combater-intel-trait-filters" role="group" aria-label="{{traitsLabel}}">
-        {{#each traits}}
-          <button type="button" class="combater-intel-trait-filter" data-intel-trait-filter="{{id}}" aria-pressed="false">{{label}} <span>{{count}}</span></button>
+  {{#if journal}}
+    <aside class="combater-intel-side">
+      {{#with search}}
+        <label class="combater-intel-search" data-tooltip="{{hint}}">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" name="intelJournalSearch" data-intel-search placeholder="{{placeholder}}" aria-label="{{hint}}">
+          <small data-intel-search-count>{{countLabel}}</small>
+        </label>
+        {{#if traits.length}}
+          <div class="combater-intel-trait-filters" role="group" aria-label="{{traitsLabel}}">
+            {{#each traits}}
+              <button type="button" class="combater-intel-trait-filter" data-intel-trait-filter="{{id}}" aria-pressed="false">{{label}} <span>{{count}}</span></button>
+            {{/each}}
+          </div>
+        {{/if}}
+      {{/with}}
+      <nav class="combater-intel-list" data-intel-list aria-label="{{journal.listLabel}}">
+        {{#each journal.groups}}
+          <section data-intel-row-group>
+            {{#if label}}<h4>{{label}}</h4>{{/if}}
+            {{#each rows}}
+              <button type="button" class="combater-intel-row" name="intel-row-{{journalId}}" data-intel-row="{{journalId}}" data-intel-search-text="{{searchText}}" data-intel-traits="{{traitKeys}}" aria-pressed="{{#if isSelected}}true{{else}}false{{/if}}">
+                {{#if img}}<img src="{{img}}" alt="" loading="lazy">{{else}}<span class="combater-intel-row-icon"><i class="fa-solid fa-user-secret" aria-hidden="true"></i></span>{{/if}}
+                <span class="combater-intel-row-name">{{name}}{{#if isCurrent}}<small>{{@root.journal.currentLabel}}</small>{{/if}}</span>
+                <span class="combater-intel-row-count" aria-label="{{progressLabel}}">{{progressCount}}/{{progressTotal}}</span>
+              </button>
+            {{/each}}
+          </section>
         {{/each}}
-      </div>
-    {{/if}}
-  {{/with}}
+        <p class="combater-intel-no-match" data-intel-no-match hidden>{{journal.noMatchLabel}}</p>
+      </nav>
+    </aside>
+  {{/if}}
   {{#if hasEntries}}
     <form class="combater-intel-body" data-intel-form>
       <div class="combater-intel-grid">
         {{#each entries}}
-          <article class="combater-intel-entry {{#if hasRevealed}}has-revealed{{/if}}" data-intel-entry data-intel-entry-index="{{index}}"{{#if searchText}} data-intel-search-text="{{searchText}}" data-intel-traits="{{traitKeys}}"{{/if}}>
+          <article class="combater-intel-entry {{#if hasRevealed}}has-revealed{{/if}}" data-intel-entry data-intel-entry-index="{{index}}"{{#if journalId}} data-intel-journal-id="{{journalId}}"{{#unless isSelected}} hidden{{/unless}}{{/if}}>
+            {{#if journalId}}<button type="button" class="combater-intel-back" data-intel-back><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> {{@root.journal.backLabel}}</button>{{/if}}
             <header class="combater-intel-target-head">
               {{#if img}}
                 <img class="combater-intel-img" src="{{img}}" alt=""{{#if portrait}} data-intel-portrait data-tooltip="{{@root.portraitTooltip}}"{{/if}}>
@@ -68,6 +88,7 @@
                 >{{progressLabel}}</span>
                 <span class="combater-intel-meter" aria-hidden="true"><span data-intel-meter style="width: {{progressPercent}}%"></span></span>
               </div>
+              {{#if @root.journal.canEdit}}<button type="button" class="combater-intel-edit" data-intel-edit data-tooltip="{{@root.journal.editTooltip}}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> {{@root.journal.editLabel}}</button>{{/if}}
               {{#if (and ../editable showRevealModes)}}
                 <div class="combater-intel-reveal-switch" role="radiogroup" aria-label="{{revealStyleLabel}}" data-tooltip="{{revealStyleLabel}}">
                   {{#each revealModeOptions}}
@@ -233,7 +254,7 @@
                           <small data-intel-details-status>{{statusLabel}}</small>
                         </span>
                       </header>
-                      <textarea class="combater-intel-details-text" name="{{inputName}}" rows="3" maxlength="4000" placeholder="{{placeholder}}" data-intel-details-text>{{text}}</textarea>
+                      <textarea class="combater-intel-details-text" dir="auto" name="{{inputName}}" rows="3" maxlength="4000" placeholder="{{placeholder}}" data-intel-details-text>{{text}}</textarea>
                     </section>
                   {{/with}}
                 </div>
@@ -265,10 +286,24 @@
                 {{/unless}}
               </div>
             {{else}}
+              {{#if stats}}
+                <dl class="combater-intel-stats">
+                  {{#each stats}}
+                    <div>
+                      <dt>{{label}}</dt>
+                      {{#each items}}
+                        <dd class="{{#if isFalse}}is-false-information{{/if}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{value}}{{#if extreme}} <i class="fa-solid {{extremeIcon}} combater-intel-extreme is-{{extreme}}" data-tooltip="{{extremeLabel}}" aria-label="{{extremeLabel}}"></i>{{/if}}</dd>
+                      {{else}}
+                        <dd class="is-unknown">?</dd>
+                      {{/each}}
+                    </div>
+                  {{/each}}
+                </dl>
+              {{/if}}
               <div class="combater-intel-revealed">
                 {{#unless hasRevealed}}<p class="combater-intel-unknown">{{noneKnownLabel}}</p>{{/unless}}
                 {{#each categories}}
-                  {{#if hasValues}}
+                  {{#if (and hasValues (not isNone))}}
                   <section class="combater-intel-revealed-section">
                     <h4>{{label}}</h4>
                     {{#if hasValues}}
@@ -286,10 +321,13 @@
                   </section>
                   {{/if}}
                 {{/each}}
+                {{#if noneSummary}}<p class="combater-intel-none">{{noneSummary}}</p>{{/if}}
+                {{#if unknownTopics}}<p class="combater-intel-none is-unknown">{{unknownTopics}}</p>{{/if}}
                 {{#if details.visible}}
                   <section class="combater-intel-revealed-section combater-intel-details-revealed">
                     <h4>{{details.label}}</h4>
-                    <p class="combater-intel-details-note">{{details.text}}</p>
+                    <p class="combater-intel-details-note" dir="auto" data-intel-note>{{details.text}}</p>
+                    <button type="button" class="combater-intel-note-toggle" data-intel-note-toggle aria-expanded="false" hidden>{{@root.showMoreLabel}}</button>
                   </section>
                 {{/if}}
               </div>
