@@ -5,8 +5,13 @@ import {
   intelDefenseFactId,
   intelFactId,
   intelTraitFactId,
+  matchIntelFacts,
+  mergeIntelLedgers,
   normalizeIntelLedger,
   NONE_FACT_ID,
+  readIntelLedger,
+  subtractIntelLedger,
+  writeIntelFlags,
 } from '../rules/intel-ledger.js';
 
 const BESTIARY_ID = 'pf2e-bestiary-tracking';
@@ -141,52 +146,120 @@ function knows(ledger, category, id) {
   return value === true || (Array.isArray(value) && value.includes(id));
 }
 
-// The Bestiary fields the ledger reveals and Bestiary Tracking doesn't show yet: { "system.x.revealed": true }.
-export function bestiaryRevealChanges(system, ledger) {
-  const changes = {};
-  const reveal = (path, entry) => {
-    if (entry && typeof entry === 'object' && entry.revealed !== true) changes[`system.${path}.revealed`] = true;
+// Every page field Intel has a fact for: { category, path, entry, ids }. `vague` names the
+// Bestiary's vague-description switch for a number, `amount` marks a weakness or resistance.
+function bestiaryFields(system) {
+  const fields = [];
+  const add = (category, path, entry, ids, extra = {}) => {
+    if (entry && typeof entry === 'object') fields.push({ category, path, entry, ids, ...extra });
   };
-  const each = (category, base, collection, ids) => {
+  const each = (category, base, collection, ids, extra) => {
     for (const [key, entry] of entriesOf(collection)) {
-      const factIds = entry.empty ? [NONE_FACT_ID] : ids(key, entry);
-      if (factIds.some((id) => knows(ledger, category, id))) reveal(`${base}.${key}`, entry);
+      if (entry.empty) add(category, `${base}.${key}`, entry, [NONE_FACT_ID]);
+      else add(category, `${base}.${key}`, entry, ids(key, entry), extra);
     }
   };
-  if (knows(ledger, 'identity', 'identity')) reveal('name', system?.name);
-  if (knows(ledger, 'level', 'level')) reveal('level', system?.level);
-  if (knows(ledger, 'ac', 'ac')) reveal('ac', system?.ac);
+  add('identity', 'name', system?.name, ['identity']);
+  add('level', 'level', system?.level, ['level'], { vague: 'level' });
+  add('ac', 'ac', system?.ac, ['ac'], { vague: 'ac' });
   for (const save of ['fortitude', 'reflex', 'will']) {
-    if (knows(ledger, 'saves', save)) reveal(`saves.${save}`, system?.saves?.[save]);
+    add('saves', `saves.${save}`, system?.saves?.[save], [save], { vague: 'saves' });
   }
-  if (knows(ledger, 'perception', 'perception')) reveal('senses.perception', system?.senses?.perception);
+  add('perception', 'senses.perception', system?.senses?.perception, ['perception'], { vague: 'perception' });
   each('traits', 'traits', system?.traits, (key, entry) => [intelTraitFactId(entry.value ?? key)]);
   each('senses', 'senses.senses', system?.senses?.senses, (key, entry) => [intelFactId(entry.type ?? key)]);
-  each('skills', 'skills', system?.skills, (key, entry) => [intelFactId(key), intelFactId(entry.label ?? key)]);
+  each('skills', 'skills', system?.skills, (key, entry) => [intelFactId(key), intelFactId(entry.label ?? key)], { vague: 'skills' });
   each('languages', 'languages.values', system?.languages?.values, (key, entry) => [intelFactId(entry.value ?? key)]);
   for (const category of ['weaknesses', 'resistances', 'immunities']) {
     const showValue = category !== 'immunities';
     each(category, category, system?.[category], (key, entry) => [
       intelDefenseFactId(entry, { showValue }),
       intelDefenseFactId(entry, { showValue: false }),
-    ]);
+    ], showValue ? { vague: category, amount: true } : {});
   }
   each('strikes', 'attacks', system?.attacks, (key, entry) => [intelAbilityFactId(entry.label ?? key)]);
   each('actions', 'actions', system?.actions, (key, entry) => [intelAbilityFactId(entry.label ?? key)]);
   each('passives', 'passives', system?.passives, (key, entry) => [intelAbilityFactId(entry.label ?? key)]);
-  return changes;
+  return fields;
 }
 
-function bestiaryPageFor(actor) {
+// The Bestiary fields the ledger reveals and Bestiary Tracking doesn't show yet: { "system.x.revealed": true }.
+export function bestiaryRevealChanges(system, ledger) {
+  return Object.fromEntries(bestiaryFields(system)
+    .filter(({ category, entry, ids }) => entry.revealed !== true && ids.some((id) => knows(ledger, category, id)))
+    .map(({ path }) => [`system.${path}.revealed`, true]));
+}
+
+function bestiaryPages() {
   const game = globalThis.game;
-  const journalId = game?.settings?.get?.(BESTIARY_ID, 'bestiary-tracking');
-  const journal = journalId ? game?.journal?.get?.(journalId) : null;
-  if (!journal) return null;
-  const pages = Array.from(journal.pages?.contents ?? journal.pages ?? []);
-  return pages.find((page) => String(page?.type ?? '').startsWith(`${BESTIARY_ID}.`)
-    && (typeof page.system?.actorBelongs === 'function'
-      ? page.system.actorBelongs(actor)
-      : page.system?.uuid === actor?.uuid)) ?? null;
+  if (!game?.modules?.get?.(BESTIARY_ID)?.active) return [];
+  const journalId = game.settings?.get?.(BESTIARY_ID, 'bestiary-tracking');
+  const journal = journalId ? game.journal?.get?.(journalId) : null;
+  return Array.from(journal?.pages?.contents ?? journal?.pages ?? [])
+    .filter((page) => String(page?.type ?? '').startsWith(`${BESTIARY_ID}.`));
+}
+
+// A creature's own page before one that only shares its name.
+function bestiaryPageFor(actor, pages = bestiaryPages()) {
+  if (!actor) return null;
+  return pages.find((page) => page.system?.uuid === actor.uuid)
+    ?? pages.find((page) => typeof page.system?.actorBelongs === 'function' && page.system.actorBelongs(actor))
+    ?? null;
+}
+
+// --- Importing: what is already revealed on the bestiary pages, into the party's Intel. Reads the
+// pages directly, so it works without the read API above.
+
+// What a page shows the players, as Intel facts; null for a page they can't see. A number shown
+// only in the GM's own words or a vague description isn't known, so it is left out.
+export function bestiaryRevealedLedger(system, { vague = {}, detailed = {} } = {}) {
+  if (!system || system.hidden === true) return null;
+  const ledger = {};
+  for (const { category, entry, ids, vague: switchName, amount } of bestiaryFields(system)) {
+    if (entry.revealed !== true || entry.custom) continue;
+    if (switchName && vague?.[switchName] === true) continue;
+    if (amount && detailed?.iwr === true && entry.valueRevealed !== true) continue;
+    (ledger[category] ??= []).push(...ids);
+  }
+  return normalizeIntelLedger(Object.fromEntries(
+    Object.entries(ledger).map(([category, ids]) => [category, [...new Set(ids)]]),
+  ));
+}
+
+export function bestiaryImportAvailable() {
+  return globalThis.game?.user?.isGM === true && bestiaryPages().length > 0;
+}
+
+// The facts its bestiary page reveals that the creature really has; null when it has no page.
+export function bestiaryIntelFor(actor, pages = bestiaryPages()) {
+  const base = intelActor(actor);
+  const page = bestiaryPageFor(base, pages);
+  if (!page) return null;
+  const setting = (key) => globalThis.game?.settings?.get?.(BESTIARY_ID, key);
+  const revealed = bestiaryRevealedLedger(page.system, {
+    vague: setting('vague-descriptions')?.properties,
+    detailed: setting('detailed-information-toggles'),
+  });
+  return revealed ? matchIntelFacts(base, revealed) : null;
+}
+
+// What importing the whole bestiary would add: one entry per world creature with something new.
+export function planBestiaryImport() {
+  if (!bestiaryImportAvailable()) return [];
+  const pages = bestiaryPages();
+  const actors = globalThis.game.actors?.contents ?? Array.from(globalThis.game.actors ?? []);
+  return actors.filter((actor) => actor?.type === 'npc').flatMap((actor) => {
+    const found = bestiaryIntelFor(actor, pages);
+    if (!found) return [];
+    const party = readIntelLedger(actor);
+    const count = Object.values(subtractIntelLedger(found, party))
+      .reduce((total, ids) => total + (Array.isArray(ids) ? ids.length : 0), 0);
+    return count ? [{ actor, count, ledger: mergeIntelLedgers(party, found) }] : [];
+  });
+}
+
+export async function applyBestiaryImport(plan) {
+  for (const { actor, ledger } of plan) await writeIntelFlags(actor, { ledger });
 }
 
 // GM only, and only facts not shown there yet. Returns whether anything was written.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Import from PF2e Bestiary Tracking.** The GM can bring what is already revealed in the bestiary into Combater's Intel. In a creature's Intel window, the *Bestiary* button ticks the facts its page reveals, to check and save. In *Known creatures*, *Import from Bestiary* adds them for every creature in the world at once, after asking. It works with the official Bestiary Tracking, only adds facts, and leaves out numbers the players can't see there: vague descriptions, the GM's own wording, and weaknesses or resistances whose amount isn't revealed.
+
 ## [3.20.1]
 
 ### Fixed

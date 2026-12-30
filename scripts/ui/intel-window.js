@@ -19,6 +19,8 @@ import {
   PARTY_INTEL_AUDIENCE,
   knownCreaturesView,
 } from "../rules/intel-ledger.js";
+import { bestiaryImportAvailable, bestiaryIntelFor } from "../integrations/bestiary.js";
+import { importWholeBestiary } from "./bestiary-import.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -623,6 +625,15 @@ function windowContext(view, mode, { canResetAttempts = false } = {}) {
     portraitTooltip: t("Intel.OpenPortrait", "Show the full portrait"),
     descriptionTooltip: t("Intel.OpenDescription", "Show this creature's description"),
     hasEntries: entries.length > 0,
+    // Edit: ticks what these creatures' bestiary pages reveal. Journal: every creature at once.
+    bestiaryImport: (editable || journal) && bestiaryImportAvailable()
+      ? {
+        label: editable ? t("Intel.BestiaryImportShort", "Bestiary") : t("Intel.BestiaryImport", "Import from Bestiary"),
+        tooltip: editable
+          ? t("Intel.BestiaryImportTooltip", "Tick the facts already revealed on this creature's Bestiary Tracking page. Save Intel to keep them.")
+          : t("Intel.BestiaryImportAllTooltip", "Add everything already revealed in Bestiary Tracking to the party's Intel, for every creature in this world."),
+      }
+      : null,
     // One NPC: its Reveal all / Reset attempts sit in the window footer.
     singleEntry: entries.length === 1 ? entries[0] : null,
     title: editable
@@ -773,6 +784,40 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   _shareKnownFacts() {
     for (const input of this.element.querySelectorAll(".combater-intel-fact.is-partial input[type='checkbox']:not(:disabled)")) input.checked = true;
     this._syncIntelEditorState();
+  }
+
+  // Ticks what each creature's Bestiary Tracking page reveals; nothing is written until Save.
+  _importBestiaryFacts() {
+    let ticked = 0;
+    let pages = 0;
+    for (const [index, entry] of (this._view.entries ?? []).entries()) {
+      const facts = bestiaryIntelFor(entry.actor);
+      if (!facts) continue;
+      pages += 1;
+      const article = this.element.querySelector(`[data-intel-entry-index="${index}"]`);
+      for (const input of article?.querySelectorAll("[data-intel-fact] input[type='checkbox']:not(:disabled):not(:checked)") ?? []) {
+        const known = facts[input.closest("[data-intel-category]")?.dataset.intelCategory];
+        if (!Array.isArray(known) || !known.includes(input.value)) continue;
+        input.checked = true;
+        ticked += 1;
+      }
+    }
+    this._syncIntelEditorState();
+    globalThis.ui?.notifications?.info?.(ticked
+      ? t("Intel.BestiaryImportTicked", "{count} facts ticked from Bestiary Tracking. Save to keep them.", { count: ticked })
+      : pages
+        ? t("Intel.BestiaryImportNothing", "Bestiary Tracking reveals nothing new here.")
+        : t("Intel.BestiaryImportNoPage", "This creature has no page players can see in Bestiary Tracking."));
+  }
+
+  async _importBestiary(button) {
+    if (this._mode === "edit") return this._importBestiaryFacts();
+    button.disabled = true;
+    try {
+      if (await importWholeBestiary()) await this.render({ force: true });
+    } finally {
+      button.disabled = false;
+    }
   }
 
   // Fact ticks that differ from what the audience knew: { added, removed } by category.
@@ -1202,6 +1247,7 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       card.addEventListener("click", () => this._changeAudience(card.dataset.intelAudienceCard));
     }
     this.element.querySelector("[data-intel-share-known]")?.addEventListener("click", () => this._shareKnownFacts());
+    this.element.querySelector("[data-intel-bestiary-import]")?.addEventListener("click", (event) => this._importBestiary(event.currentTarget));
     this.element.querySelector("[data-intel-save]")?.addEventListener("click", (event) => this._save(event.currentTarget));
     for (const button of this.element.querySelectorAll("[data-intel-reset-attempts]")) {
       button.addEventListener("click", () => this._resetAttempts(Number(button.dataset.intelResetAttempts), button));

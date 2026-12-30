@@ -303,6 +303,14 @@
   {{/if}}
 
   <footer class="combater-intel-actions">
+    {{#with bestiaryImport}}
+      <span class="combater-intel-entry-tools">
+          <button type="button" class="combater-intel-bestiary-import" data-intel-bestiary-import data-tooltip="{{tooltip}}">
+            <i class="fa-solid fa-file-import" aria-hidden="true"></i>
+            <span>{{label}}</span>
+          </button>
+      </span>
+    {{/with}}
     {{#if editable}}
       {{#with singleEntry}}
         <span class="combater-intel-entry-tools is-footer">

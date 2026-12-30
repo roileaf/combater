@@ -5899,6 +5899,7 @@
 .pf2e-combater-intel-window .combater-intel-ability-description { max-height: 220px; overflow-y: auto; }
 .pf2e-combater-intel-window .combater-intel-ability-description p { margin: 0 0 6px; }
 .pf2e-combater-intel-window .combater-intel-entry-tools.is-footer { display: inline-flex; margin-right: auto; }
+.pf2e-combater-intel-window .combater-intel-actions > .combater-intel-entry-tools:not(.is-footer):not(:has(~ .is-footer)) { margin-right: auto; }
 /* Intel: planted false facts read as one compact line under their row. */
 .pf2e-combater-intel-window .combater-intel-category-list .combater-intel-add-false { display: inline-flex; gap: 5px; width: auto; padding: 0 9px; font-size: 11px; white-space: nowrap; }
 .pf2e-combater-intel-window .combater-intel-category-list .combater-intel-false-section { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; border-top: 0; }
