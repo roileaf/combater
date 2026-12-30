@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Channel Elements asks what you take with it.** When a kineticist's aura goes up in an encounter, whoever put it up picks the 1-action Elemental Blast or the 1-action stance impulse the action includes, or skips. The blast rolls from the same window (element, range, damage type, attack penalty) and neither costs another action. Not asked when the plan already has the follow-up. Each user can turn it off: "Ask for the Channel Elements follow-up".
+
 ## [3.23.0]
 
 ### Added

@@ -6114,6 +6114,7 @@
 .pf2e-combater-ready-dialog .combater-ready-map:has(input:checked) { border-color: #79aee8; background: #233547; }
 .pf2e-combater-ready-dialog .combater-ready-map:has(input:checked) strong { color: #d3e7ff; }
 .pf2e-combater-ready-dialog .combater-ready-map:has(input:focus-visible) { outline: 2px solid #a9d4ff; outline-offset: 1px; }
+.pf2e-combater-ready-dialog .combater-ready-maps.is-options { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
 .pf2e-combater-ready-dialog .combater-ready-hint { color: #8d9aab; font-size: 11px; }
 .pf2e-combater-ready-dialog .form-footer button { gap: 7px; }
 .pf2e-combater-ready-dialog .combater-ready-card-text strong { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }

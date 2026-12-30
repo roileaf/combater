@@ -7,6 +7,7 @@ import { delayedTurn, handleTurnControl, registerTurnControlHooks, sendTurnContr
 import { registerDnd5eReactionHooks } from "./systems/dnd5e/reactions.js";
 import { registerReactionEngineHooks } from "./reactions/engine.js";
 import { registerAuraPromptHooks } from "./auras/engine.js";
+import { registerChannelPromptHooks } from "./ui/channel-prompt.js";
 import { registerSf2eAutomation } from "./systems/sf2e/automation/index.js";
 import { anachronismActive, SKIPPED_FEATURES } from "./systems/sf2e/automation/coexistence.js";
 import { handleReactionPromptResolve } from "./reactions/use.js";
@@ -495,6 +496,7 @@ Hooks.once("init", () => {
   registerSpellstrikeHooks();
   registerReactionEngineHooks();
   registerAuraPromptHooks();
+  registerChannelPromptHooks();
   registerSf2eAutomation();
 
   game.keybindings.register(MODULE_ID, "knownCreatures", {

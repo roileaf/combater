@@ -308,6 +308,10 @@
         "Name": "Aura prompts in chat",
         "Hint": "PF2e and SF2e. When a creature enters a GM-run creature's aura, or starts or ends its turn in one, and the aura calls for a save, a check or damage, the GMs get a chat card naming the aura, who it touches and its rolls (click a save to roll it or post it to the players)."
       },
+      "ChannelPrompt": {
+        "Name": "Ask for the Channel Elements follow-up",
+        "Hint": "When you put up a kineticist's aura in an encounter, ask for the 1-action Elemental Blast or stance impulse that Channel Elements includes. Not asked when your plan already has one."
+      },
       "RaisePcShieldsWhenDefending": {
         "Name": "Raise PC shields when Defending",
         "Hint": "At combat start, raise a held, usable shield for each PC using the Defend exploration activity. Works without opening the Combater panel."
@@ -2411,6 +2415,17 @@
       "DisadvantageAdjacent": "Disadvantage: {name} is within 5 feet.",
       "DisadvantageLongRange": "Disadvantage: {name} is past normal range.",
       "OffHandName": "Off-hand: {name}"
+    },
+    "Channel": {
+      "Title": "Channel Elements: {name}",
+      "Rule": "Channel Elements includes one of these, at no extra action.",
+      "BlastDetail": "1-action blast",
+      "StanceDetail": "Stance impulse",
+      "Attack": "Attack",
+      "Melee": "Melee",
+      "DamageType": "Damage type",
+      "Use": "Use",
+      "Skip": "Skip"
     },
     "Auras": {
       "CardSpeaker": "Aura",
