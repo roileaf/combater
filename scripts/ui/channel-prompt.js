@@ -61,8 +61,8 @@ function contentHtml(blasts, stances, attacks, picked) {
     <p class="combater-ready-rule">${escapeHtml(t("Channel.Rule", "Channel Elements includes one of these, at no extra action."))}</p>
     <div class="combater-ready-cards">${cards.map((card) => cardHtml(card, card.value === first)).join("")}</div>
     <div class="combater-ready-group" data-channel-blast>
-      <label class="combater-ready-field"><span>${escapeHtml(t("Channel.Attack", "Attack"))}</span><select name="mode"></select></label>
-      <label class="combater-ready-field"><span>${escapeHtml(t("Channel.DamageType", "Damage type"))}</span><select name="damageType"></select></label>
+      <fieldset class="combater-ready-group"><legend>${escapeHtml(t("Channel.Attack", "Attack"))}</legend><div class="combater-ready-maps is-options" data-channel-options="mode"></div></fieldset>
+      <fieldset class="combater-ready-group"><legend>${escapeHtml(t("Channel.DamageType", "Damage type"))}</legend><div class="combater-ready-maps is-options" data-channel-options="damageType"></div></fieldset>
       <div class="combater-ready-maps">${attackNames.map((name, index) => `<label class="combater-ready-map">
         <input type="radio" name="mapIndex" value="${index}"${index === attacks ? " checked" : ""}>
         <strong data-channel-bonus="${index}"></strong><span>${escapeHtml(name)}</span><small data-channel-step="${index}"></small>
@@ -71,12 +71,14 @@ function contentHtml(blasts, stances, attacks, picked) {
   </div>`;
 }
 
-const optionsHtml = (entries, selected) => entries.map(({ value, label }) => `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(localize(label))}</option>`).join("");
+const optionsHtml = (name, entries, selected) => entries.map(({ value, label }) => `<label class="combater-ready-map">
+  <input type="radio" name="${name}" value="${escapeHtml(value)}"${value === selected ? " checked" : ""}><span>${escapeHtml(localize(label))}</span>
+</label>`).join("");
 
 // The blast's fields follow the chosen element and range.
 function syncForm(form, blasts, picked) {
   const blastFields = form.querySelector("[data-channel-blast]");
-  const { mode, damageType } = form.elements;
+  const fill = (name, entries, selected) => { form.querySelector(`[data-channel-options="${name}"]`).innerHTML = optionsHtml(name, entries, selected); };
   let element = null;
   const sync = () => {
     const blast = blasts.find((entry) => `blast:${entry.element}` === form.elements.choice.value);
@@ -85,13 +87,13 @@ function syncForm(form, blasts, picked) {
     if (blast.element !== element) {
       element = blast.element;
       const keep = picked.choice === `blast:${element}` ? picked : {};
-      mode.innerHTML = optionsHtml([
+      fill("mode", [
         { value: "ranged", label: blast.range || t("Mode.ranged", "ranged") },
         { value: "melee", label: t("Channel.Melee", "Melee") },
       ], keep.mode ?? "ranged");
-      damageType.innerHTML = optionsHtml(blast.damageTypes, keep.damageType ?? defaultDamageType(blast));
+      fill("damageType", blast.damageTypes, keep.damageType ?? defaultDamageType(blast));
     }
-    const bonuses = blast.bonuses[mode.value];
+    const bonuses = blast.bonuses[form.elements.mode.value];
     const steps = mapSteps(bonuses);
     bonuses.forEach((bonus, index) => {
       form.querySelector(`[data-channel-bonus="${index}"]`).textContent = bonus;
@@ -116,8 +118,9 @@ async function promptChannel(actor, blasts, stances, attacks, picked) {
       {
         action: "use", label: t("Channel.Use", "Use"), icon: "fa-solid fa-check", default: true,
         callback: (_event, button) => {
+          // A kineticist with only stances to pick has no blast buttons.
           const { choice, mode, damageType, mapIndex } = button.form.elements;
-          return { choice: choice.value, mode: mode.value, damageType: damageType.value, mapIndex: Number(mapIndex.value) || 0 };
+          return { choice: choice.value, mode: mode?.value, damageType: damageType?.value, mapIndex: Number(mapIndex.value) || 0 };
         },
       },
       { action: "skip", label: t("Channel.Skip", "Skip"), icon: "fa-solid fa-forward", callback: () => null },
