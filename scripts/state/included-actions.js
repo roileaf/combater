@@ -97,6 +97,8 @@ function read(html, localize = (key) => globalThis.game?.i18n?.localize?.(key) ?
   }
   // Tandem Strike: one of both is the eidolon's.
   if (total.strike && !/\byour (?:eidolon|companion|animal companion|ally) (?:makes|attempts|Strikes)\b/i.test(html)) total.strike = Math.max(total.strike, strikes);
+  // Channel Elements: "a 1-action Elemental Blast or a 1-action stance impulse".
+  if (/\b1-action stance impulse\b/i.test(plain(html, localize))) total["stance-impulse"] = 1;
   for (const [key, parts] of Object.entries(MADE_OF)) {
     if (total[key]) for (const [part, times] of Object.entries(parts)) total[part] = Math.max(total[part] ?? 0, times);
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The stance impulse in Channel Elements isn't charged again.** It takes a 1-action Elemental Blast or a 1-action stance impulse as part of itself. The blast was already free; now the stance is too, but only one of them.
+
 ## [3.20.0]
 
 ### Added

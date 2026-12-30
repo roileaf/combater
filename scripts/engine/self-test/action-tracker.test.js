@@ -98,6 +98,19 @@ assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { mov
   assert.equal(spent([roll("tumble-through")], 1), 1, "moving is part of Tumble Through");
   assert.equal(spent([roll("shove", "skill-check", { outcome: "success" })], 1), 1, "following the target is part of the Shove");
   assert.equal(spent([roll("shove", "skill-check", { outcome: "failure" })], 1), 2, "but only when it moved");
+  // Channel Elements includes one of two things: a 1-action blast or a 1-action stance impulse.
+  const channel = feat("Channel Elements", "channel-elements", 1, "<p>Your kinetic aura activates, and as a part of this action, you can use a 1-action @UUID[Compendium.pf2e.actionspf2e.Item.Elemental Blast]{Elemental Blast} or a 1-action stance impulse.</p>");
+  const stance = (cost = 1, traits = ["impulse", "stance"]) => post({ cost: { 1: "A", 2: "D" }[cost], item: { name: "Winter Sleet", slug: "winter-sleet", actionCost: { type: "action", value: cost }, system: { traits: { value: traits }, description: { value: "<p>Ice covers the ground.</p>" } } } });
+  const blast = roll("elemental-blast", "attack-roll", { });
+  blast.flags["pf2e-combater"].actionSpend.cost = 1;
+  assert.equal(spent([channel, blast]), 1);
+  assert.equal(spent([channel, stance()]), 1, "the stance impulse is part of Channel Elements");
+  assert.equal(spent([channel, stance(), blast]), 2, "one or the other: a blast after the stance is another action");
+  assert.equal(spent([channel, blast, stance()]), 2, "and so is a stance after the blast");
+  assert.equal(spent([channel, stance(), stance()]), 2);
+  assert.equal(spent([channel, stance(1, ["stance"])]), 2, "a stance that isn't an impulse is its own action");
+  assert.equal(spent([channel, stance(2)]), 3, "only a 1-action one is included");
+  assert.equal(spent([stance()]), 1);
   const tracker = trackedActionContext(context, { combat, messages: [slam, strike] }).actionTracker;
   assert.equal(tracker.included, 1);
   assert.deepEqual(tracker.covers.left, { strike: 0, trip: 1 });

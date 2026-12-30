@@ -147,9 +147,16 @@ const coverFrom = (id, entry) => (entry.includes ? { id, worth: Math.max(1, Numb
 
 // The kind of an entry inside that action, or null. A Stride may be flown, swum, climbed or burrowed.
 function kindInside(cover, entry) {
-  const kind = entry.spell ? "spell" : entry.slug;
+  const kind = entry.spell ? "spell" : entry.stanceImpulse ? "stance-impulse" : entry.slug;
   if (cover?.left[kind] > 0) return kind;
   return ["fly", "swim", "climb", "burrow"].includes(kind) && cover?.left.stride > 0 ? "stride" : null;
+}
+
+// Channel Elements includes a blast or a stance impulse: taking one uses up the other.
+const ONE_OF = ["elemental-blast", "stance-impulse"];
+function useInside(cover, kind) {
+  cover.left[kind] -= 1;
+  if (ONE_OF.includes(kind) && ONE_OF.every((key) => key in cover.left)) for (const key of ONE_OF) cover.left[key] = 0;
 }
 
 export function trackedActionContext(context, { combat = globalThis.game?.combat, messages = globalThis.game?.messages } = {}) {
@@ -188,7 +195,7 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
       }
       // What the step did by itself isn't left to do.
       const own = kindInside(cover, entry);
-      if (own) cover.left[own] -= 1;
+      if (own) useInside(cover, own);
       continue;
     }
     // An ability/spell card may produce a follow-up check. Spend the card only.
@@ -206,7 +213,7 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
     // action's own cost. Any other action ends what was left.
     const inside = kindInside(cover, entry);
     if (inside) {
-      cover.left[inside] -= 1;
+      useInside(cover, inside);
       copy.cost = Math.max(0, entry.cost - cover.worth);
       included += entry.cost - copy.cost;
       if (entry.includes) cover = { ...cover, id: message.id, left: { ...cover.left, ...entry.includes } };

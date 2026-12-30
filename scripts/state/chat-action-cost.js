@@ -25,6 +25,9 @@ const descriptionOf = (item) => item?.system?.description?.value ?? item?.descri
 // A stance only says what it allows from then on.
 const isStance = (item) => (item?.system?.traits?.value ?? []).includes?.("stance") === true;
 
+// A kineticist's stance, which Channel Elements can include when it takes 1 action.
+const isStanceImpulse = (item) => isStance(item) && item.system.traits.value.includes("impulse");
+
 // The Strides (or Steps) an action makes as part of itself: Doctor's Visitation ("You Stride, then
 // use Battle Medicine"), Sudden Charge ("Stride twice"). The token's move for them is the action,
 // not another Stride. A Step is a walk on the canvas too, so both count as stride movement.
@@ -93,6 +96,7 @@ export function readChatAction(message) {
     phase,
     spell: item?.type === "spell" || Boolean(flags.casting),
     movement,
+    ...(cost === 1 && isStanceImpulse(item) ? { stanceImpulse: true } : {}),
     ...((phase === "roll" ? isAttackRoll(type, options) : isAttackItem(item)) ? { attack: true } : {}),
     ...(includedMoves ? { includedMoves } : {}),
     ...(includes && phase === "card" ? { includes } : {}),
