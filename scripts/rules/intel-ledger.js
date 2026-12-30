@@ -896,6 +896,17 @@ function availableIntelFacts(enemy, { revealMode = readIntelRevealMode(enemy) } 
   };
 }
 
+// The part of a ledger that names facts this creature has ("none" only where it has nothing).
+export function matchIntelFacts(actor, ledger) {
+  const available = availableIntelFacts({ actor }, { revealMode: INTEL_REVEAL_MODES.exact });
+  const wanted = normalizeIntelLedger(ledger);
+  return Object.fromEntries(INTEL_LEDGER_CATEGORIES.map(({ id }) => {
+    const ids = available[id]?.length ? available[id].map((entry) => entry.id) : [NONE_FACT_ID];
+    const matched = wanted[id] === true ? ids : ids.filter((factId) => Array.isArray(wanted[id]) && wanted[id].includes(factId));
+    return [id, matched.length ? matched : false];
+  }));
+}
+
 function availableIntelDetails(enemy, options) {
   const facts = availableIntelFacts(enemy, options);
   return Object.fromEntries(Object.entries(facts).map(([category, entries]) => [

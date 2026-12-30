@@ -1333,7 +1333,7 @@ class CombaterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
 
     handle.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
-      if (event.target.closest("button, a, input, select, textarea, [data-tracker-pips], [data-tracker-reaction]")) return;
+      if (event.target.closest("button, a, input, select, textarea, [data-tracker-pips], [data-tracker-reaction], [data-tracker-extra-reaction]")) return;
 
       const startBox = element.getBoundingClientRect();
       const startX = event.clientX;

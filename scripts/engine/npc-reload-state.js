@@ -1,8 +1,10 @@
-import { systemFlags } from "../system.js";
+import { PF2E_SYSTEM_ID, systemFlags, systemId } from "../system.js";
 import { MODULE_ID } from "../constants.js";
 import { canRestoreSnapshot } from "./revert/transaction.js";
 
 export const NPC_RELOAD_STATE_FLAG = "npcReloadState";
+// The attack card that emptied each weapon, so taking that card back loads it again.
+const NPC_SHOTS_FLAG = "npcReloadShots";
 
 function valueOf(value) {
   return value && typeof value === "object" && "value" in value ? value.value : value;
@@ -162,6 +164,10 @@ export async function setNpcWeaponLoaded(actor, action, loaded) {
   if (valueBefore === valueAfter) return null;
 
   await writeReloadState(actor, { ...before, [weaponKey]: valueAfter });
+  return reloadStateOp(actor, weaponKey, { hadValueBefore, valueBefore, valueAfter });
+}
+
+function reloadStateOp(actor, weaponKey, { hadValueBefore, valueBefore, valueAfter }) {
   return {
     kind: "npc-reload-state",
     actorUuid: actor?.uuid ?? null,
@@ -170,6 +176,59 @@ export async function setNpcWeaponLoaded(actor, action, loaded) {
     valueBefore,
     expectedAfter: { loaded: valueAfter },
   };
+}
+
+/** Runs a shot and empties the weapon. The roll may have been counted from its card already: the undo is the same. */
+export async function fireNpcWeapon(actor, action, roll) {
+  const wasLoaded = isNpc(actor) && actionReloadCost(action) > 0 && !npcWeaponNeedsReload(actor, action);
+  const result = await roll();
+  await settleNpcShots();
+  const op = await setNpcWeaponLoaded(actor, action, false);
+  const weaponKey = npcReloadWeaponKey(action);
+  return { result, op: op ?? (wasLoaded && weaponKey ? reloadStateOp(actor, weaponKey, { hadValueBefore: true, valueBefore: true, valueAfter: false }) : null) };
+}
+
+// One at a time: a reroll deletes the card and posts a new one straight after.
+let shots = Promise.resolve();
+function queueShot(run) {
+  shots = shots.then(run).catch((error) => console.warn(`${MODULE_ID} | NPC shot tracking failed`, error));
+}
+
+/** Resolves once every shot seen so far is written down. */
+export const settleNpcShots = () => shots;
+
+async function recordShot(message, actor) {
+  const action = { item: message.item };
+  if (await setNpcWeaponLoaded(actor, action, false)) await actor.setFlag(MODULE_ID, NPC_SHOTS_FLAG, { [npcReloadWeaponKey(action)]: message.id });
+}
+
+async function takeShotBack(actor, messageId) {
+  const fired = Object.entries(actor.getFlag?.(MODULE_ID, NPC_SHOTS_FLAG) ?? {}).filter(([, id]) => id === messageId);
+  if (fired.length) await writeReloadState(actor, { ...reloadState(actor), ...Object.fromEntries(fired.map(([key]) => [key, true])) });
+}
+
+// PF2e gives NPCs no ammunition and no Reload. Count their shots however they were fired (a plan, the sheet,
+// another HUD, a reaction), from the attack roll. Only the client that posted it writes. SF2e guns hold a magazine.
+export function registerNpcShotTracking() {
+  const Hooks = globalThis.Hooks;
+  const mine = (userId) => userId === globalThis.game?.user?.id && systemId() === PF2E_SYSTEM_ID;
+  Hooks?.on?.("createChatMessage", (message, _options, userId) => {
+    if (!mine(userId) || systemFlags(message)?.context?.type !== "attack-roll") return;
+    const actor = message.actor;
+    if (!isNpc(actor) || actor.combatant?.parent?.started !== true || actionReloadCost({ item: message.item }) <= 0) return;
+    queueShot(() => recordShot(message, actor));
+  });
+  Hooks?.on?.("deleteChatMessage", (message, options, userId) => {
+    // Clearing the chat log takes no shot back.
+    if (!mine(userId) || options?.deleteAll || systemFlags(message)?.context?.type !== "attack-roll" || !isNpc(message.actor)) return;
+    queueShot(() => takeShotBack(message.actor, message.id));
+  });
+  // Another fight: it had time to load.
+  Hooks?.on?.("createCombatant", (combatant, _options, userId) => {
+    const actor = combatant?.actor;
+    const empty = mine(userId) && isNpc(actor) ? Object.entries(reloadState(actor)).filter(([, loaded]) => loaded === false) : [];
+    if (empty.length) queueShot(() => writeReloadState(actor, { ...reloadState(actor), ...Object.fromEntries(empty.map(([key]) => [key, true])) }));
+  });
 }
 
 async function actorForRevert(op, actor) {
@@ -190,8 +249,6 @@ export async function revertNpcReloadState(op, { actor, warnings = [] } = {}) {
     label: "NPC reload state",
   })) return;
 
-  const restored = { ...before };
-  if (op.hadValueBefore) restored[op.weaponKey] = Boolean(op.valueBefore);
-  else delete restored[op.weaponKey];
-  await writeReloadState(targetActor, restored);
+  // Written out even when nothing was stored before: setFlag merges, so a missing key would stay as it is.
+  await writeReloadState(targetActor, { ...before, [op.weaponKey]: op.valueBefore !== false });
 }

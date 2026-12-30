@@ -6,6 +6,39 @@
 
 - **Channel Elements asks what you take with it.** When a kineticist's aura goes up in an encounter, whoever put it up picks the 1-action Elemental Blast or the 1-action stance impulse the action includes, or skips. The blast rolls from the same window (element, range, damage type, attack penalty) and neither costs another action. Not asked when the plan already has the follow-up. Each user can turn it off: "Ask for the Channel Elements follow-up".
 
+## [3.23.0]
+
+### Added
+
+- **Reaction prompts for spells (PF2e).** Blood Vendetta, Hidebound, Wooden Double and other spells cast as a reaction are now prompted when their trigger happens, while the caster has a slot or Focus Point left and the target is in range. *Use* casts the spell at the lowest rank available and aims it at the right creature. They are in the list of reactions too, and casting one from the sheet spends the reaction.
+- **Extra reactions from feats and creature abilities (PF2e).** Quick Shield Block, Tactical Reflexes, Divine Reflexes, a hydra's heads, the Tarrasque's three reactions a round and others: Combater now counts them. An extra reaction is spent first, so the ordinary one stays free, and prompts go on for what is left. Each extra reaction is a gold glyph beside the ordinary one: click to spend it, right-click to give it back.
+
+## [3.22.0]
+
+### Changed
+
+- **Known creatures is now a list with one creature beside it.** Creatures in the current fight come first, and the one whose turn it is opens by itself until you pick another. AC and saves sit in one strip on top, with "?" for what nobody has learned, and a line says which topics are still unknown. The GM has an *Edit* button that opens that creature's Intel. In a narrow window the list and the creature take turns.
+- **A creature's own Intel view is more compact.** Topics known to hold nothing share one line ("No weaknesses, resistances, immunities"), and notes use the full width, with *Show more* for long ones.
+
+### Fixed
+
+- **Hebrew and Arabic notes in Intel read right to left**, with punctuation on the correct side.
+
+## [3.21.0]
+
+### Added
+
+- **Import from PF2e Bestiary Tracking.** The GM can bring what is already revealed in the bestiary into Combater's Intel. In a creature's Intel window, the *Bestiary* button ticks the facts its page reveals, to check and save. In *Known creatures*, *Import from Bestiary* adds them for every creature in the world at once, after asking. It works with the official Bestiary Tracking, only adds facts, and leaves out numbers the players can't see there: vague descriptions, the GM's own wording, and weaknesses or resistances whose amount isn't revealed.
+
+## [3.20.1]
+
+### Fixed
+
+- **An NPC's Reload no longer turns unavailable right after Auto-fill.** PF2e has no Reload for NPCs, so Combater makes one. It only did so for a weapon the NPC was holding; now it goes by the attack, so a worn sling or an attack with no weapon behind it works too. The Strike after that Reload also stays available.
+- **An NPC's shot counts wherever it is fired**: from the sheet, another HUD such as PF2e Docker, or a reaction. Before, only a shot from the plan emptied the weapon, so Auto-fill could leave out a Reload. Deleting the attack card or undoing the step loads it again, and joining a new encounter starts loaded.
+- **Posting Step and then moving 5 feet is one action**, not two, in either order. A longer move still counts as a Stride of its own.
+- **The stance impulse in Channel Elements isn't charged again.** It takes a 1-action Elemental Blast or a 1-action stance impulse as part of itself. The blast was already free; now the stance is too, but only one of them.
+
 ## [3.20.0]
 
 ### Added

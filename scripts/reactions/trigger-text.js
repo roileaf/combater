@@ -430,6 +430,11 @@ const DETECTORS = [
     pattern: /\bends? (?:a|an|its|their|your|his|her) (?:move|movement|move action|stride|step)\b/g,
     read: ({ subject }) => ({ type: TRIGGER.ENTER, agent: subject, endOnly: true }),
   },
+  // Lose the Path: "A creature in range Strides", and nothing more.
+  {
+    pattern: /\bstrides(?=\s*\.?\s*$)/g,
+    read: ({ subject }) => ({ type: TRIGGER.ENTER, agent: subject, endOnly: true }),
+  },
 
   // -- conditions ------------------------------------------------------------------------------------
   {

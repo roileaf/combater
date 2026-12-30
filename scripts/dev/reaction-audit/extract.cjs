@@ -27,7 +27,20 @@ function copyPack(name) {
   return to;
 }
 
+// "Within range" is the spell's own range, as the module reads it.
+function spellReaction(item) {
+  if (!/reaction/i.test(String(item.system?.time?.value ?? ""))) return null;
+  const description = String(item.system?.description?.value ?? "");
+  const trigger = strip(/<strong>\s*Trigger\s*<\/strong>\s*([\s\S]*?)(?:<\/p>|<hr|<br|<strong>)/i.exec(description)?.[1] ?? "");
+  const feet = /(\d+)\s*feet/.exec(String(item.system?.range?.value ?? ""))?.[1] ?? null;
+  return {
+    name: item.name, type: item.type, slug: item.system?.slug ?? null, traits: item.system?.traits?.value ?? [],
+    trigger: feet ? trigger.replace(/\b(?:with)?in range\b/gi, `within ${feet} feet`) : trigger, category: null,
+  };
+}
+
 function pf2eReaction(item) {
+  if (item.type === "spell") return spellReaction(item);
   if (!["action", "feat"].includes(item.type)) return null;
   if (item.system?.actionType?.value !== "reaction") return null;
   const description = String(item.system?.description?.value ?? "");

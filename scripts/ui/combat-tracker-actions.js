@@ -175,6 +175,22 @@ function reactionElement(view, combat, combatantId, liveView) {
   return span;
 }
 
+// Quick Shield Block and the like: a gold glyph each, beside the ordinary reaction.
+function extraReactionElements(view, combat, combatantId) {
+  const { reaction } = view;
+  return (reaction.extras ?? []).map((extra) => {
+    const state = reaction.blocked ? "is-blocked" : extra.used ? "is-used" : "is-ready";
+    const span = glyph("R", `combater-tracker-reaction is-extra ${state}${view.reactionControls ? " is-editable" : ""}`);
+    const tip = view.reactionControls ? `${extra.label}. ${reaction.hint}` : extra.label;
+    span.dataset.tooltip = tip;
+    span.setAttribute("aria-label", tip);
+    if (view.reactionControls) {
+      onGlyph(span, (amount) => sendTurnControl({ ...turnIdentity(combat), action: "reaction", reactionId: combatantId, extraId: extra.id, used: amount > 0 }));
+    }
+    return span;
+  });
+}
+
 function rowSlot(row) {
   // Beside the row's own controls: Foundry's .combatant-controls, PF2e HUD's .controls.
   return row.querySelector(".combatant-controls") ?? row.querySelector(".details .controls")
@@ -204,7 +220,7 @@ function rowContainer(view, combat, combatant, signature) {
   container.dataset.signature = signature;
   if (view.forecast) container.classList.add("has-forecast");
   if (view.pips.length) container.append(pipsElement(view, liveView));
-  if (view.reaction) container.append(reactionElement(view, combat, combatant.id, liveView));
+  if (view.reaction) container.append(reactionElement(view, combat, combatant.id, liveView), ...extraReactionElements(view, combat, combatant.id));
   return container;
 }
 

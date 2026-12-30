@@ -8,7 +8,7 @@ import { skipReactionFromCard, useReactionFromCard } from "../reactions/use.js";
 import { actorStrikeOptions } from "../readers/action/reader.js";
 import { isDnd5e } from "../system.js";
 import { reactionPromptsShown } from "../settings.js";
-import { ownsTurn } from "../state/turn-controls.js";
+import { canUseReaction, ownsTurn } from "../state/turn-controls.js";
 
 // Prompts are live for one turn, so only the latest messages can hold one.
 const LOOK_BACK = 60;
@@ -49,7 +49,7 @@ function rowShape(message, flag, row, combat, user) {
     // Asked of this user, rather than shown to the GM who posted it for a player.
     asked: (message.whisper ?? []).some((entry) => (entry?.id ?? entry) === user?.id),
     canUse: ownsTurn(combatant),
-    options: (row.options ?? []).map((option) => ({
+    options: (row.options ?? []).filter((option) => !combatant || canUseReaction(combatant, option, combat)).map((option) => ({
       reactionId: option.reactionId,
       slug: option.slug,
       name: option.name,

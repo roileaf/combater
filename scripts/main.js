@@ -1,6 +1,7 @@
 import { MODULE_ID } from "./constants.js";
 import { pruneStaleSharedDrafts } from "./state/draft-plans.js";
 import { registerRechargeTracking } from "./engine/npc-recharge-state.js";
+import { registerNpcShotTracking } from "./engine/npc-reload-state.js";
 import { registerActionTrackerHooks } from "./state/action-tracker.js";
 import { delayedTurn, handleTurnControl, registerTurnControlHooks, sendTurnControlRequest, turnIdentity } from "./state/turn-controls.js";
 import { registerDnd5eReactionHooks } from "./systems/dnd5e/reactions.js";
@@ -57,7 +58,7 @@ import {
   openPanelForCurrentCombatant,
   togglePanelForCurrentCombatant,
 } from "./ui/CombaterPanel.js";
-import { refreshCombatTrackerIntel, registerCombatTrackerIntel } from "./ui/combat-tracker-intel.js";
+import { refreshCombatTrackerIntel, registerCombatTrackerIntel, visibleCombatActors } from "./ui/combat-tracker-intel.js";
 import { openKnownCreaturesWindow } from "./ui/intel-window.js";
 import { openRecallKnowledgeIntelWindow } from "./ui/recall-knowledge.js";
 import { isNpcIntelTarget } from "./rules/intel-ledger.js";
@@ -571,7 +572,10 @@ async function openIntelForSelection() {
     const actor = (canvas?.tokens?.controlled ?? []).map((token) => token?.actor).find((entry) => isNpcIntelTarget({ actor: entry }));
     if (actor && await openRecallKnowledgeIntelWindow(actor, { preselectIdentity: false })) return;
   }
-  await openKnownCreaturesWindow();
+  await openKnownCreaturesWindow({
+    combatState: () => visibleCombatActors(),
+    onEdit: (actor) => openRecallKnowledgeIntelWindow(actor, { preselectIdentity: false }),
+  });
 }
 
 // The Known creatures journal: everything your characters know, in or out of combat.
@@ -707,6 +711,7 @@ Hooks.once("ready", async () => {
   await migrateDeprecatedFlankingRule();
   registerFlankingSizeRuleWrapper();
   registerRechargeTracking();
+  registerNpcShotTracking();
   await initCommandererIntegration();
   initAnimaterIntegration(() => activePanel?.render?.({ force: true })?.catch?.((error) => console.warn(`${MODULE_ID} | Finisher refresh failed`, error)));
   pruneStaleSharedDrafts().catch((error) => console.warn(`${MODULE_ID} | Plan cleanup failed`, error));

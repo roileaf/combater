@@ -437,7 +437,7 @@ function clauseMatch(clause, parsed, event, ctx) {
  * fall ("is reduced to 0 Hit Points").
  */
 export function possibleMatch(reaction, event, ctx) {
-  const parsed = parseTrigger(reaction?.trigger);
+  const parsed = parseTrigger(reaction?.readAs ?? reaction?.trigger);
   for (const clause of parsed.clauses) {
     if (ctx.reactorDown && !(clause.type === TRIGGER.DOWNED && clause.patient?.includes("self"))) continue;
     const result = clauseMatch(clause, parsed, event, ctx);

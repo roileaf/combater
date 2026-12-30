@@ -19,6 +19,8 @@ import {
   PARTY_INTEL_AUDIENCE,
   knownCreaturesView,
 } from "../rules/intel-ledger.js";
+import { bestiaryImportAvailable, bestiaryIntelFor } from "../integrations/bestiary.js";
+import { importWholeBestiary } from "./bestiary-import.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -78,6 +80,95 @@ export function detailsModel(entry, index, { editable = false } = {}) {
     statusLabel: revealed
       ? t("Intel.DetailsShown", "Shown to players")
       : t("Intel.DetailsHidden", "Hidden from players"),
+  };
+}
+
+// Topics known to hold nothing share one line ("No weaknesses, resistances") instead of a row each.
+export function noneSummary(categories) {
+  const labels = categories.filter((category) => category.isNone).map((category) => String(category.label).toLocaleLowerCase());
+  return labels.length ? t("Intel.NoneOf", "No {topics}", { topics: labels.join(", ") }) : "";
+}
+
+// The journal's key for a creature: stable across refreshes.
+function journalId(entry) {
+  return String(entry?.actor?.uuid ?? entry?.id ?? "");
+}
+
+// The journal's list: creatures in the current fight first, in turn order, then everyone else.
+// `combat` is { actorIds, currentActorId }, already limited to what this viewer may see.
+export function journalGroups(entries, combat) {
+  const order = combat?.actorIds ?? [];
+  const actorId = (entry) => entry.actor?.id;
+  const rows = entries.map((entry) => ({ ...entry, isCurrent: Boolean(combat?.currentActorId) && actorId(entry) === combat.currentActorId }));
+  const fighting = rows.filter((row) => order.includes(actorId(row)))
+    .toSorted((left, right) => order.indexOf(actorId(left)) - order.indexOf(actorId(right)));
+  if (!fighting.length) return [{ label: "", rows }];
+  const rest = rows.filter((row) => !fighting.includes(row));
+  return [
+    { label: t("Intel.JournalInFight", "In this fight"), rows: fighting },
+    ...(rest.length ? [{ label: t("Intel.JournalEverythingElse", "Everything else"), rows: rest }] : []),
+  ];
+}
+
+// The creature shown: the one picked, else the one acting, else the first in the list.
+export function journalSelectedId(entries, pickedId, combat) {
+  if (pickedId && entries.some((entry) => journalId(entry) === pickedId)) return pickedId;
+  const rows = journalGroups(entries, combat).flatMap((group) => group.rows);
+  const shown = rows.find((row) => row.isCurrent) ?? rows[0];
+  return shown ? journalId(shown) : null;
+}
+
+// The numbers in the strip on top of a creature: AC and each save. `name` is how the facts call it.
+function journalStatTypes() {
+  if (isDnd5e()) {
+    return dnd5eFalseSaveOptions().map(({ id, label }) => ({ id, name: label, label: id === "ac" ? label : id.toUpperCase() }));
+  }
+  const ac = t("Intel.ArmorClass", "AC");
+  return [
+    { id: "ac", name: ac, label: ac },
+    { id: "fortitude", name: "Fortitude", label: t("Intel.FortitudeShort", "Fort") },
+    { id: "reflex", name: "Reflex", label: t("Intel.ReflexShort", "Ref") },
+    { id: "will", name: "Will", label: "Will" },
+  ];
+}
+
+// "Reflex DC 25" → "25", "Reflex (High)" → "High"; "" when the label isn't about this number.
+function statValue(label, name) {
+  const pattern = new RegExp(`(?<!\\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u");
+  if (!pattern.test(label)) return "";
+  const value = label.replace(pattern, "").replace(/\bDC\b/, "").replace(/[():]/g, "").trim();
+  return value.length <= 12 ? value : "";
+}
+
+// Takes AC and saves out of their rows and into the strip. A number nobody learned has no items.
+// Whatever doesn't read as one of them (a false fact in the GM's own words) stays in its row.
+export function journalStats(categories) {
+  const stats = journalStatTypes().map((stat) => ({ ...stat, items: [] }));
+  const rest = categories.map((category) => {
+    if (!["ac", "saves"].includes(category.id)) return category;
+    const revealedItems = category.revealedItems.filter((item) => {
+      for (const stat of stats) {
+        const value = statValue(item.label, stat.name);
+        if (!value) continue;
+        stat.items.push({ ...item, value });
+        return false;
+      }
+      return true;
+    });
+    return { ...category, revealedItems, hasValues: revealedItems.length > 0 };
+  });
+  return { stats, categories: rest };
+}
+
+function journalEntryModel(entry, source, selectedId) {
+  const unknown = entry.categories.filter((category) => !category.hasValues).map((category) => category.label);
+  return {
+    ...entry,
+    ...journalSearchFields(source),
+    ...journalStats(entry.categories),
+    journalId: journalId(source),
+    isSelected: journalId(source) === selectedId,
+    unknownTopics: unknown.length ? t("Intel.StillUnknown", "Still unknown: {topics}", { topics: unknown.join(", ") }) : "",
   };
 }
 
@@ -342,6 +433,8 @@ function categoryModel(entry, category, index, { editable = false } = {}) {
     inputName: inputName(index, category.id),
     values,
     hasValues: editable ? values.length > 0 : revealedItems.length > 0,
+    isNone: !editable && revealedItems.length === 1 && revealedItems[0].isFalse === false
+      && entry.revealedFacts?.[category.id]?.[0]?.id === NONE_FACT_ID,
     revealedItems,
     facts: facts.map((fact) => ({
       ...fact,
@@ -489,10 +582,12 @@ function entryModel(entry, categories, index, { canResetAttempts = false } = {})
   return {
     ...entry,
     index,
+    progressCount,
     progressTotal,
     progressTemplate,
     progressLabel: progressTemplate.replace("{count}", progressCount).replace("{total}", progressTotal),
     progressPercent: progressTotal > 0 ? Math.round((progressCount / progressTotal) * 100) : 0,
+    noneSummary: noneSummary(categoryModels),
     noneKnownLabel: t("Intel.NothingKnownYet", "Nothing known about this creature yet."),
     revealMode,
     // Bands are PF2e's level-scaled Low/Mid/High; 5e shows exact numbers only.
@@ -590,21 +685,24 @@ export function entryLinks(entry, { isGM = globalThis.game?.user?.isGM === true 
   };
 }
 
-function windowContext(view, mode, { canResetAttempts = false } = {}) {
+function windowContext(view, mode, { canResetAttempts = false, journalState = {} } = {}) {
   const editable = mode === "edit" && view?.editable === true;
   const categories = view?.categories ?? [];
   const audiences = intelAudienceIds(view);
   const journal = view?.journal === true;
-  const entries = (view?.entries ?? []).map((entry, index) => ({
-    ...entryModel(
-      { ...entry, editable, audiences, audienceOptions: view?.audienceOptions ?? [] },
-      categories,
-      index,
-      { canResetAttempts: editable && canResetAttempts },
-    ),
-    ...(journal ? journalSearchFields(entry) : {}),
-    ...(editable ? {} : entryLinks(entry)),
-  }));
+  const selectedId = journal ? journalSelectedId(view?.entries ?? [], journalState.pickedId, journalState.combat) : null;
+  const entries = (view?.entries ?? []).map((entry, index) => {
+    const model = {
+      ...entryModel(
+        { ...entry, editable, audiences, audienceOptions: view?.audienceOptions ?? [] },
+        categories,
+        index,
+        { canResetAttempts: editable && canResetAttempts },
+      ),
+      ...(editable ? {} : entryLinks(entry)),
+    };
+    return journal ? journalEntryModel(model, entry, selectedId) : model;
+  });
   return {
     editable,
     entries,
@@ -613,16 +711,39 @@ function windowContext(view, mode, { canResetAttempts = false } = {}) {
     // The Known creatures journal: many creatures, so a name filter.
     search: view?.journal === true && entries.length > 1
       ? {
-        placeholder: t("Intel.JournalSearch", "Search names, traits, abilities, Strikes"),
+        placeholder: t("Intel.JournalSearchShort", "Search"),
+        hint: t("Intel.JournalSearch", "Search names, traits, abilities, Strikes"),
         countLabel: t("Intel.JournalCount", "{count} creatures", { count: entries.length }),
         traits: journalTraitFilters(view?.entries),
         traitsLabel: t("Intel.JournalTraitFilters", "Filter by trait"),
       }
       : null,
-    journal: view?.journal === true,
+    journal: journal && entries.length > 0
+      ? {
+        groups: journalGroups(entries, journalState.combat),
+        detailOpen: journalState.detailOpen === true,
+        canEdit: journalState.canEdit === true,
+        listLabel: t("Intel.JournalTitle", "Known creatures"),
+        currentLabel: t("Intel.JournalCurrentTurn", "Current turn"),
+        noMatchLabel: t("Intel.JournalNoMatch", "No creatures match."),
+        backLabel: t("Intel.JournalBack", "All creatures"),
+        editLabel: t("Intel.JournalEdit", "Edit"),
+        editTooltip: t("Intel.GmQuickEdit", "Edit Intel for this creature"),
+      }
+      : null,
+    showMoreLabel: t("Intel.NotesShowMore", "Show more"),
     portraitTooltip: t("Intel.OpenPortrait", "Show the full portrait"),
     descriptionTooltip: t("Intel.OpenDescription", "Show this creature's description"),
     hasEntries: entries.length > 0,
+    // Edit: ticks what these creatures' bestiary pages reveal. Journal: every creature at once.
+    bestiaryImport: (editable || journal) && bestiaryImportAvailable()
+      ? {
+        label: editable ? t("Intel.BestiaryImportShort", "Bestiary") : t("Intel.BestiaryImport", "Import from Bestiary"),
+        tooltip: editable
+          ? t("Intel.BestiaryImportTooltip", "Tick the facts already revealed on this creature's Bestiary Tracking page. Save Intel to keep them.")
+          : t("Intel.BestiaryImportAllTooltip", "Add everything already revealed in Bestiary Tracking to the party's Intel, for every creature in this world."),
+      }
+      : null,
     // One NPC: its Reveal all / Reset attempts sit in the window footer.
     singleEntry: entries.length === 1 ? entries[0] : null,
     title: editable
@@ -686,15 +807,24 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     main: {
       template: `modules/${MODULE_ID}/templates/intel-window.hbs`,
+      // Kept where they were through live refreshes.
+      scrollable: ["[data-intel-list]", "[data-intel-form]"],
     },
   };
 
   constructor(view, options = {}) {
-    const { mode, onSave, onResetAttempts, viewProvider, title, ...appOptions } = options;
+    const { mode, onSave, onResetAttempts, onEdit, combatState, viewProvider, title, ...appOptions } = options;
     super({ id: randomId(`${MODULE_ID}-intel`), ...appOptions });
     this._title = typeof title === "string" && title ? title : null;
     this._search = "";
     this._traitFilters = new Set();
+    this._openNotes = new Set();
+    // The journal: the creature picked (none: follow the turn), and, in a narrow window, whether
+    // it covers the list.
+    this._pickedId = null;
+    this._detailOpen = false;
+    this._onEdit = typeof onEdit === "function" ? onEdit : null;
+    this._combatState = typeof combatState === "function" ? combatState : null;
     this._view = view ?? {};
     this._mode = mode ?? (view?.editable === true ? "edit" : "view");
     this._onSave = typeof onSave === "function" ? onSave : null;
@@ -715,7 +845,15 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     await super._prepareContext(options);
     this._view = resolveIntelWindowView(this._view, this._viewProvider);
-    return windowContext(this._view, this._mode, { canResetAttempts: Boolean(this._onResetAttempts) });
+    return windowContext(this._view, this._mode, {
+      canResetAttempts: Boolean(this._onResetAttempts),
+      journalState: {
+        pickedId: this._pickedId,
+        detailOpen: this._detailOpen,
+        combat: this._combatState?.() ?? null,
+        canEdit: Boolean(this._onEdit) && globalThis.game?.user?.isGM === true,
+      },
+    });
   }
 
   _registerLiveRefreshHooks() {
@@ -773,6 +911,40 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   _shareKnownFacts() {
     for (const input of this.element.querySelectorAll(".combater-intel-fact.is-partial input[type='checkbox']:not(:disabled)")) input.checked = true;
     this._syncIntelEditorState();
+  }
+
+  // Ticks what each creature's Bestiary Tracking page reveals; nothing is written until Save.
+  _importBestiaryFacts() {
+    let ticked = 0;
+    let pages = 0;
+    for (const [index, entry] of (this._view.entries ?? []).entries()) {
+      const facts = bestiaryIntelFor(entry.actor);
+      if (!facts) continue;
+      pages += 1;
+      const article = this.element.querySelector(`[data-intel-entry-index="${index}"]`);
+      for (const input of article?.querySelectorAll("[data-intel-fact] input[type='checkbox']:not(:disabled):not(:checked)") ?? []) {
+        const known = facts[input.closest("[data-intel-category]")?.dataset.intelCategory];
+        if (!Array.isArray(known) || !known.includes(input.value)) continue;
+        input.checked = true;
+        ticked += 1;
+      }
+    }
+    this._syncIntelEditorState();
+    globalThis.ui?.notifications?.info?.(ticked
+      ? t("Intel.BestiaryImportTicked", "{count} facts ticked from Bestiary Tracking. Save to keep them.", { count: ticked })
+      : pages
+        ? t("Intel.BestiaryImportNothing", "Bestiary Tracking reveals nothing new here.")
+        : t("Intel.BestiaryImportNoPage", "This creature has no page players can see in Bestiary Tracking."));
+  }
+
+  async _importBestiary(button) {
+    if (this._mode === "edit") return this._importBestiaryFacts();
+    button.disabled = true;
+    try {
+      if (await importWholeBestiary()) await this.render({ force: true });
+    } finally {
+      button.disabled = false;
+    }
   }
 
   // Fact ticks that differ from what the audience knew: { added, removed } by category.
@@ -956,19 +1128,55 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
+  // Shows one creature of the journal beside the list (over it, in a narrow window).
+  _pickCreature(id) {
+    this._pickedId = id;
+    for (const row of this.element.querySelectorAll("[data-intel-row]")) {
+      row.setAttribute("aria-pressed", String(row.dataset.intelRow === id));
+    }
+    for (const entry of this.element.querySelectorAll("[data-intel-entry]")) entry.hidden = entry.dataset.intelJournalId !== id;
+    const body = this.element.querySelector("[data-intel-form]");
+    if (body) body.scrollTop = 0;
+    this._setDetailOpen(true);
+    // Only shown in a narrow window, where the row just clicked is now covered.
+    this.element.querySelector("[data-intel-entry]:not([hidden]) [data-intel-back]")?.focus();
+  }
+
+  _setDetailOpen(open) {
+    this._detailOpen = open;
+    this.element.querySelector(".combater-intel-shell")?.classList.toggle("is-detail-open", open);
+  }
+
+  _bindJournal() {
+    for (const row of this.element.querySelectorAll("[data-intel-row]")) {
+      row.addEventListener("click", () => this._pickCreature(row.dataset.intelRow));
+    }
+    for (const button of this.element.querySelectorAll("[data-intel-back]")) {
+      button.addEventListener("click", () => {
+        this._setDetailOpen(false);
+        this.element.querySelector("[data-intel-row][aria-pressed='true']")?.focus();
+      });
+    }
+    for (const button of this.element.querySelectorAll("[data-intel-edit]")) {
+      button.addEventListener("click", () => this._onEdit?.(this._entryActor(button)));
+    }
+  }
+
   // Journal filter: the text matches a creature's name or anything revealed about it (traits,
   // abilities, Strikes...), and every picked trait must be one it is known to have. Kept across
   // live refreshes.
   _applySearch() {
     const filter = { query: this._search, traits: this._traitFilters };
     let shown = 0;
-    for (const entry of this.element.querySelectorAll("[data-intel-entry]")) {
-      const fields = "intelSearchText" in entry.dataset
-        ? { searchText: entry.dataset.intelSearchText, traitKeys: entry.dataset.intelTraits ?? "" }
-        : { searchText: String(entry.querySelector("h3")?.textContent ?? "").toLowerCase() };
-      entry.hidden = !journalEntryMatches(fields, filter);
-      if (!entry.hidden) shown += 1;
+    for (const row of this.element.querySelectorAll("[data-intel-row]")) {
+      row.hidden = !journalEntryMatches({ searchText: row.dataset.intelSearchText, traitKeys: row.dataset.intelTraits ?? "" }, filter);
+      if (!row.hidden) shown += 1;
     }
+    for (const group of this.element.querySelectorAll("[data-intel-row-group]")) {
+      group.hidden = !group.querySelector("[data-intel-row]:not([hidden])");
+    }
+    const noMatch = this.element.querySelector("[data-intel-no-match]");
+    if (noMatch) noMatch.hidden = shown > 0;
     for (const button of this.element.querySelectorAll("[data-intel-trait-filter]")) {
       const active = this._traitFilters.has(button.dataset.intelTraitFilter);
       button.classList.toggle("is-active", active);
@@ -976,6 +1184,27 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     const count = this.element.querySelector("[data-intel-search-count]");
     if (count) count.textContent = shown === 1 ? t("Intel.JournalCountOne", "1 creature") : t("Intel.JournalCount", "{count} creatures", { count: shown });
+  }
+
+  // Long notes start folded (the journal has room for them); "Show more" opens them, and they stay open through live refreshes.
+  _foldNotes() {
+    for (const note of this.element.querySelectorAll("[data-intel-note]")) {
+      const button = note.parentElement.querySelector("[data-intel-note-toggle]");
+      const id = this._entryActor(note)?.uuid ?? note.closest("[data-intel-entry]")?.dataset.intelEntryIndex;
+      const sync = () => {
+        const open = this._openNotes.has(id);
+        note.classList.toggle("is-open", open);
+        button.textContent = open ? t("Intel.NotesShowLess", "Show less") : t("Intel.NotesShowMore", "Show more");
+        button.setAttribute("aria-expanded", String(open));
+      };
+      note.classList.remove("is-open");
+      button.hidden = note.scrollHeight <= note.clientHeight + 1;
+      sync();
+      button.addEventListener("click", () => {
+        if (!this._openNotes.delete(id)) this._openNotes.add(id);
+        sync();
+      });
+    }
   }
 
   // The share button only means something while a "Known by" fact is still unticked.
@@ -1181,6 +1410,8 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       });
     }
     this.element.querySelector("[data-intel-close]")?.addEventListener("click", () => this.close());
+    this._foldNotes();
+    this._bindJournal();
     const search = this.element.querySelector("[data-intel-search]");
     if (search) {
       search.value = this._search;
@@ -1202,6 +1433,7 @@ export class IntelWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       card.addEventListener("click", () => this._changeAudience(card.dataset.intelAudienceCard));
     }
     this.element.querySelector("[data-intel-share-known]")?.addEventListener("click", () => this._shareKnownFacts());
+    this.element.querySelector("[data-intel-bestiary-import]")?.addEventListener("click", (event) => this._importBestiary(event.currentTarget));
     this.element.querySelector("[data-intel-save]")?.addEventListener("click", (event) => this._save(event.currentTarget));
     for (const button of this.element.querySelectorAll("[data-intel-reset-attempts]")) {
       button.addEventListener("click", () => this._resetAttempts(Number(button.dataset.intelResetAttempts), button));
@@ -1283,7 +1515,8 @@ export async function openIntelWindow(view, options = {}) {
 
 // One journal window at a time: every creature the viewer knows something about.
 let knownCreaturesWindow = null;
-export async function openKnownCreaturesWindow({ viewProvider } = {}) {
+// `combatState` says who is in the fight, `onEdit` opens the GM's editor for a creature.
+export async function openKnownCreaturesWindow({ viewProvider, combatState = null, onEdit = null } = {}) {
   if (knownCreaturesWindow?.rendered) {
     knownCreaturesWindow.bringToFront?.();
     return knownCreaturesWindow;
@@ -1292,7 +1525,13 @@ export async function openKnownCreaturesWindow({ viewProvider } = {}) {
   knownCreaturesWindow = await openIntelWindow(provider(), {
     mode: "view",
     viewProvider: provider,
+    combatState,
+    onEdit,
     title: t("Intel.JournalTitle", "Known creatures"),
+    position: {
+      width: Math.min(760, (globalThis.innerWidth ?? 760) - 40),
+      height: Math.min(620, (globalThis.innerHeight ?? 620) - 60),
+    },
   });
   return knownCreaturesWindow;
 }

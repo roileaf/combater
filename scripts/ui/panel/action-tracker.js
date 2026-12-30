@@ -1,6 +1,7 @@
 import { systemAsset } from "../../system.js";
 import { legendaryPointsLeft } from "../../systems/dnd5e/economy.js";
 import { adjustTrackedActions, setQuickenedAllowance } from "../../state/action-tracker.js";
+import { extraReactionStatus } from "../../state/extra-reactions.js";
 import { reactionUsed, turnIdentity } from "../../state/turn-controls.js";
 import { awaitingFirstTurn, reactionBlock } from "../../rules/reaction-block.js";
 import { reactionsBeforeFirstTurn } from "../../settings.js";
@@ -37,6 +38,19 @@ function quickenedOptions(panel, allowed) {
     if (options.length >= 18) break;
   }
   return options;
+}
+
+// The extra reactions a feat or ability gives (Quick Shield Block), one glyph each beside the ordinary one.
+function extraReactionViews(combatant) {
+  return extraReactionStatus(combatant, globalThis.game?.combat).map((entry) => {
+    const counted = Number.isFinite(entry.count);
+    const label = entry.left <= 0
+      ? t("ActionTracker.ExtraReactionUsed", "{name}: extra reaction used", { name: entry.name })
+      : counted && entry.count > 1
+        ? t("ActionTracker.ExtraReactions", "{name}: {left} of {total} extra reactions left", { name: entry.name, left: entry.left, total: entry.count })
+        : t("ActionTracker.ExtraReaction", "{name}: extra reaction available", { name: entry.name });
+    return { id: entry.id, name: entry.name, left: counted ? entry.left : null, total: counted ? entry.count : null, spent: entry.used, used: entry.left <= 0, label };
+  });
 }
 
 // The creature's reaction glyph, shown beside the action pips.
@@ -82,6 +96,7 @@ export function trackerReactionView(context) {
     used,
     blocked: Boolean(block) || firstTurn,
     combatantId: id,
+    extras: extraReactionViews(combatant),
     label: block
       ? t("ActionTracker.ReactionBlocked", "Can't use reactions ({source})", { source: block.name })
       : firstTurn
@@ -307,6 +322,23 @@ export function activateActionTrackerBindings(panel, element) {
   });
   reaction?.addEventListener("click", (event) => setReaction(event, true));
   reaction?.addEventListener("contextmenu", (event) => setReaction(event, false));
+  for (const extra of element.querySelectorAll?.("[data-tracker-extra-reaction]") ?? []) {
+    const setExtra = async (event, used) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const view = actionTrackerView(panel._context);
+      if (!view.glyphControls || !view.reaction || extra.dataset.busy) return;
+      extra.dataset.busy = "1";
+      try {
+        await sendTurnControl({ ...turnIdentity(globalThis.game?.combat), action: "reaction", reactionId: view.reaction.combatantId, extraId: extra.dataset.trackerExtraReaction, used });
+        await panel.refresh("turn-controls");
+      } catch (error) {
+        globalThis.ui?.notifications?.warn?.(error.message);
+      } finally { delete extra.dataset.busy; }
+    };
+    extra.addEventListener("click", (event) => setExtra(event, true));
+    extra.addEventListener("contextmenu", (event) => setExtra(event, false));
+  }
   for (const button of element.querySelectorAll("[data-quickened-allowance]")) button.addEventListener("click", async () => {
     const context = panel._context;
     if (!actionTrackerView(context).canConfigureQuickened) return;

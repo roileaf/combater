@@ -4,7 +4,7 @@
 import { MODULE_ID } from "../constants.js";
 import { t } from "../i18n.js";
 import { reactionPromptsShown } from "../settings.js";
-import { ownsTurn, reactionUsed } from "../state/turn-controls.js";
+import { canUseReaction, ownsTurn } from "../state/turn-controls.js";
 import { liveStamp } from "./events.js";
 
 export const ROW_STATE = Object.freeze({ PENDING: "pending", USED: "used", SKIPPED: "skipped", EXPIRED: "expired" });
@@ -77,7 +77,8 @@ function statusHtml(state, row) {
 
 /**
  * The card's HTML. `view.states[combatantId]` is each row's state, `view.canUse[combatantId]`
- * whether the reader owns that creature (both default to a live, usable row), and
+ * whether the reader owns that creature (both default to a live, usable row),
+ * `view.unpaid[combatantId]` the reactions (a Set of ids) it has nothing left to spend on, and
  * `view.targetNames[tokenId]` the name of the creature a Strike reaction is aimed at.
  */
 export function cardHtml(flag, view = {}) {
@@ -85,7 +86,7 @@ export function cardHtml(flag, view = {}) {
     const state = view.states?.[row.combatantId] ?? row.state ?? ROW_STATE.PENDING;
     const live = state === ROW_STATE.PENDING;
     const canUse = view.canUse?.[row.combatantId] !== false;
-    const options = row.options ?? [];
+    const options = (row.options ?? []).filter((option) => !view.unpaid?.[row.combatantId]?.has(option.reactionId));
     const portrait = row.img
       ? `<img class="combater-reaction-portrait" src="${escapeHtml(row.img)}" alt="">`
       : `<span class="combater-reaction-portrait is-empty"><i class="fa-solid fa-user" inert></i></span>`;
@@ -120,7 +121,8 @@ export function liveRowState(flag, row) {
     stamp: flag?.stamp,
     currentStamp: liveStamp(combat),
     inCombat: Boolean(combatant),
-    reactionSpent: combatant ? reactionUsed(combatant) : false,
+    // An extra reaction (Quick Shield Block) can keep one of its options going.
+    reactionSpent: combatant ? !(row.options ?? []).some((option) => canUseReaction(combatant, option, combat)) : false,
     superseded: flag?.superseded === true,
   });
 }
@@ -151,9 +153,12 @@ export function decorateCard(message, html) {
   const states = {};
   const canUse = {};
   const targetNames = {};
+  const unpaid = {};
   for (const row of flag.rows ?? []) {
     states[row.combatantId] = liveRowState(flag, row);
-    canUse[row.combatantId] = ownsTurn(combat?.combatants?.get?.(row.combatantId));
+    const reactor = combat?.combatants?.get?.(row.combatantId);
+    canUse[row.combatantId] = ownsTurn(reactor);
+    unpaid[row.combatantId] = new Set((row.options ?? []).filter((option) => reactor && !canUseReaction(reactor, option, combat)).map((option) => option.reactionId));
     for (const option of row.options ?? []) {
       const tokenId = option.strikeTargetTokenId;
       // The name the tracker shows this reader, so a hidden name stays hidden.
@@ -161,7 +166,7 @@ export function decorateCard(message, html) {
       if (aimedAt?.name) targetNames[tokenId] = aimedAt.name;
     }
   }
-  holder.innerHTML = cardHtml(flag, { states, canUse, targetNames });
+  holder.innerHTML = cardHtml(flag, { states, canUse, targetNames, unpaid });
   // Weapon chips: one is always picked.
   for (const chip of holder.querySelectorAll("[data-strike-chip]")) {
     chip.addEventListener("click", (event) => {

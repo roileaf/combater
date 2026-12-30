@@ -179,6 +179,19 @@ function combatantIntelViewById(combatantId) {
   return combatantIntelView(combatantById(combat, combatantId), currentCombatTrackerRow(combatantId));
 }
 
+// Who is in the fight and whose turn it is, as this user may know it: world actor ids in turn order.
+// Players don't learn of a hidden combatant, or that a creature they know is the one whose name the
+// tracker keeps from them.
+export function visibleCombatActors(combat = activeCombatTrackerCombat()) {
+  const shown = (combatant) => Boolean(combatant?.actorId) && playerCanSeeCombatant(combatant) && !combatantNameIsHidden(combatant);
+  const turns = combat?.turns?.length ? combat.turns : combatantList(combat);
+  const current = combat?.started === true ? combat.combatant : null;
+  return {
+    actorIds: [...new Set(turns.filter(shown).map((combatant) => combatant.actorId))],
+    currentActorId: shown(current) ? current.actorId : null,
+  };
+}
+
 function insertButton(row, view, combatantId, { controlSelectors = CORE_CONTROL_SELECTORS, extraClass = "" } = {}) {
   row.querySelector(`.${BUTTON_CLASS}`)?.remove();
   const button = document.createElement("button");

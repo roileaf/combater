@@ -13,6 +13,7 @@ import { guarderReactionPool, guarderReactionsLeft } from "../integrations/guard
 import { reactionsBeforeFirstTurn } from "../settings.js";
 import { readDnd5eChatAction } from "../systems/dnd5e/tracker.js";
 import { REACTION_COST } from "../systems/dnd5e/economy.js";
+import { EXTRA_REACTIONS_FLAG, extraReactionChanges, extraReactionFor, extraReactionStatus } from "./extra-reactions.js";
 
 export const DELAY_FLAG = "delayedTurn";
 export const READY_FLAG = "readiedAction";
@@ -52,6 +53,29 @@ export function reactionUsed(combatant) {
   const checker = globalThis.game?.modules?.get?.(REACTION_CHECKER_ID);
   if (checker?.active && combatant?.flags?.[REACTION_CHECKER_ID]?.state === false) return true;
   return hasReactionUsedEffect(combatant?.actor);
+}
+
+/**
+ * Whether a creature can still react with this one: its reaction is unspent, or it holds an extra
+ * reaction that pays for it. `reaction` is { name, traits }, or a prompt card's option.
+ */
+export function canUseReaction(combatant, reaction, combat = undefined) {
+  if (!reactionUsed(combatant)) return true;
+  const item = combatant?.actor?.items?.get?.(reaction?.reactionId ?? reaction?.id);
+  return Boolean(extraReactionFor(combatant, { name: reaction?.name ?? item?.name, traits: reaction?.traits ?? item?.system?.traits?.value }, combat));
+}
+
+// Creatures whose reaction a prompt is using right now on this client: it spends the reaction itself,
+// so the card it posts meanwhile must not spend a second one.
+const usingReaction = new Set();
+
+export async function withReactionInHand(combatantId, run) {
+  usingReaction.add(combatantId);
+  try {
+    return await run();
+  } finally {
+    usingReaction.delete(combatantId);
+  }
 }
 
 // Sundry's reaction tracking setting ("all" / "reaction-only" / "off"); its API adds the effect
@@ -106,24 +130,32 @@ function externalReactionTracking() {
 export function reactionCardSpend(message, combat = globalThis.game?.combat) {
   if (!combat?.started || !message || isUntrackedMessage(message)) return null;
   const ownNote = message.flags?.[MODULE_ID]?.reactionUse === true;
+  let item;
+  try { item = message.item; } catch (_error) { /* A deleted origin is not a reaction. */ }
+  let counted = false;
   if (!ownNote && isDnd5e()) {
     if (!dnd5eReactionCard(message, combat)) return null;
   } else if (!ownNote) {
-    if (message.isRoll || externalReactionTracking()) return null;
-    let item;
-    try { item = message.item; } catch (_error) { /* A deleted origin is not a reaction. */ }
-    if ((item?.actionCost?.type ?? item?.system?.actionType?.value) !== "reaction") return null;
+    if (message.isRoll) return null;
+    counted = externalReactionTracking();
+    // A spell's card counts once it is cast; shown to chat from the sheet, it isn't.
+    const spell = item?.type === "spell" && Boolean(message.flags?.[systemId()]?.casting) && /reaction/i.test(String(item.system?.time?.value ?? ""));
+    if (!spell && (item?.actionCost?.type ?? item?.system?.actionType?.value) !== "reaction") return null;
   }
   const tokenId = message.speaker?.token ?? null;
   const actorId = message.speaker?.actor ?? message.actor?.id ?? null;
   const combatant = collectionValues(combat.combatants).find((entry) =>
     (tokenId && entry.tokenId === tokenId) || (!tokenId && actorId && entry.actorId === actorId));
-  if (!combatant || reactionUsed(combatant)) return null;
+  if (!combatant) return null;
+  // The other tracker spends the ordinary reaction by itself: only an extra one is left to Combater.
+  if (counted && !reactionUsed(combatant)) return null;
+  const name = item?.name ?? message.flags?.[MODULE_ID]?.reactionName ?? "";
+  if (!canUseReaction(combatant, { name, traits: item?.system?.traits?.value }, combat)) return null;
   // PF2e Guarder already counts a guardian's reaction cards.
   if (guarderReactionPool(combatant.actor)) return null;
   // No reaction yet before its first turn (when the GM runs it that way): nothing to spend.
   if (awaitingFirstTurn(combatant, combat, { reactionsBeforeFirstTurn: reactionsBeforeFirstTurn() })) return null;
-  return { combat, combatant };
+  return { combat, combatant, reactionItemId: item?.id ?? null, reactionName: name };
 }
 
 // D&D 5e: a usage card for a reaction spends it; so does an action used outside the creature's own
@@ -379,7 +411,23 @@ async function performTurnControl(request, senderId) {
     const holder = combat.combatants.get(request.reactionId);
     if (!holder) throw Error(t("TurnControls.NotCurrent", "This turn is no longer active."));
     if (!ownsTurn(holder, user)) throw Error(t("TurnControls.NotOwner", "You can only control your own turn."));
+    // One particular extra reaction, from its own glyph.
+    if (request.extraId) {
+      const entry = extraReactionStatus(holder, combat).find((candidate) => candidate.id === request.extraId);
+      const amount = request.used === true ? 1 : -1;
+      if (!entry || (amount > 0 ? entry.left <= 0 : entry.used <= 0)) return false;
+      await holder.update(extraReactionChanges(entry, amount, combat), { turnEvents: false });
+      return true;
+    }
     if (request.used === true) {
+      const item = holder.actor?.items?.get?.(request.reactionItemId) ?? null;
+      const name = item?.name ?? (typeof request.reactionName === "string" ? request.reactionName : "");
+      const extra = name ? extraReactionFor(holder, { name, traits: item?.system?.traits?.value }, combat) : null;
+      // PF2e Reaction Checker and Sundry count the first use as the ordinary reaction.
+      if (extra && (reactionUsed(holder) || !externalReactionTracking())) {
+        await holder.update(extraReactionChanges(extra, 1, combat), { turnEvents: false });
+        return true;
+      }
       if (reactionUsed(holder)) return true;
       await holder.update(reactionSpendChanges(holder, combat.round), { turnEvents: false });
       if (request.sundryCounted !== true) await notifySundryReaction(holder.actor);
@@ -508,6 +556,7 @@ export function registerTurnControlHooks(refresh) {
     if (("turn" in changed || "round" in changed) && readiedAction(active)) changes[`flags.${MODULE_ID}.-=${READY_FLAG}`] = null;
     // A creature regains its reaction at the start of its turn.
     if (("turn" in changed || "round" in changed) && reactionUsed(active)) changes[`flags.${MODULE_ID}.-=${REACTION_FLAG}`] = null;
+    if (("turn" in changed || "round" in changed) && active?.flags?.[MODULE_ID]?.[EXTRA_REACTIONS_FLAG]) changes[`flags.${MODULE_ID}.-=${EXTRA_REACTIONS_FLAG}`] = null;
     if (!Object.keys(changes).length) return;
     active.update(changes, { turnEvents: false })
       .catch((error) => console.warn(`${MODULE_ID} | Turn flag cleanup failed`, error));
@@ -520,8 +569,9 @@ export function registerTurnControlHooks(refresh) {
     const user = globalThis.game?.user;
     if (userId !== user?.id) return;
     const spend = reactionCardSpend(message);
-    if (!spend) return;
-    const request = { ...turnIdentity(spend.combat), action: "reaction", reactionId: spend.combatant.id, used: true };
+    if (!spend || usingReaction.has(spend.combatant.id)) return;
+    const request = { ...turnIdentity(spend.combat), action: "reaction", reactionId: spend.combatant.id, used: true,
+      reactionItemId: spend.reactionItemId, reactionName: spend.reactionName };
     const activeGM = globalThis.game?.users?.activeGM;
     const sent = user.isGM && (!activeGM || activeGM.id === user.id)
       ? handleTurnControl.call({ socketdata: { userId: user.id } }, request)
