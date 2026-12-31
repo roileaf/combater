@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.24.3]
 
 ### Fixed
 
