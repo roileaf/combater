@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Planned Strides walk around walls.** Auto-fill picked a square the creature could walk to but forgot the way there, so running the step went straight at the wall and stopped with "Movement was prevented." The step now keeps its route, and finds a new one if the creature ends up somewhere else first.
+- **A second Stride in a plan starts where the first one ends.** It could be worked out from where the turn began, which put it on a square the creature couldn't reach. When a square really can't be reached, the message now says so.
+
 ## [3.24.1]
 
 ### Changed

@@ -39,7 +39,7 @@ import { nextAmp } from "../../readers/psi-cantrips.js";
 import { actorMovementOptions, readActorSpeed } from "../../readers/actor-profile.js";
 import { shareDraftPlan } from "../../socket.js";
 import { clearActionPreview, showActionPreview } from "../action/preview.js";
-import { showHoverGhost, showMovementPreview, recommendedMovementOptionsForStep } from "../movement-preview.js";
+import { showHoverGhost, showMovementPreview, movementRouteToPlannedSquare, recommendedMovementOptionsForStep } from "../movement-preview.js";
 import { chooseDestination } from "../destination-picker.js";
 import { bestAutoFillPlan, nextAutoFillPlan, previousAutoFillPlan, selectDisplayPlan } from "../plan-selection.js";
 import { contextWithCurrentAutoFillTargets, currentAutoFillTargetKey } from "./auto-fill-context.js";
@@ -1202,6 +1202,7 @@ function movementStepWithAlternatives(step, alternatives, index = 0) {
     destination: selected.destination,
     movementPlan: {
       native: false,
+      autoRoute: true,
       routeMode: tacticalRouteModeForStep(step),
       waypoints: selected.waypoints?.length ? selected.waypoints : [selected.destination],
     },
@@ -1638,10 +1639,12 @@ export function atomizePanelAutoFillSteps(panel, autoFill, movementContext, pref
     // Keep a pre-set destination (e.g. a composite's attack square) only if the actor can actually
     // reach it this move — Foundry's ruler is the authority, so an over-Speed square is dropped
     // rather than auto-committed as an impossible stride.
-    const presetDestination = step?.destination
-      && !(isBasicMove && autoFillStrideOverSpeed(moveOrigin, step.destination, panel._context?.profile))
-      ? step.destination
-      : null;
+    const presetInSpeed = step?.destination
+      && !(isBasicMove && autoFillStrideOverSpeed(moveOrigin, step.destination, panel._context?.profile));
+    // The planner picked a square it can walk to, but not always in a straight line: keep the way
+    // there too. A square with no way to it from here is chosen again below.
+    const presetRoute = presetInSpeed && isBasicMove ? movementRouteToPlannedSquare(mc, step, step.destination) : null;
+    const presetDestination = presetInSpeed && presetRoute?.reachable !== false ? step.destination : null;
     const presetAreaMarker = !step?.areaMarker ? computeAreaMarker(panel._context, step) : null;
     let draftStep = {
       instanceId: draftStepId(),
@@ -1670,6 +1673,9 @@ export function atomizePanelAutoFillSteps(panel, autoFill, movementContext, pref
         ? { activityProfile: { minionPlan: step.activityProfile.minionPlan } }
         : {}),
       ...(presetDestination ? { destination: presetDestination } : {}),
+      ...(presetDestination && presetRoute
+        ? { movementPlan: { native: false, autoRoute: true, waypoints: presetRoute.waypoints.length ? presetRoute.waypoints : [presetDestination] } }
+        : {}),
       ...(presetAreaMarker ? { areaMarker: presetAreaMarker } : {}),
       ...autoFillExplanationFields(step),
     };
@@ -1686,8 +1692,14 @@ export function atomizePanelAutoFillSteps(panel, autoFill, movementContext, pref
       };
     }
 
+    // The next Stride starts where this one ends.
+    if (presetDestination && isBasicMove) {
+      mc = { ...mc, token: { ...(mc.token ?? {}), plannedCenter: presetDestination } };
+    }
+
     if (draftStep.requiresDestination && !draftStep.destination) {
-      const movementStep = strideStepTowardPlannedTarget(step, atomicSteps, index);
+      // Without the square just turned down, or the search would only judge that one again.
+      const movementStep = { ...strideStepTowardPlannedTarget(step, atomicSteps, index), destination: undefined, movementPlan: undefined };
       const movementAlternatives = recommendedMovementOptionsForStep(mc, movementStep);
       const movement = movementAlternatives[0] ?? null;
       // Drop a target-aimed basic Stride/Step that can't improve position toward the planned
@@ -1711,7 +1723,7 @@ export function atomizePanelAutoFillSteps(panel, autoFill, movementContext, pref
           // A direct path (no corner routing) has no waypoints of its own -- fall back to the
           // destination as a one-point path so the distance label still renders, the same fix
           // as the interactive destination picker's single-click case.
-          movementPlan: { native: false, waypoints: movement.waypoints?.length ? movement.waypoints : [movement.destination] },
+          movementPlan: { native: false, autoRoute: true, waypoints: movement.waypoints?.length ? movement.waypoints : [movement.destination] },
           movementAlternatives,
           movementAlternativeIndex: 0,
         };

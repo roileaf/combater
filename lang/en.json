@@ -1014,6 +1014,7 @@
       "MoveOnlyOnTurn": "Token can only move on its turn.",
       "MovementStale": "Planned movement is stale. Choose destination again.",
       "MovementPrevented": "Movement was prevented.",
+      "SquareUnreachable": "That square can't be reached from here. Choose another destination.",
       "MovementStopped": "Movement stopped before the destination.",
       "NoTokenDocument": "Token document is not available.",
       "StartedMovement": "Started planned movement.",

@@ -6680,7 +6680,7 @@ assert.ok(panelDraftWorkflowSource.includes("recommendedMovementOptionsForStep")
 assert.ok(/autoFillPanelDraft\([\s\S]*recommendedMovementOptionsForStep[\s\S]*movementPlan/.test(panelDraftWorkflowSource),
   "auto-fill should store the recommended destinations and waypoints for any actor");
 assert.ok(
-  /movementPlan: \{ native: false, waypoints: movement\.waypoints\?\.length \? movement\.waypoints : \[movement\.destination\] \}/.test(panelDraftWorkflowSource),
+  /movementPlan: \{ native: false, autoRoute: true, waypoints: movement\.waypoints\?\.length \? movement\.waypoints : \[movement\.destination\] \}/.test(panelDraftWorkflowSource),
   "a direct auto-filled Stride (no corner routing) must still fall back to a one-point movementPlan using the destination itself, or the distance label never renders for the common case",
 );
 assert.ok(/autoFillPanelDraft\([\s\S]*strideStepTowardPlannedTarget\(step, atomicSteps, index\)/.test(panelDraftWorkflowSource),

@@ -558,6 +558,11 @@ function explicitMovementPreview(context, step, origin, distanceFeet, footprint,
   const destinationMarker = xMarkerForPlacement(destinationPlacement);
   const routePlan = movementRoutePreviewForStep(context, step, origin, gridSize, options);
   const waypointCenters = movementWaypointsForStep(step, destinationCenter);
+  // A route Combater chose goes stale when the token ends up elsewhere: look for a new one. A path
+  // the player drew is judged as drawn.
+  if (step?.movementPlan?.autoRoute === true && routePlan.reachable !== true) {
+    return explicitMovementPreview(context, { ...step, movementPlan: undefined }, origin, distanceFeet, footprint, gridSize, options);
+  }
   if (waypointCenters?.length) {
     const destinationAvailable = destinationVisible && routePlan.reachable === true;
     // Execution only needs to know whether the destination is legal — skip the expensive flood-fill
@@ -1437,6 +1442,17 @@ export function movementRouteToPoint(context, step, destinationPoint) {
     destination: { x: match.x * scale, y: match.y * scale },
     ...(waypoints.length ? { waypoints } : {}),
   };
+}
+
+// The way to a square already chosen for a Stride: { reachable, waypoints } (the corners, canvas
+// pixels), or null when the step has no route to judge (no canvas grid, a teleport).
+export function movementRouteToPlannedSquare(context, step, destination) {
+  if (!destination || !globalThis.canvas?.grid) return null;
+  if (step?.activityProfile?.teleport === true || step?.action?.activityProfile?.teleport === true) return null;
+  const { preview, scale } = computeMovementPreview(context, { ...(step ?? {}), destination, movementPlan: undefined });
+  if (!preview?.enabled || preview.explicitDestination !== true) return null;
+  const waypoints = engineRouteCornerWaypoints(preview.origin, preview.stridePath?.[0]?.trail, scale);
+  return { reachable: preview.destinationAvailable === true, waypoints };
 }
 
 // Ranked recommended landings (and corner waypoints, when routes bend) for a movement step, in

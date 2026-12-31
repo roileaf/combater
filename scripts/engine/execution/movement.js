@@ -6,7 +6,7 @@ import {
 } from "../movement-route.js";
 import { executionPatch, revertEnvelope } from "./results.js";
 import { canvasTokenById, targetTokenId, tokenId } from "./targets.js";
-import { canvasGridDistance as gridDistance, canvasGridSize as gridSize } from "../../rules/canvas-geometry.js";
+import { canvasGridDistance as gridDistance, canvasGridSize as gridSize, canvasMovementPathBlocked } from "../../rules/canvas-geometry.js";
 import { t } from "../../i18n.js";
 import { pf2eTokenMovementActionForStep } from "../../rules/movement-cost.js";
 
@@ -165,6 +165,38 @@ export function movementOrigin(token, document, context) {
   });
 }
 
+// The way from where the token really stands to the step's square, when the stored one runs into a
+// wall: { plan } with a new route, { unreachable: true } without one, or null when nothing is in the
+// way. A path the player drew is never replaced.
+function rerouteAroundWalls({ context, step, action, token, document, destination, movementPlan }) {
+  if (movementPlan && movementPlan.autoRoute !== true) return null;
+  const topLeft = { x: numeric(document?.x), y: numeric(document?.y) };
+  if (topLeft.x === null || topLeft.y === null) return null;
+  const size = gridSize();
+  const footprint = executorFootprint(token, context);
+  const origin = { x: topLeft.x + (footprint.width * size) / 2, y: topLeft.y + (footprint.height * size) / 2 };
+  const pathBlocked = (from, to) => canvasMovementPathBlocked(from, to, { collisionToken: token });
+  const path = [...customMovementWaypoints(destination, movementPlan)];
+  if (!path.length) path.push(destination);
+  if (!path.some((to, index) => pathBlocked(path[index - 1] ?? origin, to))) return null;
+
+  const movementAction = pf2eTokenMovementActionForStep(action);
+  const route = movementRouteForStep(context, {
+    ...(step ?? {}), ...(action ?? {}), movementAction, destination, movementPlan: undefined, requiresDestination: true,
+  }, {
+    actor: token?.actor ?? context?.actor,
+    collisionToken: token,
+    gridSize: size,
+    gridDistance: gridDistance(),
+    movementAction,
+    origin,
+    originElevation: numeric(document?.elevation, 0) || 0,
+    pathBlocked,
+  });
+  if (!route.reachable) return { unreachable: true };
+  return { plan: { ...(movementPlan ?? {}), native: false, autoRoute: true, waypoints: [...(route.waypoints ?? []), destination] } };
+}
+
 function samePoint(left, right) {
   return !!left && !!right && left.x === right.x && left.y === right.y;
 }
@@ -279,15 +311,21 @@ async function startPlannedMovement(document, movementPlan) {
 
 export async function executeMovement({ context, step, action, choices }) {
   const destination = destinationFromStep(step, choices);
-  const movementPlan = movementPlanFromStep(step, choices);
   if (!destination) {
     return { status: "needs-choice", choices: ["destination"], patch: {} };
   }
 
   const token = canvasTokenById(tokenId(context));
   const document = token?.document ?? context?.combatant?.token ?? context?.token?.document;
+  const storedPlan = movementPlanFromStep(step, choices);
+  const reroute = rerouteAroundWalls({ context, step, action, token, document, destination, movementPlan: storedPlan });
+  const movementPlan = reroute?.plan ?? storedPlan;
+  // Foundry has the last word on walls (a flyer may pass one), so an unreachable square is still tried.
+  const preventedError = () => (reroute?.unreachable
+    ? t("Exec.SquareUnreachable", "That square can't be reached from here. Choose another destination.")
+    : t("Exec.MovementPrevented", "Movement was prevented."));
   const preview = movementValidationPreview(context, action, destination, movementPlan);
-  const previewRejected = preview.enabled && preview.explicitDestination && preview.destinationAvailable === false;
+  const previewRejected = !reroute?.plan && preview.enabled && preview.explicitDestination && preview.destinationAvailable === false;
   if (previewRejected && typeof token?.measureMovementPath !== "function") {
     return {
       status: "failed",
@@ -362,8 +400,8 @@ export async function executeMovement({ context, step, action, choices }) {
       }
       return {
         status: "failed",
-        patch: executionPatch({ destination, movementPlan }, "failed", { error: t("Exec.MovementPrevented", "Movement was prevented.") }),
-        error: t("Exec.MovementPrevented", "Movement was prevented."),
+        patch: executionPatch({ destination, movementPlan }, "failed", { error: preventedError() }),
+        error: preventedError(),
       };
     }
     return {
@@ -398,8 +436,8 @@ export async function executeMovement({ context, step, action, choices }) {
       }
       return {
         status: "failed",
-        patch: executionPatch({ destination, ...(movementPlan ? { movementPlan } : {}) }, "failed", { error: t("Exec.MovementPrevented", "Movement was prevented.") }),
-        error: t("Exec.MovementPrevented", "Movement was prevented."),
+        patch: executionPatch({ destination, ...(movementPlan ? { movementPlan } : {}) }, "failed", { error: preventedError() }),
+        error: preventedError(),
       };
     }
     return {

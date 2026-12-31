@@ -162,6 +162,7 @@ await import("./self-test/damage-trigger.test.js");
 await import("./self-test/minimal-idle.test.js");
 await import("./self-test/reach-spell-draft.test.js");
 await import("./self-test/repeated-strike-draft.test.js");
+await import("./self-test/planned-stride-route.test.js");
 await import("./self-test/mid-turn-stunned.test.js");
 await import("./self-test/pending-quickened.test.js");
 await import("./self-test/next-turn-actions.test.js");
