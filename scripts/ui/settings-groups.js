@@ -105,6 +105,7 @@ export const SETTING_GROUPS = [
     settings: {
       [SETTINGS.flankingSizeRule]: always,
       [SETTINGS.dnd5eFlanking]: always,
+      [SETTINGS.npcHands]: always,
       [SETTINGS.raisePcShieldsWhenDefending]: always,
       [SETTINGS.enrageBarbariansAtCombatStart]: always,
     },

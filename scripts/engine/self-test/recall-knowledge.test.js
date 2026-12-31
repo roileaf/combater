@@ -566,7 +566,18 @@ try {
     question: "weaknesses",
     attempt: 2,
   });
-  assert.equal(recallKnowledgeAttemptState(remoteActor, remoteTarget).blocked, true);
+  assert.equal(recallKnowledgeAttemptState(remoteActor, remoteTarget).blocked, false, "a critical failure doesn't give itself away by blocking");
+
+  // The next check: a success is a failure in disguise, and only another critical failure opens Intel.
+  for (const [outcome, opens, blocked] of [["criticalfailure", 1, false], ["success", 0, true]]) {
+    let opened = 0;
+    const repeat = await adjudicateRecallKnowledgeRequest(
+      { ...payload, outcome, attempt: 2 },
+      { openIntel: async () => { opened += 1; return true; } },
+    );
+    assert.deepEqual([repeat.completed, repeat.revealed, opened], [true, 0, opens], `${outcome} after a critical failure`);
+    assert.equal(recallKnowledgeAttemptState(remoteActor, remoteTarget).blocked, blocked);
+  }
 
   let openedView = null;
   let openedOptions = null;

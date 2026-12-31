@@ -2011,12 +2011,12 @@ function buildTurnPlansForEconomy(context, candidates, { reservedSteps = [], inc
       const nextPlanState = advancePlanState(context, planState, linkedCandidate);
       if (!nextPlanState.resourceLegal) continue;
 
-      const npcReloadRequired = strikeAction && npcWeaponNeedsReloadAfterSteps(
+      const firesWeapon = strikeAction || linkedCandidate?.activityProfile?.includesStrike === true;
+      const npcReloadRequired = firesWeapon && npcWeaponNeedsReloadAfterSteps(
         planningActor,
         linkedCandidate,
         [...reservedSteps, ...steps],
       );
-      const firesWeapon = strikeAction || linkedCandidate?.activityProfile?.includesStrike === true;
       // Unloaded at turn start (PF2e ammunition tracking): the first shot needs its Reload too,
       // unless an explicit Reload of this weapon already came earlier in the plan.
       const firstShotUnloaded = firesWeapon && linkedCandidate?.startsUnloaded === true && currentUses === 0

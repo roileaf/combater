@@ -23,6 +23,7 @@ import { commanderTacticState } from "../../integrations/commanderer.js";
 import { isConfluxSpell } from "../../rules/spellstrike-state.js";
 import { isRaiseAShieldStep, raisesShield } from "../action/raises-shield.js";
 import { actorInBattleForm, isBattleFormStep } from "../../rules/battle-forms.js";
+import { npcNeedsOtherWeapon } from "../npc-hands.js";
 
 export const BASIC_MOVE_SLUGS = new Set(["crawl", "step", "stride"]);
 
@@ -344,6 +345,7 @@ function secondTaunt(candidate, steps) {
 
 export function hasPlanConflict(context, candidate, steps, attackPathAvailable = false) {
   if (battleFormForbids(context, candidate, steps)) return true;
+  if (npcNeedsOtherWeapon(contextActorDocument(context), candidate, steps)) return true;
   // A two-handed weapon let go of this turn (to Battle Medicine) can't Strike until regripped.
   if (candidate?.source === "strike" && steps.some((step) => step?.releasesGrip === true)) {
     const profile = context?.profile ?? context?.actor?.profile ?? {};

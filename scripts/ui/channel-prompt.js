@@ -6,8 +6,8 @@ import { executeOpenItem } from "../engine/execution/native-item.js";
 import { t } from "../i18n.js";
 import { canBlast, channelBlasts, channelStances, defaultDamageType, mapSteps, shouldAskChannel } from "../kineticist/channel-options.js";
 import { channelPromptEnabled } from "../settings.js";
-import { readDraftPlan } from "../state/draft-plans.js";
 import { attacksThisTurn } from "../state/turn-controls.js";
+import { shownDraftPlan } from "./panel/context-workflow.js";
 
 const escapeHtml = (value) => globalThis.foundry.utils.escapeHTML(String(value ?? ""));
 const localize = (value) => globalThis.game?.i18n?.localize?.(value) ?? value;
@@ -160,7 +160,7 @@ function onCreateItem(item, _options, userId) {
   const actor = item.actor;
   if (!actor || asking.has(actor.uuid)) return;
   const combatant = combatantOf(actor);
-  const draft = combatant ? readDraftPlan({ combat: globalThis.game.combat, combatant }) : null;
+  const draft = combatant ? shownDraftPlan(combatant) : null;
   if (!shouldAskChannel({ enabled: channelPromptEnabled(), item, userId, currentUserId: globalThis.game?.user?.id, combatant, draft })) return;
   asking.add(actor.uuid);
   askChannel(actor, combatant)

@@ -5,6 +5,7 @@ import { findCustomAction } from "../../catalog/custom-actions.js";
 import { collectionValues, systemValue, traitSlugs } from "../../foundry-data.js";
 import { parseActionText as parseActionTextValue, slugify as slugifyText } from "../../engine/action/text.js";
 import { contextActorDocument } from "../../engine/actor-context.js";
+import { npcAttackInHand } from "../../engine/npc-hands.js";
 import { pf2eRuntime } from "../../runtime/pf2e-runtime.js";
 import { classifySystemAction, readPreviousActionGate } from "../../engine/action/classifier.js";
 import { canAttackTarget, contextAllies, contextEnemies, contextTargets } from "../../engine/target-pool.js";
@@ -365,7 +366,7 @@ export function actorStrikeOptions(actor, context = null, { includeUnready = fal
       return strike?.type === "strike" || (strike?.type === undefined && !findCustomAction(slug) && !classifySystemAction(strike, readGeneratedActionCost(strike)));
     })
     .filter((strike) => strike?.visible !== false)
-    .filter((strike) => includeUnready || strike?.ready !== false)
+    .filter((strike) => includeUnready || (strike?.ready !== false && npcAttackInHand(actor, strike?.item)))
     .filter((strike) => strike?.canAttack !== false)
     .map((strike, index) => {
       const slug = slugify(strike.slug ?? strike.item?.slug ?? strike.label ?? strike.name ?? `strike-${index}`);

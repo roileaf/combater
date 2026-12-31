@@ -96,10 +96,12 @@ function normalizeAttemptEntry(value) {
   if (!["attempts", "blocked", "lastOutcome", "lastSkill", "lastQuestion"]
     .some((key) => Object.hasOwn(data, key))) return null;
   const time = timeValue(data.time);
+  const lastOutcome = normalizedOutcome(data.lastOutcome);
   return {
     attempts: Math.max(0, Math.floor(Number(data.attempts) || 0)),
-    blocked: data.blocked === true,
-    lastOutcome: normalizedOutcome(data.lastOutcome),
+    // A critical failure doesn't block: that would tell the player their information was false.
+    blocked: data.blocked === true && lastOutcome !== "criticalfailure",
+    lastOutcome,
     lastSkill: String(data.lastSkill ?? "").trim(),
     lastQuestion: String(data.lastQuestion ?? "").trim(),
     // In-game time of the last attempt (world seconds); older attempts have none.
@@ -126,10 +128,26 @@ function forgetAfterHours() {
 
 // A failure the character has had long enough to get past: they start over, first-attempt DC and
 // all. Attempts with no recorded time never expire on their own.
-export function recallKnowledgeAttemptExpired(entry, { now = worldTime(), hours = forgetAfterHours() } = {}) {
-  if (!entry?.blocked || !hours || now === null) return false;
+export function recallKnowledgeAttemptExpired(entry, options) {
+  return entry?.blocked === true && longEnoughAgo(entry, options);
+}
+
+function longEnoughAgo(entry, { now = worldTime(), hours = forgetAfterHours() } = {}) {
+  if (!hours || now === null) return false;
   const time = timeValue(entry.time);
   return time !== null && now - time >= hours * 3600;
+}
+
+// The last check critically failed: the character believes something false and doesn't know it.
+function isMisled(entry) {
+  return entry?.lastOutcome === "criticalfailure" && !longEnoughAgo(entry);
+}
+
+// What a result counts as. For a misled character only another critical failure keeps its result
+// (more false information); anything else is a failure.
+export function recallKnowledgeEffectiveOutcome(state, outcome) {
+  const result = normalizedOutcome(outcome);
+  return state?.misled && result && result !== "criticalfailure" ? "failure" : result;
 }
 
 function unexpired(entry) {
@@ -169,7 +187,7 @@ export function readRecallKnowledgeAttempts(actor) {
 export function recallKnowledgeAttemptState(actor, target) {
   const raw = rawRecallKnowledgeAttempts(actor);
   const attempts = normalizeRecallKnowledgeAttempts(raw);
-  return unexpired(storedAttemptEntry(attempts, raw, target))
+  const entry = unexpired(storedAttemptEntry(attempts, raw, target))
     ?? {
     attempts: 0,
     blocked: false,
@@ -177,16 +195,19 @@ export function recallKnowledgeAttemptState(actor, target) {
     lastSkill: "",
     lastQuestion: "",
   };
+  // For the GM's side only: nothing a player sees may depend on it.
+  return { ...entry, misled: isMisled(entry) };
 }
 
 export function nextRecallKnowledgeAttempts(value, target, { outcome, skill = "", question = "" } = {}) {
   const attempts = normalizeRecallKnowledgeAttempts(value);
   const key = recallKnowledgeTargetKey(target);
   const legacyKey = recallKnowledgeLegacyTargetKey(target);
-  const result = normalizedOutcome(outcome);
-  if (!key || !result) return attempts;
   const previous = unexpired(storedAttemptEntry(attempts, value, target))
     ?? { attempts: 0, blocked: false };
+  const result = recallKnowledgeEffectiveOutcome({ misled: isMisled(previous) }, outcome);
+  if (!key || !result) return attempts;
+  const blocked = previous.blocked === true || result === "failure";
   const time = worldTime();
   if (legacyKey !== key) delete attempts[legacyKey];
   for (const tokenKey of tokenTargetKeys(target)) delete attempts[tokenKey];
@@ -194,8 +215,8 @@ export function nextRecallKnowledgeAttempts(value, target, { outcome, skill = ""
     ...attempts,
     [key]: {
       attempts: previous.attempts + 1,
-      blocked: previous.blocked === true || result === "failure" || result === "criticalfailure",
-      lastOutcome: result,
+      blocked,
+      lastOutcome: blocked && result === "criticalfailure" ? "failure" : result,
       lastSkill: String(skill ?? "").trim(),
       lastQuestion: String(question ?? "").trim(),
       ...(time !== null ? { time } : {}),
@@ -313,6 +334,7 @@ export function recallKnowledgeDcMatrix(actor, target) {
       ? ""
       : "No further Recall Knowledge DC is listed.",
     attempt: index + 1,
+    misled: state.misled,
     skills: Array.isArray(identification.skills) ? [...identification.skills] : [],
     standardDc,
     broadLoreDc,

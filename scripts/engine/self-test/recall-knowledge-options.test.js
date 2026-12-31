@@ -5,6 +5,8 @@ import {
   nextRecallKnowledgeAttempts,
   recallKnowledgeAttemptExpired,
   recallKnowledgeAttemptState,
+  recallKnowledgeDcMatrix,
+  recallKnowledgeEffectiveOutcome,
   recallKnowledgeQuestion,
   recallKnowledgeQuestionSet,
   recallKnowledgeTargetKey,
@@ -15,6 +17,7 @@ import {
   recallKnowledgeAutoDecision,
   recallKnowledgeAutoOutcome,
   recallKnowledgeIntelRequest,
+  recallKnowledgeOutcomeContent,
 } from "../../ui/recall-knowledge.js";
 import { unavailableActionRows } from "../../ui/browser-view.js";
 import { entryLinks, journalEntryMatches, journalSearchFields, journalTraitFilters } from "../../ui/intel-window.js";
@@ -50,6 +53,51 @@ assert.equal(recallKnowledgeAttemptExpired({ blocked: false, time: 0 }, { now: 9
   } finally {
     globalThis.game = previousGame;
   }
+}
+
+// --- A critical failure looks like any other answer: nothing says it was false ----------------------
+{
+  const ogre = { uuid: "Actor.ogre", id: "ogre", identificationDCs: { skills: ["nature"], standard: { dc: 20, progression: [20, 22, 25] }, lore: [] } };
+  const key = recallKnowledgeTargetKey(ogre);
+  const stateOf = (attempts) => recallKnowledgeAttemptState({ flags: { "pf2e-combater": { recallKnowledgeAttempts: attempts } } }, ogre);
+  const after = (...outcomes) => outcomes.reduce((attempts, outcome) => nextRecallKnowledgeAttempts(attempts, ogre, { outcome }), {});
+  const shown = ({ attempts, blocked }) => ({ attempts, blocked });
+
+  assert.deepEqual(shown(stateOf(after("criticalfailure"))), shown(stateOf(after("success"))), "the player can roll again, exactly as after a success");
+  assert.equal(stateOf(after("criticalfailure")).misled, true, "the GM's side knows");
+  assert.equal(stateOf(after("success")).misled, false);
+  const matrix = recallKnowledgeDcMatrix({ flags: { "pf2e-combater": { recallKnowledgeAttempts: after("criticalfailure") } } }, ogre);
+  assert.deepEqual([matrix.allowed, matrix.attempt, matrix.standardDc, matrix.misled], [true, 2, 22, true]);
+
+  assert.equal(stateOf(after("criticalfailure", "criticalfailure")).misled, true, "critically failing again keeps the lie going");
+  assert.equal(stateOf(after("criticalfailure", "criticalfailure")).blocked, false);
+  for (const outcome of ["failure", "success", "criticalsuccess"]) {
+    const next = after("criticalfailure", outcome);
+    assert.deepEqual([next[key].lastOutcome, next[key].blocked], ["failure", true], `${outcome} after a critical failure is a failure`);
+  }
+  assert.equal(recallKnowledgeEffectiveOutcome({ misled: true }, "success"), "failure");
+  assert.equal(recallKnowledgeEffectiveOutcome({ misled: true }, "criticalfailure"), "criticalfailure");
+  assert.equal(recallKnowledgeEffectiveOutcome({ misled: false }, "success"), "success");
+
+  // Attempts recorded before this change were blocked by the critical failure itself.
+  assert.deepEqual(shown(stateOf({ [key]: { attempts: 1, blocked: true, lastOutcome: "criticalfailure" } })), { attempts: 1, blocked: false });
+
+  // Forgotten after enough time: no longer misled, and the attempt number still matches a success.
+  const previousGame = globalThis.game;
+  globalThis.game = { time: { worldTime: 0 }, settings: { get: (_scope, name) => (name === "recallKnowledgeForgetHours" ? 8 : undefined) } };
+  try {
+    const lied = after("criticalfailure");
+    globalThis.game.time.worldTime = 8 * HOUR;
+    assert.deepEqual([stateOf(lied).misled, stateOf(lied).attempts], [false, 1]);
+    assert.equal(nextRecallKnowledgeAttempts(lied, ogre, { outcome: "success" })[key].blocked, false, "a real answer again");
+  } finally {
+    globalThis.game = previousGame;
+  }
+
+  // Only the GM's window says so.
+  const details = { actor: { name: "Ezren" }, target: { name: "Ogre" }, question: "weaknesses", rows: [], dieResult: 10 };
+  assert.match(recallKnowledgeOutcomeContent({ ...details, matrix }), /rk-misled/);
+  assert.doesNotMatch(recallKnowledgeOutcomeContent({ ...details, matrix: { ...matrix, misled: false } }), /rk-misled/);
 }
 
 // --- Players are told when a GM save teaches them something ----------------------------------------

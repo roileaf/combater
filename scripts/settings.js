@@ -1,6 +1,8 @@
 import { MODULE_ID } from "./constants.js";
 import { isDnd5e } from "./system.js";
 
+export const NPC_HANDS_SETTING = "npcHands";
+
 const SETTINGS = {
   autoOpen: "autoOpen",
   autoOpenNpcTurnsOnly: "autoOpenNpcTurnsOnly",
@@ -31,6 +33,7 @@ const SETTINGS = {
   recallKnowledgeAuto: "recallKnowledgeAuto",
   recallKnowledgeForgetHours: "recallKnowledgeForgetHours",
   recallKnowledgeQuestions: "recallKnowledgeQuestions",
+  npcHands: NPC_HANDS_SETTING,
   bestiaryReveal: "bestiaryReveal",
   falseIntelSteersPlans: "falseIntelSteersPlans",
   planningEngine: "planningEngine",
@@ -438,6 +441,15 @@ export function registerSettings({ decorateFlankingFormGroup, minimalPartsMenu }
     },
     default: "off",
   });
+  registerSetting(SETTINGS.npcHands, {
+    name: "PF2E_COMBATER.Settings.NpcHands.Name",
+    hint: "PF2E_COMBATER.Settings.NpcHands.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   registerSetting(SETTINGS.raisePcShieldsWhenDefending, {
     name: "PF2E_COMBATER.Settings.RaisePcShieldsWhenDefending.Name",
     hint: "PF2E_COMBATER.Settings.RaisePcShieldsWhenDefending.Hint",

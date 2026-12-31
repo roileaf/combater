@@ -16,7 +16,9 @@ import {
 } from "../rules/intel-ledger.js";
 import {
   normalizeRecallKnowledgeOutcome,
+  recallKnowledgeAttemptState,
   recallKnowledgeDcMatrix,
+  recallKnowledgeEffectiveOutcome,
   recallKnowledgeQuestion,
   recallKnowledgeQuestionSet,
   RECALL_KNOWLEDGE_SECTIONS,
@@ -563,6 +565,7 @@ export function recallKnowledgeOutcomeView({ actor, target, question, bonusQuest
     question: recallKnowledgeQuestion(question)?.label ?? question ?? "Recall Knowledge",
     bonusQuestion: bonusLabel ? t("RecallKnowledge.BonusChip", "Critical: + {question}", { question: bonusLabel }) : "",
     attempt: matrix?.attempt ?? 1,
+    misled: matrix?.misled === true,
     dieResult,
     dcs: [
       Number.isFinite(matrix?.standardDc) ? { label: standardSkills.join(", ") || t("RecallKnowledge.Standard", "Standard"), dc: matrix.standardDc, note: t("RecallKnowledge.StandardNote", "standard") } : null,
@@ -622,6 +625,8 @@ export function recallKnowledgeOutcomeContent(details) {
       </div>
       <div class="rk-die"><b>${escapeHtml(view.dieResult)}</b><small>d20</small></div>
     </div>
+    ${view.misled ? `<p class="rk-misled"><i class="fa-solid fa-mask" aria-hidden="true"></i>
+      <span>${escapeHtml(t("RecallKnowledge.MisledGM", "Critically failed before and doesn't know it. Another critical failure lets you give more false information; any other result counts as a failure."))}</span></p>` : ""}
     ${view.dcs.length ? `<div class="rk-dc-cards">${dcCards}</div>` : ""}
     ${view.checks.length ? `<div class="rk-section-title"><span>${escapeHtml(t("RecallKnowledge.ApplicableChecks", "Applicable checks"))}</span>
       <em>${escapeHtml(t("RecallKnowledge.PickHint", "Click the DC that applies"))}</em></div>
@@ -816,10 +821,11 @@ export async function adjudicateRecallKnowledgeRequest(payload = {}, {
   const actor = await documentFromUuid(payload.actorUuid);
   const target = await documentFromUuid(payload.targetActorUuid);
   if (!actor || !target) return { completed: false, reason: "Recall Knowledge actor or target is unavailable." };
-  const outcome = normalizeRecallKnowledgeOutcome(payload.outcome) ?? await resolveOutcome(payload);
+  const rolled = normalizeRecallKnowledgeOutcome(payload.outcome) ?? await resolveOutcome(payload);
+  const outcome = recallKnowledgeEffectiveOutcome(recallKnowledgeAttemptState(actor, target), rolled);
   if (!outcome) return { completed: false, reason: "Recall Knowledge outcome was not adjudicated." };
   const message = payload.messageId ? globalThis.game?.messages?.get?.(payload.messageId) : null;
-  const dubiousKnowledge = outcome === "failure"
+  const dubiousKnowledge = rolled === "failure"
     && (actorHasDubiousKnowledge(actor) || recallKnowledgeHasDubiousKnowledge(message));
 
   await recordRecallKnowledgeAttempt(actor, target, {
@@ -830,6 +836,14 @@ export async function adjudicateRecallKnowledgeRequest(payload = {}, {
   await grantMonsterHunterBonus(actor, target, outcome, payload);
 
   if (outcome === "failure") {
+    // Settled without the GM's window, which would have said so.
+    if (payload.auto === true && rolled !== outcome) {
+      globalThis.ui?.notifications?.info?.(t(
+        "RecallKnowledge.MisledAuto",
+        "{actor} critically failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.",
+        { actor: actor.name ?? "", target: target.name ?? "", outcome: DEGREE_LABELS[rolled] },
+      ));
+    }
     if (dubiousKnowledge) {
       globalThis.ui?.notifications?.warn?.(t(
         "RecallKnowledge.DubiousKnowledgeGM",

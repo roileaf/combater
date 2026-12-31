@@ -58,6 +58,14 @@ try {
   await fire("createCombatant", { actor: a }, {}, "gm");
   assert.equal(empty(a), false, "a new fight starts loaded");
 
+  // An attack that doesn't name its reload has its weapon's, from afar only.
+  const crossbow = { ...sling, id: "crossbow", linkedWeapon: { system: { reload: { value: "1" } } }, system: { traits: { value: [] }, range: { increment: 60 } } };
+  const c = npc();
+  await fire("createChatMessage", roll(c, { ...crossbow, system: { traits: { value: [] }, range: null } }), {}, "gm");
+  assert.equal(empty(c, crossbow), false, "a blow with it");
+  await fire("createChatMessage", roll(c, crossbow), {}, "gm");
+  assert.equal(empty(c, crossbow), true);
+
   const idle = npc({ started: false });
   await fire("createChatMessage", roll(idle), {}, "gm");
   assert.equal(empty(idle), false, "only in a running fight");

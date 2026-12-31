@@ -182,6 +182,7 @@ await import("./self-test/effect-clock.test.js");
 await import("./self-test/npc-reload-state.test.js");
 await import("./self-test/npc-reload-attack.test.js");
 await import("./self-test/npc-reload-shots.test.js");
+await import("./self-test/npc-hands.test.js");
 await import("./self-test/transaction-revert.test.js");
 await import("./self-test/undo-redo-step.test.js");
 await import("./self-test/spell-variant-execution.test.js");

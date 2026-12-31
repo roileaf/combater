@@ -204,6 +204,35 @@ try {
   const panel = await openPanelForCurrentCombatant(null, "test");
   assert.equal(panel.renderCalls.length, 1, "opening renders once");
 
+  // The opener knows the panel before its first draw ends, so nothing that happens meanwhile is lost.
+  const originalRender = FakeApplication.prototype.render;
+  try {
+    let finishDraw;
+    FakeApplication.prototype.render = async function (options) {
+      await new Promise((resolve) => { finishDraw = resolve; });
+      return originalRender.call(this, options);
+    };
+    let created = null;
+    const opening = openPanelForCurrentCombatant(null, "test", { onCreate: (value) => { created = value; } });
+    await Promise.resolve();
+    assert.ok(created, "the panel is handed over while it is still being drawn");
+    finishDraw();
+    assert.equal(await opening, created);
+
+    // A first draw that fails once the window is up keeps the panel tracked; one that never showed lets go.
+    for (const shown of [true, false]) {
+      FakeApplication.prototype.render = async function () {
+        this.rendered = shown;
+        throw new Error("draw failed");
+      };
+      const closed = [];
+      await assert.rejects(openPanelForCurrentCombatant(null, "test", { onClose: (value) => closed.push(value) }), /draw failed/);
+      assert.equal(closed.length, shown ? 0 : 1, shown ? "a visible panel stays tracked" : "a panel that never showed is dropped");
+    }
+  } finally {
+    FakeApplication.prototype.render = originalRender;
+  }
+
   await Promise.all([
     panel.refreshInBackground("actor-update"),
     panel.refreshInBackground("item-update"),
@@ -250,6 +279,8 @@ try {
 }
 
 const mainSource = readFileSync(new URL("../../main.js", import.meta.url), "utf8");
+assert.equal(mainSource.match(/(?:open|toggle)PanelForCurrentCombatant\(activePanel/g).length, mainSource.match(/onCreate: /g)?.length,
+  "every way of opening the panel tracks it from the start");
 const documentRefresh = mainSource.match(/function scheduleDocumentRefresh\([^)]*\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
 assert.ok(documentRefresh.includes("changeOnlyTouchesForeignFlags(changes)"),
   "document refreshes skip changes that only write other modules' flags");

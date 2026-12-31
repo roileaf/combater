@@ -1,6 +1,7 @@
 import { MODULE_ID } from "./constants.js";
 import { pruneStaleSharedDrafts } from "./state/draft-plans.js";
 import { registerRechargeTracking } from "./engine/npc-recharge-state.js";
+import { registerNpcHands } from "./engine/npc-hands.js";
 import { registerNpcShotTracking } from "./engine/npc-reload-state.js";
 import { registerActionTrackerHooks } from "./state/action-tracker.js";
 import { delayedTurn, handleTurnControl, registerTurnControlHooks, sendTurnControlRequest, turnIdentity } from "./state/turn-controls.js";
@@ -270,6 +271,10 @@ function activeContext() {
   return activePanel?.context ?? activePanel?._context ?? null;
 }
 
+function trackPanel(panel) {
+  activePanel = panel;
+}
+
 function handlePanelClosed(panel) {
   if (activePanel === panel) {
     activePanel = null;
@@ -286,6 +291,7 @@ function resetMovementPreview() {
 async function openCurrent(source) {
   const wasOpen = Boolean(activePanel);
   activePanel = await openPanelForCurrentCombatant(activePanel, source, {
+    onCreate: trackPanel,
     onClose: handlePanelClosed,
     combatant: panelCombatantForAutomaticOpen(),
   });
@@ -320,6 +326,7 @@ async function promptPreviousTurnSustainedCleanup(combat) {
 async function openSelectedOrCurrent(source) {
   panelAutoOpened = false;
   activePanel = await openPanelForCurrentCombatant(activePanel, source, {
+    onCreate: trackPanel,
     onClose: handlePanelClosed,
     combatant: panelCombatantForTokenTool(),
   });
@@ -332,6 +339,7 @@ async function panelForApi(combatant) {
   const showing = () => activePanel?._context?.combatant?.id === combatant?.id;
   if (showing()) return activePanel;
   activePanel = await openPanelForCurrentCombatant(activePanel, "api", {
+    onCreate: trackPanel,
     onClose: handlePanelClosed,
     combatant,
   });
@@ -518,6 +526,7 @@ Hooks.once("init", () => {
       if (!panelComponentsEnabled()) return false;
       panelAutoOpened = false;
       activePanel = await togglePanelForCurrentCombatant(activePanel, "keybinding", {
+        onCreate: trackPanel,
         onClose: handlePanelClosed,
         combatant: panelCombatantForAutomaticOpen(),
       });
@@ -712,6 +721,7 @@ Hooks.once("ready", async () => {
   registerFlankingSizeRuleWrapper();
   registerRechargeTracking();
   registerNpcShotTracking();
+  registerNpcHands();
   await initCommandererIntegration();
   initAnimaterIntegration(() => activePanel?.render?.({ force: true })?.catch?.((error) => console.warn(`${MODULE_ID} | Finisher refresh failed`, error)));
   pruneStaleSharedDrafts().catch((error) => console.warn(`${MODULE_ID} | Plan cleanup failed`, error));

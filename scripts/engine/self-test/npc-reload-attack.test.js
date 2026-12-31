@@ -70,6 +70,15 @@ for (const kind of ["held", "worn", "none"]) {
   }).draft.steps;
   assert.equal(older.stale, false, `${kind}: the shot is still available`);
 
+  // The same shot inside a combo ("Jaws -> Stride Away -> Sling") needs its Reload too.
+  const combo = (actionCost) => ({ id: `combo-${actionCost}`, name: "Stride Away -> Sling", slug: "stride-away-strike-sling", actionCost, source: "system-inferred", confidence: "medium", executable: "open-item", available: true, attackTrait: true, item: strike.item, score: 100, activityProfile: { includes: ["stride", "strike"], includesStrike: true, retreatBeforeStrike: true, strideCount: 1 } });
+  const costs = (action) => buildTurnPlans(context, [action], { includeCoverage: false }).filter((p) => p.steps.length).map((p) => p.steps.reduce((sum, s) => sum + Number(s.actionCost), 0));
+  assert.deepEqual([...new Set(costs(combo(3)))], [], `${kind}: no time for a three-action combo and the Reload`);
+  assert.deepEqual([...new Set(costs(combo(2)))], [3], `${kind}: a two-action one pays for it`);
+  await setNpcWeaponLoaded(actor, strike, true);
+  assert.deepEqual([...new Set(costs(combo(3)))], [3], `${kind}: loaded, it can be done`);
+  await setNpcWeaponLoaded(actor, strike, false);
+
   assert.equal((await executeReloadWeapon({ actor, action: step.action })).status, "done");
   assert.equal(npcWeaponNeedsReload(actor, strike), false, `${kind}: doing the step loads it`);
 }

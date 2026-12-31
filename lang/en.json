@@ -312,6 +312,10 @@
         "Name": "Ask for the Channel Elements follow-up",
         "Hint": "When you put up a kineticist's aura in an encounter, ask for the 1-action Elemental Blast or stance impulse that Channel Elements includes. Not asked when your plan already has one."
       },
+      "NpcHands": {
+        "Name": "NPCs use the weapons they hold",
+        "Hint": "An NPC can only Strike with a weapon in its hands, like a character, and draws the others first. Until it holds one, its first Strike in a fight picks the weapon. Natural attacks are always ready. Pathfinder 2e only."
+      },
       "RaisePcShieldsWhenDefending": {
         "Name": "Raise PC shields when Defending",
         "Hint": "At combat start, raise a held, usable shield for each PC using the Defend exploration activity. Works without opening the Combater panel."
@@ -2198,6 +2202,8 @@
       "DieUnavailable": "Recall Knowledge d20 result is unavailable.",
       "ManualUndo": "Recall Knowledge attempt state and revealed Intel must be undone manually by the GM.",
       "Resolved": "Recall Knowledge rolled; GM adjudication completed.",
+      "MisledGM": "Critically failed before and doesn't know it. Another critical failure lets you give more false information; any other result counts as a failure.",
+      "MisledAuto": "{actor} critically failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.",
       "AutoNothingNew": "Recall Knowledge ({outcome}): {actor} already knows that about {target}.",
       "AutoCriticalSuccess": "Critical success on Recall Knowledge: {actor} may be owed extra context about {target}.",
       "QuestionBonus": "{first} picked · and if it's a critical success?",

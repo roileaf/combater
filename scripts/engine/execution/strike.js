@@ -2,7 +2,8 @@ import { t } from "../../i18n.js";
 import { chatActionRevert } from "./chat-revert.js";
 import { attachRevertOp, executionPatch } from "./results.js";
 import { resolveTarget, setTarget } from "./targets.js";
-import { fireNpcWeapon } from "../npc-reload-state.js";
+import { withNpcHands } from "../npc-hands.js";
+import { fireNpcWeapon, settleNpcShots } from "../npc-reload-state.js";
 
 function numeric(value, fallback = null) {
   const number = Number(value);
@@ -44,7 +45,8 @@ export async function executeStrike({ actor, step, action, event, choices = {} }
     };
   }
   // PF2e reads strike targets from game.user.targets after setTarget, matching sheet strike clicks.
-  const { result, op: reloadStateOp } = await fireNpcWeapon(actor, action, () => roller.call(variant ?? action?.strike ?? action, { event }));
+  const { result: { result, op: reloadStateOp }, op: handsOp } = await withNpcHands(actor, action?.item,
+    () => fireNpcWeapon(actor, action, () => roller.call(variant ?? action?.strike ?? action, { event })), settleNpcShots);
   const execution = {
     status: "done",
     patch: executionPatch({ targetTokenIds: [target.id], targetLabel: target.label }, "done", {
@@ -53,5 +55,5 @@ export async function executeStrike({ actor, step, action, event, choices = {} }
     }),
     nativeResult: result,
   };
-  return attachRevertOp(execution, reloadStateOp);
+  return attachRevertOp(attachRevertOp(execution, reloadStateOp), handsOp);
 }

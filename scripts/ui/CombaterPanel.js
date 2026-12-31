@@ -1510,8 +1510,16 @@ export async function openPanelForCurrentCombatant(activePanel, refreshSource = 
   }
 
   const panel = new CombaterPanel({ ...options, refreshSource });
-  await panel.render({ force: true });
-  return panel;
+  // Handed over before the first draw ends: a window the opener doesn't know misses every refresh.
+  options.onCreate?.(panel);
+  try {
+    await panel.render({ force: true });
+  } catch (error) {
+    if (!panel.rendered) options.onClose?.(panel);
+    throw error;
+  }
+  // Closed again while it was still being drawn.
+  return panel._closing ? null : panel;
 }
 
 export async function togglePanelForCurrentCombatant(activePanel, refreshSource = "manual", options = {}) {

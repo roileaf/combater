@@ -13,6 +13,7 @@ import { clearActionPreview } from "../action/preview.js";
 import { showHoverGhost, showMovementPreview } from "../movement-preview.js";
 import { cancelPanelPickers } from "./picker-workflow.js";
 import { executeMovement } from "../../engine/execution/movement.js";
+import { npcAttackInHand } from "../../engine/npc-hands.js";
 import { usePf2eAction } from "../../engine/execution/system-action.js";
 import { GENERIC_ACTIONS } from "../../catalog/generic-actions.js";
 
@@ -99,7 +100,7 @@ const escapeHtml = (value) => globalThis.foundry.utils.escapeHTML(String(value ?
 
 function readyStrikes(actor) {
   return (actor?.system?.actions ?? []).filter((action) => action?.type === "strike" && action.visible !== false
-    && action.ready !== false && action.slug);
+    && action.ready !== false && npcAttackInHand(actor, action.item) && action.slug);
 }
 
 const READY_BASIC_ICONS = {

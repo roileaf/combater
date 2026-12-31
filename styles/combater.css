@@ -6325,6 +6325,8 @@
 .pf2e-combater-rk-verdict .rk-suggestion b.rk-degree-success { color: #a9e6c4; }
 .pf2e-combater-rk-verdict .rk-suggestion b.rk-degree-failure { color: #f1b06c; }
 .pf2e-combater-rk-verdict .rk-suggestion b.rk-degree-criticalfailure { color: #e08a84; }
+.pf2e-combater-rk-verdict .rk-misled { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #5a2a2a; border-radius: 8px; background: #2a1717; color: #f0b4af; font-size: 12px; }
+.pf2e-combater-rk-verdict .rk-misled > i { color: #e08a84; }
 .pf2e-combater-rk-verdict .rk-gm-hint { color: #8d9aab; font-size: 11px; }
 .pf2e-combater-rk-outcome-dialog footer.form-footer { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; }
 .pf2e-combater-rk-outcome-dialog footer button.rk-outcome { height: 34px; border: 1px solid #3a414b; border-radius: 7px; background: #22262c; font-weight: 600; }

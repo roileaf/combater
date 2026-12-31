@@ -5,7 +5,7 @@ import { attacksThisTurn, delayedTurn, ownsTurn, readiedAction, turnIdentity } f
 import { actionTrackerView } from "../ui/panel/action-tracker.js";
 import { runTurnControl, sendTurnControl, turnControlsView } from "../ui/panel/turn-controls.js";
 import { autoFillAllowed } from "../ui/panel/auto-fill-access.js";
-import { gmPlayerPlanAccess } from "../ui/panel/context-workflow.js";
+import { gmPlayerPlanAccess, shownDraftPlan } from "../ui/panel/context-workflow.js";
 import { canUndoPanelDraftClear } from "../ui/panel/draft-workflow.js";
 import { clearActionPreview } from "../ui/action/preview.js";
 import { combatantNameIsHidden, tokenIntelView } from "../ui/combat-tracker-intel.js";
@@ -19,7 +19,6 @@ import { tacticPersonalityView } from "../rules/tactic-personality.js";
 import { t } from "../i18n.js";
 import { buildCandidates } from "../engine/candidates.js";
 import { readCombatContext } from "../state/combat-context.js";
-import { readDraftPlan, readSharedDraftPlan, shouldDisplaySharedDraft } from "../state/draft-plans.js";
 import { reactionPrompts, skipReactionPrompt, useReactionPrompt } from "./reactions.js";
 import { plannableOptions, serializeIntel, serializePlanDetails, serializePlanSteps, serializeVerdicts } from "./hud.js";
 
@@ -117,18 +116,9 @@ function verdicts(combatantId) {
   return context ? serializeVerdicts(buildCandidates(context), context) : null;
 }
 
-// The draft the panel would show: the user's own, or for a GM the one a player shares.
-function activeDraft(combatant) {
-  const context = { combat: globalThis.game.combat, combatant, actor: { document: combatant.actor } };
-  const draft = readDraftPlan(context);
-  if (globalThis.game.user?.isGM !== true) return draft;
-  const shared = readSharedDraftPlan(context);
-  return gmPlayerPlanAccess(combatant.actor).viewing || shouldDisplaySharedDraft(draft, shared) ? shared : draft;
-}
-
 function plan(combatantId) {
   const combatant = plannedCombatant(combatantId);
-  return combatant ? serializePlanSteps(activeDraft(combatant)) : null;
+  return combatant ? serializePlanSteps(shownDraftPlan(combatant)) : null;
 }
 
 // Which planning buttons the panel would offer this user now. A player's plan is theirs: the GM only
@@ -138,7 +128,7 @@ function planAccess(combatantId) {
   if (!combatant) return null;
   const access = gmPlayerPlanAccess(combatant.actor);
   if (access.viewing && !access.editable) return null;
-  const draft = activeDraft(combatant);
+  const draft = shownDraftPlan(combatant);
   const planned = serializePlanSteps(draft).some((step) => step.status === "pending");
   const autoFill = autoFillAllowed(trackedFor(combatant), undefined, draft);
   return { autoFill, next: autoFill && planned, clear: planned, ownTurn: isRunningTurn(combatant), draft };

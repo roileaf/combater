@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **NPCs use the weapons they hold.** An NPC can only Strike with a weapon in its hands and has to draw the others, in Auto-fill's plans and in the action browser. Most NPCs don't say what they hold, so until they do, their first Strike in a fight picks the weapon. Natural attacks are always ready. The GM can switch it off: "NPCs use the weapons they hold". Pathfinder 2e only.
+
+### Changed
+
+- **A critical failure on Recall Knowledge no longer gives itself away.** The player can roll again, as after a success. The GM's outcome window says the character critically failed before: another critical failure lets the GM give more false information, and anything else counts as a failure and ends further attempts.
+
+### Fixed
+
+- **Auto-fill no longer fires an NPC's empty weapon in a combo,** such as Strike, Stride away, then shoot. It adds the Reload or picks something else.
+- **The panel follows the turn from the moment it opens.** If something went wrong or was slow while the window was first drawn, for example right after reloading the browser mid-turn, it stayed on screen without updating until the next turn.
+- **Channel Elements no longer asks when the plan a player shared already has the follow-up** and the GM runs that plan for them.
+
 ## [3.23.1]
 
 ### Added

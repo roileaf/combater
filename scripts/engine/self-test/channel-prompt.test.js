@@ -64,5 +64,46 @@ assert.equal(planHasFollowUp({ steps: [{ ...folded, execution: { status: "done" 
 assert.equal(planHasFollowUp({ steps: [{ ...folded, stale: true }] }), false);
 assert.equal(planHasFollowUp(null), false);
 
+// A GM running a player's plan: the plan is the one the player shared, not one in the GM's browser.
+{
+  const { registerChannelPromptHooks } = await import("../../ui/channel-prompt.js");
+  const previous = { game: globalThis.game, foundry: globalThis.foundry, Hooks: globalThis.Hooks, localStorage: globalThis.localStorage };
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+  let createItem = null;
+  let asked = 0;
+  try {
+    const hero = {
+      ...actor, uuid: "Actor.hero", name: "Hero", type: "character", ownership: { player: 3 }, flags: {},
+      itemTypes: { ...actor.itemTypes, action: [] },
+    };
+    const combatant = { id: "c", actor: hero };
+    globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+    globalThis.Hooks = { on: (event, fn) => { if (event === "createItem") createItem = fn; } };
+    globalThis.foundry = {
+      utils: { escapeHTML: (value) => value },
+      applications: { api: { DialogV2: { wait: async () => { asked += 1; return null; } } } },
+    };
+    globalThis.game = {
+      user: { id: "gm", isGM: true },
+      users: [{ id: "gm", isGM: true }, { id: "player", isGM: false, active: false }],
+      settings: { get: () => undefined },
+      combat: { id: "fight", started: true, combatants: [combatant], combatant },
+    };
+    registerChannelPromptHooks();
+    const share = (steps) => { hero.flags = { "pf2e-combater": { sharedDraftPlans: { "fight|c": { steps, userId: "player", updatedAt: 1 } } } }; };
+
+    share([{ actionKey: "channel-elements" }]);
+    createItem({ ...aura, actor: hero }, {}, "gm");
+    await settle();
+    assert.equal(asked, 1, "a shared plan without the follow-up: asked");
+    share([{ actionKey: "channel-elements" }, folded]);
+    createItem({ ...aura, actor: hero }, {}, "gm");
+    await settle();
+    assert.equal(asked, 1, "the shared plan already has the follow-up");
+  } finally {
+    Object.assign(globalThis, previous);
+  }
+}
+
 // The blast costs nothing because Channel Elements' own text includes it.
 assert.equal(includedActions("<p>Your kinetic aura activates, and as a part of this action, you can use a 1-action Elemental Blast or a 1-action stance impulse.</p>")["elemental-blast"], 1);

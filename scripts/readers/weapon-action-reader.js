@@ -6,6 +6,7 @@ import { readyStrikeCanReach } from "./action/reach.js";
 import { isRangedStrike } from "./positional/tactic-helpers.js";
 import { t } from "../i18n.js";
 import { actionReloadCost, npcReloadWeaponKey, npcWeaponNeedsReload } from "../engine/npc-reload-state.js";
+import { npcAttackWeapon, npcHandsApply, npcHandsAreSet } from "../engine/npc-hands.js";
 import { targetHasMatchingDefense } from "../engine/scoring/facts.js";
 
 const WORD_NUMBERS = {
@@ -391,9 +392,35 @@ function readAfterDrawStrikes(actor, context, readyStrikes, allStrikes) {
     }));
 }
 
+// Draw, Sheathe and Release for the weapons behind an NPC's attacks. The attack is another item than the weapon:
+// read as the weapon's own Strike, everything written for characters holds.
+function readNpcWeaponActions(actor, context, readyStrikes, allStrikes) {
+  const attacks = new Map();
+  const asWeapon = (strike) => {
+    const weapon = npcAttackWeapon(actor, strike?.item);
+    if (weapon) attacks.set(weapon.id, strike.item);
+    return weapon ? { ...strike, item: weapon } : strike;
+  };
+  const all = allStrikes.map(asWeapon);
+  const own = (action) => attacks.has(action.item?.id);
+  const withAttack = (action) => ({
+    ...action,
+    ...(action.drawnStrike ? { drawnStrike: { ...action.drawnStrike, item: attacks.get(action.item.id) } } : {}),
+  });
+  return [
+    ...readDrawStrikeActivities(actor, context, readyStrikes, all).filter(own).map(withAttack),
+    ...readDrawWeaponActions(actor, context, readyStrikes, all).filter(own).map(withAttack),
+    ...readAfterDrawStrikes(actor, context, readyStrikes.map(asWeapon), all).filter(own).map((strike) => ({ ...strike, item: attacks.get(strike.item.id) })),
+    ...readSheatheWeaponActions(actor).filter(own),
+    ...readReleaseWeaponActions(actor).filter(own),
+  ];
+}
+
 export function readWeaponActions(actor, context, readyStrikes, allStrikes = []) {
-  // NPC Strikes are always ready in PF2e; inventory weapons stored as "worn" need no Draw.
-  if (actor?.type === "npc" || actor?.isOfType?.("npc") === true) return readReloadWeaponActions(actor);
+  // Most NPCs list their weapons as worn: nothing to draw until one is known to be in hand.
+  if (actor?.type === "npc" || actor?.isOfType?.("npc") === true) {
+    return [...(npcHandsApply(actor) && npcHandsAreSet(actor) ? readNpcWeaponActions(actor, context, readyStrikes, allStrikes) : []), ...readReloadWeaponActions(actor)];
+  }
   return [
     ...readDrawStrikeActivities(actor, context, readyStrikes, allStrikes),
     ...readDrawWeaponActions(actor, context, readyStrikes, allStrikes),

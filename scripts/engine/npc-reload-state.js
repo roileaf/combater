@@ -68,7 +68,8 @@ export function actionReloadCost(action) {
     const match = trait.match(/^reload-(\d+)$/);
     if (match) return Number(match[1]);
   }
-  return 0;
+  // A few ranged NPC attacks leave the reload to the weapon behind them.
+  return item?.type === "melee" && item.system?.range ? numericReload(item.linkedWeapon?.system?.reload) ?? 0 : 0;
 }
 
 export function npcReloadWeaponKey(action) {
@@ -190,7 +191,7 @@ export async function fireNpcWeapon(actor, action, roll) {
 
 // One at a time: a reroll deletes the card and posts a new one straight after.
 let shots = Promise.resolve();
-function queueShot(run) {
+export function queueShot(run) {
   shots = shots.then(run).catch((error) => console.warn(`${MODULE_ID} | NPC shot tracking failed`, error));
 }
 

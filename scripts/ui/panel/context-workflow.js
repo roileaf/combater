@@ -72,6 +72,15 @@ export function gmPlayerPlanAccess(actor) {
   };
 }
 
+// The draft the panel would show: the user's own, or for a GM the one a player shares.
+export function shownDraftPlan(combatant) {
+  const context = { combat: globalThis.game.combat, combatant, actor: { document: combatant.actor } };
+  const draft = readDraftPlan(context);
+  if (globalThis.game.user?.isGM !== true) return draft;
+  const shared = readSharedDraftPlan(context);
+  return gmPlayerPlanAccess(combatant.actor).viewing || shouldDisplaySharedDraft(draft, shared) ? shared : draft;
+}
+
 function activeNpcIntelTarget(context) {
   if (game?.user?.isGM !== true) return null;
   const target = {
