@@ -148,6 +148,7 @@ await import("./self-test/resource-horizon.test.js");
 await import("./self-test/consumable-spells.test.js");
 await import("./self-test/kinetic-gate.test.js");
 await import("./self-test/card-damage-link.test.js");
+await import("./self-test/consumed-roll.test.js");
 await import("./self-test/caster-slots.test.js");
 await import("./self-test/self-requirements.test.js");
 await import("./self-test/pilot-findings.test.js");

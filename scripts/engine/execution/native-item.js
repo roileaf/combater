@@ -258,6 +258,7 @@ function spellCastResourceSufficient(actor, entry, item, action) {
 }
 
 const SPELL_CARD_WAIT_MS = 8000;
+const CONSUMED_ROLL_WAIT_MS = 3000;
 
 async function waitForChatMessage(messagePromise, timeoutMs = 500) {
   const schedule = globalThis.setTimeout;
@@ -442,6 +443,35 @@ function barrageResult({ opened, card, damageMessageIds }) {
   return { message: card, ...(opened ? { damageMessageIds } : {}) };
 }
 
+// PF2e rolls a potion's or elixir's own damage or healing as it is used up (a scroll or wand casts its spell instead).
+function rollsWhenConsumed(item) {
+  return Boolean(item?.system?.damage?.formula) && !item.system.spell;
+}
+
+// Uses the item up and catches the roll PF2e posts for it, which consume() doesn't wait for: rolling
+// its description's formula as well would heal twice. Returns null for an item that rolls nothing.
+async function consumeWithRoll(item) {
+  const hooks = globalThis.Hooks;
+  if (!rollsWhenConsumed(item)) {
+    await item.consume();
+    return null;
+  }
+  const { uuid } = item;
+  let hookId = null;
+  const posted = new Promise((resolve) => {
+    hookId = hooks?.on?.("createChatMessage", (message) => {
+      if (message?.rolls?.length && systemFlags(message)?.origin?.uuid === uuid) resolve(message);
+    }) ?? null;
+  });
+  try {
+    await item.consume();
+    const message = hookId != null ? await waitForChatMessage(posted, CONSUMED_ROLL_WAIT_MS) : null;
+    return { damageMessageIds: message?.id ? [message.id] : [] };
+  } finally {
+    if (hookId != null) hooks?.off?.("createChatMessage", hookId);
+  }
+}
+
 async function executeNonSpellItem({ actor, action, event, item }) {
   if (typeof action?.generatedAction?.use === "function") return action.generatedAction.use({ event });
   if (typeof item?.use === "function") {
@@ -456,7 +486,7 @@ async function executeNonSpellItem({ actor, action, event, item }) {
     if (marksModsAsksForBarrage(item)) {
       asked = barrageResult(await castThroughBarrageWindow({ actor, actions: action?.activationActionCost ?? action?.actionCost, cast: () => item.consume() }));
       if (asked.cancelled) return asked;
-    } else await item.consume();
+    } else asked = await consumeWithRoll(item);
     const consumableRevertOp = before ? await consumableRevertOpAfterUse(before, actor) : null;
     return consumableRevertOp || asked ? { ...asked, ...(consumableRevertOp ? { consumableRevertOp } : {}) } : null;
   }

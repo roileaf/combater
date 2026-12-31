@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Potions and elixirs are rolled once.** Using one from the turn plan posted PF2e's healing roll and then a second, different one from Combater. Undoing the step now removes PF2e's roll.
+
 ## [3.24.2]
 
 ### Fixed
