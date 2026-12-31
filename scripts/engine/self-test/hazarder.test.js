@@ -43,7 +43,7 @@ assert.deepEqual(read([hazard()], { api: { hazards: () => { throw new Error("old
   assert.equal(step.hazardDisable.disableId, "thievery", "Thievery +12 vs DC 20 beats Athletics +5 vs DC 18");
   assert.equal(step.slug, "disable-hazard");
   assert.equal(step.executable, HAZARD_DISABLE_EXECUTABLE);
-  assert.equal(step.actionCost, 1);
+  assert.equal(step.actionCost, 2, "two actions when Hazarder doesn't say");
   assert.equal(step.available, true, "adjacent: in reach");
   assert.equal(step.hazardDisable.modifier, 12);
   assert.match(step.name, /Poisoned Lock/);
@@ -53,6 +53,11 @@ assert.deepEqual(read([hazard()], { api: { hazards: () => { throw new Error("old
   const steps = read([hazard({ options: [option(), option({ instanceKey: "lock:1", instanceLabel: "Lock 2" })] })]);
   assert.equal(steps.length, 2, "each part of a multi-part hazard is its own step");
   assert.match(steps[1].name, /Lock 2/);
+}
+
+{
+  const costs = [1, 2, 3].map((actions) => read([hazard({ options: [option({ actions })] })])[0].actionCost);
+  assert.deepEqual(costs, [1, 2, 3], "a step costs what Hazarder says one attempt takes");
 }
 
 // --- What isn't offered ---------------------------------------------------------------------------

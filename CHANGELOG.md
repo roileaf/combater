@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Disabling a hazard costs the right number of actions.** The turn planner's steps for disabling a PF2e Hazarder hazard were always planned as one action. They now take what the hazard says, and two when it doesn't say.
+
 ## [3.24.3]
 
 ### Fixed

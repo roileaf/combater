@@ -7,6 +7,13 @@ import { footprintPathDistanceFeet } from "../rules/token-geometry.js";
 const HAZARDER_ID = "pf2e-hazarder";
 export const HAZARD_DISABLE_SLUG = "disable-hazard";
 export const HAZARD_DISABLE_EXECUTABLE = "hazard-disable";
+// Disabling is a 2-action activity, like Disable a Device, unless the hazard says otherwise.
+const DEFAULT_ATTEMPT_ACTIONS = 2;
+
+function attemptCost(option) {
+  const cost = Number(option?.actions);
+  return Number.isInteger(cost) && cost >= 1 ? cost : DEFAULT_ATTEMPT_ACTIONS;
+}
 
 // Disable a Device (and Thievery) is hands-on; other disables (Religion to banish a haunt, Arcana
 // to unravel a rune) work from nearby.
@@ -129,7 +136,7 @@ export function readHazardDisableActions(actor, context, { api = hazarderApi(), 
         id: `${HAZARD_DISABLE_SLUG}:${hazard.tokenId}:${option.instanceKey}:${option.disableId}`,
         name: stepName(hazard, option),
         slug: HAZARD_DISABLE_SLUG,
-        actionCost: 1,
+        actionCost: attemptCost(option),
         actionType: "action",
         source: "generic",
         confidence: "high",
