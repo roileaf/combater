@@ -82,6 +82,15 @@ assert.equal(recallKnowledgeAttemptExpired({ blocked: false, time: 0 }, { now: 9
   // Attempts recorded before this change were blocked by the critical failure itself.
   assert.deepEqual(shown(stateOf({ [key]: { attempts: 1, blocked: true, lastOutcome: "criticalfailure" } })), { attempts: 1, blocked: false });
 
+  // Nor does a failure: the player rolls on, and only the GM's side knows it can't help.
+  const failed = after("failure");
+  const failedMatrix = recallKnowledgeDcMatrix({ flags: { "pf2e-combater": { recallKnowledgeAttempts: failed } } }, ogre);
+  assert.deepEqual([failedMatrix.allowed, failedMatrix.attempt, failedMatrix.standardDc, failedMatrix.failed, failedMatrix.misled], [true, 2, 22, true, false]);
+  for (const outcome of ["failure", "success", "criticalsuccess"]) assert.equal(recallKnowledgeEffectiveOutcome(stateOf(failed), outcome), "failure", `${outcome} after a failure`);
+  assert.equal(recallKnowledgeEffectiveOutcome(stateOf(failed), "criticalfailure"), "criticalfailure", "false information is still possible");
+  const twice = after("failure", "success");
+  assert.deepEqual([twice[key].attempts, twice[key].lastOutcome, twice[key].blocked], [2, "failure", true]);
+
   // Forgotten after enough time: no longer misled, and the attempt number still matches a success.
   const previousGame = globalThis.game;
   globalThis.game = { time: { worldTime: 0 }, settings: { get: (_scope, name) => (name === "recallKnowledgeForgetHours" ? 8 : undefined) } };
@@ -98,6 +107,7 @@ assert.equal(recallKnowledgeAttemptExpired({ blocked: false, time: 0 }, { now: 9
   const details = { actor: { name: "Ezren" }, target: { name: "Ogre" }, question: "weaknesses", rows: [], dieResult: 10 };
   assert.match(recallKnowledgeOutcomeContent({ ...details, matrix }), /rk-misled/);
   assert.doesNotMatch(recallKnowledgeOutcomeContent({ ...details, matrix: { ...matrix, misled: false } }), /rk-misled/);
+  assert.match(recallKnowledgeOutcomeContent({ ...details, matrix: failedMatrix }), /rk-misled[\s\S]*Failed before/);
 }
 
 // --- Players are told when a GM save teaches them something ----------------------------------------

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Players are no longer told that a Recall Knowledge check failed.** After a failure they can roll again as if nothing happened, and Auto-fill, Monster Hunter and PF2e HUD rolls don't give it away either. The GM's outcome window says the character failed before: any result counts as a failure, except a critical failure, which lets the GM give false information. With automatic results on, the GM gets a notice instead. "Reset RK attempts" in the creature's Intel window still lets a character start over.
+
 ## [3.24.0]
 
 ### Added

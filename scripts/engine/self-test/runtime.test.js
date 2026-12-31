@@ -19764,8 +19764,8 @@ assert.ok(rangerStrikeWithoutPrey.reasons.includes("Ranger attacks want Hunt Pre
   assert.ok(withMonsterHunter.reasons.some((reason) => reason.startsWith("Monster Hunter")), "says why");
   const preyTarget = withMonsterHunter.suggestedTarget ?? rangerClassTacticContext.targets?.[0];
   const blockedAttempts = nextRecallKnowledgeAttempts({}, preyTarget, { outcome: "failure" });
-  const blocked = scoreCandidate({ ...rangerClassTacticContext, actor: monsterHunterActor(blockedAttempts) }, huntPreyCandidate);
-  assert.equal(blocked.score, rangerHuntPrey.score, "a failed Recall Knowledge on the prey: nothing extra");
+  const blocked = scoreCandidate({ ...rangerClassTacticContext, isGM: true, actor: monsterHunterActor(blockedAttempts) }, huntPreyCandidate);
+  assert.equal(blocked.score, scoreCandidate({ ...rangerClassTacticContext, isGM: true }, huntPreyCandidate).score, "a failed Recall Knowledge on the prey: nothing extra");
 }
 
 const huntedPreyTarget = {

@@ -250,7 +250,7 @@ export async function resetRecallKnowledgeAttemptsForTarget(target, { actors = n
       title: t("Intel.ResetAttemptsTitle", "Reset Recall Knowledge Attempts"),
       content: t(
         "Intel.ResetAttemptsConfirm",
-        "Reset all Recall Knowledge attempts against {target}? This restores first-attempt DCs and removes failure blocks.",
+        "Reset all Recall Knowledge attempts against {target}? This restores first-attempt DCs and clears earlier failures.",
         { target: target?.name ?? "NPC" },
       ),
       choices: [{ id: "reset", label: t("Intel.ResetAttempts", "Reset RK attempts") }],
@@ -566,6 +566,7 @@ export function recallKnowledgeOutcomeView({ actor, target, question, bonusQuest
     bonusQuestion: bonusLabel ? t("RecallKnowledge.BonusChip", "Critical: + {question}", { question: bonusLabel }) : "",
     attempt: matrix?.attempt ?? 1,
     misled: matrix?.misled === true,
+    failed: matrix?.failed === true,
     dieResult,
     dcs: [
       Number.isFinite(matrix?.standardDc) ? { label: standardSkills.join(", ") || t("RecallKnowledge.Standard", "Standard"), dc: matrix.standardDc, note: t("RecallKnowledge.StandardNote", "standard") } : null,
@@ -627,6 +628,8 @@ export function recallKnowledgeOutcomeContent(details) {
     </div>
     ${view.misled ? `<p class="rk-misled"><i class="fa-solid fa-mask" aria-hidden="true"></i>
       <span>${escapeHtml(t("RecallKnowledge.MisledGM", "Critically failed before and doesn't know it. Another critical failure lets you give more false information; any other result counts as a failure."))}</span></p>` : ""}
+    ${view.failed ? `<p class="rk-misled"><i class="fa-solid fa-ban" aria-hidden="true"></i>
+      <span>${escapeHtml(t("RecallKnowledge.FailedGM", "Failed before, so there is nothing more to learn. A critical failure lets you give false information; any other result counts as a failure. To let this character start over, use Reset RK attempts in the creature's Intel window."))}</span></p>` : ""}
     ${view.dcs.length ? `<div class="rk-dc-cards">${dcCards}</div>` : ""}
     ${view.checks.length ? `<div class="rk-section-title"><span>${escapeHtml(t("RecallKnowledge.ApplicableChecks", "Applicable checks"))}</span>
       <em>${escapeHtml(t("RecallKnowledge.PickHint", "Click the DC that applies"))}</em></div>
@@ -822,7 +825,8 @@ export async function adjudicateRecallKnowledgeRequest(payload = {}, {
   const target = await documentFromUuid(payload.targetActorUuid);
   if (!actor || !target) return { completed: false, reason: "Recall Knowledge actor or target is unavailable." };
   const rolled = normalizeRecallKnowledgeOutcome(payload.outcome) ?? await resolveOutcome(payload);
-  const outcome = recallKnowledgeEffectiveOutcome(recallKnowledgeAttemptState(actor, target), rolled);
+  const before = recallKnowledgeAttemptState(actor, target);
+  const outcome = recallKnowledgeEffectiveOutcome(before, rolled);
   if (!outcome) return { completed: false, reason: "Recall Knowledge outcome was not adjudicated." };
   const message = payload.messageId ? globalThis.game?.messages?.get?.(payload.messageId) : null;
   const dubiousKnowledge = rolled === "failure"
@@ -838,11 +842,10 @@ export async function adjudicateRecallKnowledgeRequest(payload = {}, {
   if (outcome === "failure") {
     // Settled without the GM's window, which would have said so.
     if (payload.auto === true && rolled !== outcome) {
-      globalThis.ui?.notifications?.info?.(t(
-        "RecallKnowledge.MisledAuto",
-        "{actor} critically failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.",
-        { actor: actor.name ?? "", target: target.name ?? "", outcome: DEGREE_LABELS[rolled] },
-      ));
+      const who = { actor: actor.name ?? "", target: target.name ?? "", outcome: DEGREE_LABELS[rolled] };
+      globalThis.ui?.notifications?.info?.(before.misled
+        ? t("RecallKnowledge.MisledAuto", "{actor} critically failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.", who)
+        : t("RecallKnowledge.FailedAuto", "{actor} failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.", who));
     }
     if (dubiousKnowledge) {
       globalThis.ui?.notifications?.warn?.(t(

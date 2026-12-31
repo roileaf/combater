@@ -140,9 +140,10 @@ assert.equal(knowledgeTargetFromTargets(new Set([targetToken(pc)])), null, "a PC
     isGM: false,
     hasActiveGM: true,
     fromUuid: async () => target,
-    promptQuestion: async () => assert.fail("a blocked attempt is not adjudicated"),
+    promptQuestion: async () => ({ id: "weaknesses" }),
+    requestGm: async () => ({ completed: true, revealed: 0 }),
   });
-  assert.equal(blocked.reason, "blocked", "a failed Recall Knowledge still blocks further attempts");
+  assert.equal(blocked.completed, true, "a failed Recall Knowledge isn't given away: the GM rules on the next roll too");
 
   const unstamped = await handlePf2eHudRecallKnowledge(hudRk(), { userId: "player1" });
   assert.equal(unstamped, null, "a roll without a target (PF2e HUD's untargeted card) is left alone");

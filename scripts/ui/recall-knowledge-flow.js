@@ -11,27 +11,17 @@ function notify(level, text) {
   globalThis.ui?.notifications?.[level]?.(text);
 }
 
-export function recallKnowledgeBlockedText() {
-  return t(
-    "RecallKnowledge.Blocked",
-    "A failed Recall Knowledge check prevents further attempts against this creature.",
-  );
-}
-
 function gmUnavailableText() {
   return t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM.");
 }
 
 // Asks and rolls. Returns the roll's result (which may have failed) with the payload the GM rules on,
-// or null when nothing was rolled: blocked, no GM, or the question was closed.
+// or null when nothing was rolled: no GM, or the question was closed. An earlier failure doesn't stop the
+// roll, as that would give the secret result away: the GM is told instead.
 // `monsterHunter`: the check is Monster Hunter's, made as part of Hunt Prey on this prey.
 export async function startRecallKnowledge({ actor, token, targetName = "", beforeRoll = null, monsterHunter = false } = {}) {
   const targetActor = token?.actor ?? token?.document?.actor ?? null;
   const attemptState = recallKnowledgeAttemptState(actor, targetActor);
-  if (attemptState.blocked) {
-    notify("warn", recallKnowledgeBlockedText());
-    return null;
-  }
   if (globalThis.game?.user?.isGM !== true && !globalThis.game?.users?.activeGM) {
     notify("warn", gmUnavailableText());
     return null;

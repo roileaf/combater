@@ -99,7 +99,7 @@ function normalizeAttemptEntry(value) {
   const lastOutcome = normalizedOutcome(data.lastOutcome);
   return {
     attempts: Math.max(0, Math.floor(Number(data.attempts) || 0)),
-    // A critical failure doesn't block: that would tell the player their information was false.
+    // Failed: nothing more to learn. Apart from `misled`, which gets its own words for the GM.
     blocked: data.blocked === true && lastOutcome !== "criticalfailure",
     lastOutcome,
     lastSkill: String(data.lastSkill ?? "").trim(),
@@ -143,11 +143,12 @@ function isMisled(entry) {
   return entry?.lastOutcome === "criticalfailure" && !longEnoughAgo(entry);
 }
 
-// What a result counts as. For a misled character only another critical failure keeps its result
-// (more false information); anything else is a failure.
+// What a result counts as. After a failure or a critical failure only another critical failure keeps
+// its result (false information); anything else is a failure. The player may always roll: refusing
+// would tell them how the last secret check went.
 export function recallKnowledgeEffectiveOutcome(state, outcome) {
   const result = normalizedOutcome(outcome);
-  return state?.misled && result && result !== "criticalfailure" ? "failure" : result;
+  return (state?.misled || state?.blocked) && result && result !== "criticalfailure" ? "failure" : result;
 }
 
 function unexpired(entry) {
@@ -195,7 +196,7 @@ export function recallKnowledgeAttemptState(actor, target) {
     lastSkill: "",
     lastQuestion: "",
   };
-  // For the GM's side only: nothing a player sees may depend on it.
+  // `misled` and `blocked` (failed) are for the GM's side only: nothing a player sees may depend on them.
   return { ...entry, misled: isMisled(entry) };
 }
 
@@ -205,7 +206,7 @@ export function nextRecallKnowledgeAttempts(value, target, { outcome, skill = ""
   const legacyKey = recallKnowledgeLegacyTargetKey(target);
   const previous = unexpired(storedAttemptEntry(attempts, value, target))
     ?? { attempts: 0, blocked: false };
-  const result = recallKnowledgeEffectiveOutcome({ misled: isMisled(previous) }, outcome);
+  const result = recallKnowledgeEffectiveOutcome({ misled: isMisled(previous), blocked: previous.blocked }, outcome);
   if (!key || !result) return attempts;
   const blocked = previous.blocked === true || result === "failure";
   const time = worldTime();
@@ -307,11 +308,10 @@ export function recallKnowledgeDcMatrix(actor, target) {
   const targetActor = actorDocument(target);
   const identification = targetActor?.identificationDCs ?? null;
   const state = recallKnowledgeAttemptState(actor, targetActor);
-  if (!identification || state.blocked) {
+  if (!identification) {
     return {
       allowed: false,
-      blocked: state.blocked,
-      reason: state.blocked ? "A failed Recall Knowledge check prevents further attempts." : "No creature identification DC is available.",
+      reason: "No creature identification DC is available.",
       attempt: state.attempts + 1,
       skills: [],
       standardDc: null,
@@ -329,12 +329,12 @@ export function recallKnowledgeDcMatrix(actor, target) {
     ?? (index === 0 ? numeric(identification.lore?.[1]?.dc) : null);
   return {
     allowed: [standardDc, broadLoreDc, specificLoreDc].some((dc) => dc !== null),
-    blocked: false,
     reason: [standardDc, broadLoreDc, specificLoreDc].some((dc) => dc !== null)
       ? ""
       : "No further Recall Knowledge DC is listed.",
     attempt: index + 1,
     misled: state.misled,
+    failed: state.blocked,
     skills: Array.isArray(identification.skills) ? [...identification.skills] : [],
     standardDc,
     broadLoreDc,
@@ -348,11 +348,10 @@ export function recallKnowledgeDcOptions(actor, target, skill) {
   const state = recallKnowledgeAttemptState(actor, targetActor);
   const slug = String(skill?.slug ?? skill ?? "").trim().toLowerCase();
   const kind = String(skill?.kind ?? (STANDARD_SKILLS.includes(slug) ? "standard" : "lore"));
-  if (!identification || state.blocked) {
+  if (!identification) {
     return {
       allowed: false,
-      blocked: state.blocked,
-      reason: state.blocked ? "A failed Recall Knowledge check prevents further attempts." : "No creature identification DC is available.",
+      reason: "No creature identification DC is available.",
       attempt: state.attempts + 1,
       choices: [],
     };
@@ -374,7 +373,6 @@ export function recallKnowledgeDcOptions(actor, target, skill) {
     : standard ? [{ id: applicable ? "standard" : "gm-discretion", label: applicable ? "Applicable skill" : "Allow by GM discretion", dc: standard }] : [];
   return {
     allowed: choices.length > 0,
-    blocked: false,
     reason: choices.length ? "" : "No further Recall Knowledge DC is listed.",
     attempt: index + 1,
     applicable,

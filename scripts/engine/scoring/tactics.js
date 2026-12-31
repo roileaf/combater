@@ -311,10 +311,11 @@ const RECALL_CATEGORIES = ["saves", "weaknesses", "resistances", "immunities", "
 
 function recallKnowledgeTactic(acc, { context, target }) {
   if (!target) return;
-  // A failed attempt blocks further Recall Knowledge on this creature; each success already spent
-  // leaves less to learn (and the DC climbs), so repeats are worth less every time.
+  // After a failure there is nothing more to learn, but only the GM's plans may know: a player's would
+  // give the secret result away. Each attempt already spent leaves less to learn (and the DC climbs),
+  // so repeats are worth less every time.
   const state = recallKnowledgeAttemptState(contextActorDocument(context, { allowActorFallback: true }), target);
-  if (state.blocked) {
+  if (state.blocked && context?.isGM === true) {
     acc.score = HARD_BLOCK_SCORE;
     acc.reasons.push(t("ScoreReason.RecallKnowledgeBlocked", "Recall Knowledge on {target} already failed.", { target: target.name }));
     return;

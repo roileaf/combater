@@ -9,7 +9,6 @@ const HERO = "Actor.hero";
 const OGRE_TOKEN = "Scene.s.Token.ogre";
 const OGRE_ACTOR = `${OGRE_TOKEN}.Actor.ogre`;
 const HERO_SYNTHETIC = "Scene.s.Token.hero.Actor.hero";
-const BLOCKED = "A failed Recall Knowledge check prevents further attempts against this creature.";
 const NO_GM = "Recall Knowledge requires an active GM.";
 const WAITING = "Roll sent. Waiting for the GM to adjudicate Recall Knowledge.";
 
@@ -100,11 +99,11 @@ try {
     assert.equal(saved[0].execution.status, "done");
     assert.deepEqual(log.notices, [["info", WAITING], ["info", "GM added 2 Recall Knowledge fact(s) to Intel."]]);
   }
-  for (const [name, options, notice] of [["without a GM", { activeGM: false }, NO_GM], ["after a failed check", { attempts: { attempts: 1, blocked: true } }, BLOCKED]]) {
-    const { log, hero, ogre } = setup(options);
+  {
+    const { log, hero, ogre } = setup({ activeGM: false });
     globalThis.game.user.targets = new Set([{ id: "ogre", actor: ogre }]);
     await resolvePanelRecallKnowledge({ _context: { actor: { document: hero } }, _contextForDraftStep: () => null }, { instanceId: "s1", targetTokenIds: ["ogre"], targetSelection: "manual" }, {});
-    assert.deepEqual([log.notices, log.dialogs.length], [[["warn", notice]], 0], `the panel asks nothing ${name}`);
+    assert.deepEqual([log.notices, log.dialogs.length], [[["warn", NO_GM]], 0], "the panel asks nothing without a GM");
   }
 
   // recallOffer
@@ -118,7 +117,17 @@ try {
     assert.equal(api.recallOffer("Compendium.x.y.Actor.z.Item.i", OGRE_TOKEN), null, "a document that can't be read now");
     assert.deepEqual([log.notices, log.dialogs, log.writes, log.hooks], [[], [], [], []], "no side effects");
   }
-  assert.deepEqual(setup({ attempts: { attempts: 1, blocked: true } }).api.recallOffer(HERO, OGRE_TOKEN), { blocked: true, attempts: 1, hint: BLOCKED });
+  // A failure is the GM's to tell: the offer, the question and the notices are those after a success.
+  {
+    const after = async (attempts) => {
+      const { api, log } = setup({ attempts });
+      const offer = api.recallOffer(HERO, OGRE_TOKEN);
+      return { offer, rolled: await api.recall(HERO, OGRE_TOKEN), notices: log.notices, asked: log.dialogs.map(({ content }) => content), requests: log.requests };
+    };
+    const failed = await after({ attempts: 1, blocked: true, lastOutcome: "failure" });
+    assert.deepEqual(failed, await after({ attempts: 1, blocked: false, lastOutcome: "success" }));
+    assert.deepEqual([failed.offer, failed.rolled], [{ blocked: false, attempts: 1, hint: "" }, true]);
+  }
   // Combater disabled for players keeps Intel and Recall Knowledge: some tables use it only for that.
   assert.deepEqual(setup({ settings: { [SETTINGS.disableForPlayers]: true } }).api.recallOffer(HERO, OGRE_TOKEN), { blocked: false, attempts: 0, hint: "" });
   assert.equal(setup({ isGM: true, owner: false }).api.recallOffer("Compendium.x.y.Actor.z", OGRE_TOKEN), null, "a compendium index entry is no actor");
@@ -164,7 +173,6 @@ try {
   // Nothing rolled: false
   for (const [why, options, notice] of [
     ["the question was closed", { answer: "cancel" }, []],
-    ["blocked", { attempts: { attempts: 1, blocked: true } }, [["warn", BLOCKED]]],
     ["no GM", { activeGM: false }, [["warn", NO_GM]]],
   ]) {
     const { api, log } = setup(options);

@@ -242,7 +242,7 @@ assert.equal(recallKnowledgeDcOptions(actor, target, "religion").choices[0].dc, 
 
 await recordRecallKnowledgeAttempt(actor, target, { outcome: "failure", skill: "religion" });
 assert.equal(recallKnowledgeAttemptState(actor, target).blocked, true);
-assert.equal(recallKnowledgeDcOptions(actor, target, "religion").allowed, false);
+assert.equal(recallKnowledgeDcOptions(actor, target, "religion").allowed, true, "a failure doesn't refuse the next roll");
 
 const unchanged = nextRecallKnowledgeAttempts(storedAttempts, target, { outcome: "not-a-result" });
 assert.deepEqual(unchanged, storedAttempts, "invalid outcomes must not alter attempt state");

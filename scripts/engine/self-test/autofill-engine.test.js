@@ -69,7 +69,7 @@ assert.ok(tacticPersonalityPlanAdjustment(melee, pistolPlan, null, [pistol, { ..
 assert.equal(tacticPersonalityPlanAdjustment(melee, pistolPlan, null, [pistol, { ...rapier, role: "damage", available: false }]).scoreDelta, 0,
   "shooting when melee is out of reach isn't penalised again at plan level");
 
-// 5. Recall Knowledge loses value with each attempt and is blocked after a failure.
+// 5. Recall Knowledge loses value with each attempt. Only the GM's plans know it failed.
 const ogre = fighterContext.targets[0];
 const rkAction = { id: "recall-knowledge", slug: "recall-knowledge", name: "Recall Knowledge", source: "generic", actionCost: 1, role: "setup" };
 function rkContext(attempts) {
@@ -78,9 +78,15 @@ function rkContext(attempts) {
 }
 const freshRk = scoreCandidate(rkContext({}), rkAction).score;
 const afterSuccess = scoreCandidate(rkContext(nextRecallKnowledgeAttempts({}, ogre, { outcome: "success" })), rkAction).score;
-const afterFailure = scoreCandidate(rkContext(nextRecallKnowledgeAttempts({}, ogre, { outcome: "failure" })), rkAction).score;
+const failedRk = rkContext(nextRecallKnowledgeAttempts({}, ogre, { outcome: "failure" }));
+const afterFailure = scoreCandidate({ ...failedRk, isGM: true }, rkAction).score;
 assert.ok(afterSuccess < freshRk, `a repeat Recall Knowledge is worth less (${afterSuccess} vs ${freshRk})`);
-assert.ok(afterFailure < 0, `Recall Knowledge after a failure is blocked (${afterFailure})`);
+assert.ok(afterFailure < 0, `Recall Knowledge after a failure is blocked for the GM (${afterFailure})`);
+assert.deepEqual(
+  (({ score, reasons }) => ({ score, reasons }))(scoreCandidate(failedRk, rkAction)),
+  (({ score, reasons }) => ({ score, reasons }))(scoreCandidate(rkContext(nextRecallKnowledgeAttempts({}, ogre, { outcome: "success" })), rkAction)),
+  "a player's plan can't tell a failure from a success",
+);
 
 // 7. Stride -> Strike picks the hardest-hitting weapon and the cheapest target, not list order.
 const approachContext = {

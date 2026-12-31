@@ -9,7 +9,6 @@ import { chooseRecovery } from "../assisted-recovery.js";
 import { requestRetchDc, requestRetchResult } from "../../socket.js";
 import { clearActionPreview } from "../action/preview.js";
 import { awaitRecallKnowledgeRuling, startRecallKnowledge } from "../recall-knowledge-flow.js";
-import { recallKnowledgeAttemptState } from "../../rules/recall-knowledge.js";
 import { hasMonsterHunter } from "../../rules/monster-hunter.js";
 import { isSustainAction, sustainedSpellDraftFields } from "./view-model.js";
 import { t } from "../../i18n.js";
@@ -186,7 +185,6 @@ export async function offerMonsterHunterRecall(panel, step, action) {
   const target = resolveTarget(step, action, {});
   const token = target?.token;
   if (!token) return;
-  if (recallKnowledgeAttemptState(actor, token.actor ?? token.document?.actor ?? null).blocked) return;
   globalThis.ui?.notifications?.info?.(t(
     "MonsterHunter.Offer",
     "Monster Hunter: Recall Knowledge about {target} as part of Hunt Prey.",

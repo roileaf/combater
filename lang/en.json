@@ -344,14 +344,14 @@
       },
       "RecallKnowledgeAuto": {
         "Name": "Resolve Recall Knowledge without the GM",
-        "Hint": "When a roll is settled by an allowed check, skip the GM's outcome and Intel windows: a success reveals everything in the asked question's categories (and the creature's identity), a failure blocks further attempts. Critical failures, and rolls no allowed check applies to, still go to the GM.",
+        "Hint": "When a roll is settled by an allowed check, skip the GM's outcome and Intel windows: a success reveals everything in the asked question's categories (and the creature's identity), after a failure, further attempts reveal nothing. Critical failures, and rolls no allowed check applies to, still go to the GM.",
         "Off": "Off: the GM decides every roll",
         "Standard": "The creature's listed skills, standard DC",
         "Broad": "Listed skills, plus any Lore at the broad Lore DC"
       },
       "RecallKnowledgeForgetHours": {
         "Name": "Forget failed Recall Knowledge after (in-game hours)",
-        "Hint": "A failed Recall Knowledge check stops blocking that character once this many hours of world time have passed, and their next attempt starts from the first-attempt DC. 0 keeps failures until the GM resets them from the creature's Intel window. Failures recorded before this setting existed have no time and need a manual reset."
+        "Hint": "After a failed Recall Knowledge check, a character's further attempts reveal nothing. Once this many hours of world time have passed, their next attempt counts again and starts from the first-attempt DC. 0 keeps failures until the GM resets them from the creature's Intel window. Failures recorded before this setting existed have no time and need a manual reset."
       },
       "UnmystifyOnIdentity": {
         "Name": "Un-mystify tokens when Identity is revealed",
@@ -1890,7 +1890,7 @@
       "ResetAttempts": "Reset RK attempts",
       "ResetAttemptsTooltip": "Reset every actor's Recall Knowledge attempt progression against this NPC.",
       "ResetAttemptsTitle": "Reset Recall Knowledge Attempts",
-      "ResetAttemptsConfirm": "Reset all Recall Knowledge attempts against {target}? This restores first-attempt DCs and removes failure blocks.",
+      "ResetAttemptsConfirm": "Reset all Recall Knowledge attempts against {target}? This restores first-attempt DCs and clears earlier failures.",
       "AttemptsReset": "Reset Recall Knowledge attempts against {target} for {count} actor(s).",
       "NoAttemptsToReset": "No tracked Recall Knowledge attempts against {target}.",
       "ResetAttemptsFailed": "Could not reset Recall Knowledge attempts.",
@@ -2160,7 +2160,6 @@
     },
     "RecallKnowledge": {
       "TargetRequired": "Choose a creature target before using Recall Knowledge.",
-      "Blocked": "A failed Recall Knowledge check prevents further attempts against this creature.",
       "GMUnavailable": "Recall Knowledge requires an active GM.",
       "DocumentsUnavailable": "Recall Knowledge actor or target is unavailable.",
       "WaitingGM": "Roll sent. Waiting for the GM to adjudicate Recall Knowledge.",
@@ -2202,6 +2201,8 @@
       "DieUnavailable": "Recall Knowledge d20 result is unavailable.",
       "ManualUndo": "Recall Knowledge attempt state and revealed Intel must be undone manually by the GM.",
       "Resolved": "Recall Knowledge rolled; GM adjudication completed.",
+      "FailedGM": "Failed before, so there is nothing more to learn. A critical failure lets you give false information; any other result counts as a failure. To let this character start over, use Reset RK attempts in the creature's Intel window.",
+      "FailedAuto": "{actor} failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.",
       "MisledGM": "Critically failed before and doesn't know it. Another critical failure lets you give more false information; any other result counts as a failure.",
       "MisledAuto": "{actor} critically failed to Recall Knowledge about {target} before, so this {outcome} counts as a failure.",
       "AutoNothingNew": "Recall Knowledge ({outcome}): {actor} already knows that about {target}.",

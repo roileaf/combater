@@ -173,13 +173,6 @@ export async function handlePf2eHudRecallKnowledge(message, {
   if (!actor?.uuid || !target) return null;
 
   const attemptState = recallKnowledgeAttemptState(actor, target);
-  if (attemptState.blocked) {
-    notify("warn", t(
-      "RecallKnowledge.Blocked",
-      "A failed Recall Knowledge check prevents further attempts against this creature.",
-    ));
-    return { completed: false, reason: "blocked" };
-  }
   if (!isGM && !hasActiveGM) {
     notify("warn", t("RecallKnowledge.GMUnavailable", "Recall Knowledge requires an active GM."));
     return { completed: false, reason: "no-gm" };

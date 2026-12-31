@@ -9,7 +9,7 @@ import { gmPlayerPlanAccess, shownDraftPlan } from "../ui/panel/context-workflow
 import { canUndoPanelDraftClear } from "../ui/panel/draft-workflow.js";
 import { clearActionPreview } from "../ui/action/preview.js";
 import { combatantNameIsHidden, tokenIntelView } from "../ui/combat-tracker-intel.js";
-import { awaitRecallKnowledgeRuling, recallKnowledgeBlockedText, startRecallKnowledge } from "../ui/recall-knowledge-flow.js";
+import { awaitRecallKnowledgeRuling, startRecallKnowledge } from "../ui/recall-knowledge-flow.js";
 import { beginUntracked } from "../state/untracked-uses.js";
 import { adjustGuarderReaction, guarderReactionPool } from "../integrations/guarder.js";
 import { isNpcIntelTarget } from "../rules/intel-ledger.js";
@@ -217,12 +217,12 @@ function recallPair(actorUuid, tokenUuid) {
 }
 
 // Whether Combater would run Recall Knowledge for this pair, in or out of combat. Cheap: reads only
-// the actor's own record of attempts.
+// the actor's own record of attempts. Never blocked: a failed check is the GM's to tell.
 function recallOffer(actorUuid, tokenUuid) {
   const pair = recallPair(actorUuid, tokenUuid);
   if (!pair) return null;
-  const { attempts, blocked } = recallKnowledgeAttemptState(pair.actor, pair.token.actor);
-  return { blocked, attempts, hint: blocked ? recallKnowledgeBlockedText() : "" };
+  const { attempts } = recallKnowledgeAttemptState(pair.actor, pair.token.actor);
+  return { blocked: false, attempts, hint: "" };
 }
 
 function recallFailed(error) {
