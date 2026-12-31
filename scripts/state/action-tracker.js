@@ -10,7 +10,7 @@ import { canvasMovementEntries, recordedMovementIds } from "./canvas-movement.js
 import { canvasMovementFeet, dnd5eSpent } from "../systems/dnd5e/tracker.js";
 import { extraAttackCount } from "../systems/dnd5e/multiattack.js";
 import { dnd5eWithExtraActions } from "../systems/dnd5e/economy.js";
-import { isDnd5e } from "../system.js";
+import { isDnd5e, systemFlags } from "../system.js";
 import { preferredActorMovement, readConditions } from "../readers/actor-profile.js";
 
 const executionScopes = new Map();
@@ -182,13 +182,14 @@ export function trackedActionContext(context, { combat = globalThis.game?.combat
     const entry = message.flags?.[MODULE_ID]?.actionSpend;
     if (!entry || entry.turnKey !== snapshot.key || seenMessages.has(message.id)) continue;
     seenMessages.add(message.id);
-    if (coveredMessages.has(message.id) || (entry.executionId && allExecutionIds.includes(entry.executionId))) {
+    const id = entry.rerollOf ?? message.id;
+    if (coveredMessages.has(id) || (entry.executionId && allExecutionIds.includes(entry.executionId))) {
       // The attacks a planned step rolled are that step's.
       const step = entry.attack && entries.find((owner) => owner.executionId
-        && (owner.executionId === entry.executionId || owner.messageIds?.includes(message.id)));
+        && (owner.executionId === entry.executionId || owner.messageIds?.includes(id)));
       if (step && !step.noMap) countAttack(step, entry);
       const owner = entries.find((candidate) => candidate.executionId
-        && (candidate.executionId === entry.executionId || candidate.messageIds?.includes(message.id)));
+        && (candidate.executionId === entry.executionId || candidate.messageIds?.includes(id)));
       if (owner && !stepsSeen.has(owner.executionId)) {
         stepsSeen.add(owner.executionId);
         if (owner.cost > 0 || owner.includes) cover = coverFrom(owner.executionId, owner);
@@ -423,8 +424,23 @@ export async function setQuickenedAllowance(context, slugs) {
   }
 }
 
+// PF2e deletes a roll before it posts its reroll: what the roll spent goes over to the one that replaces it.
+function rerollSpend(message, dropped) {
+  const context = systemFlags(message)?.context;
+  if (!dropped || !(context?.isReroll || message.isReroll)) return null;
+  const same = message.speaker?.actor === dropped.actor && context?.type === dropped.type && context?.identifier === dropped.identifier;
+  return same ? dropped.spend : null;
+}
+
 export function registerActionTrackerHooks(refresh) {
   const hooks = globalThis.Hooks;
+  let dropped = null;
+  hooks.on("deleteChatMessage", (message, options, userId) => {
+    const spend = message.flags?.[MODULE_ID]?.actionSpend;
+    if (!spend || spend.phase !== "roll" || options?.deleteAll || userId !== globalThis.game?.user?.id) return;
+    const { type, identifier } = systemFlags(message)?.context ?? {};
+    dropped = { actor: message.speaker?.actor, type, identifier, spend: { ...spend, rerollOf: spend.rerollOf ?? message.id } };
+  });
   hooks.on("preUpdateCombat", (combat, changed, options = {}) => {
     if (!("turn" in changed || "round" in changed)) return;
     // Players may only change turn and round: any flag we add makes the server reject their End
@@ -444,7 +460,8 @@ export function registerActionTrackerHooks(refresh) {
   hooks.on("preCreateChatMessage", (message) => {
     // Marked, so the card stays uncounted once the use that posted it is over.
     if (isUntrackedMessage(message) && message.flags?.[MODULE_ID]?.untracked !== true) message.updateSource({ [`flags.${MODULE_ID}.untracked`]: true });
-    const entry = chatActionEntry(message);
+    const entry = chatActionEntry(message) ?? rerollSpend(message, dropped);
+    if (entry === dropped?.spend) dropped = null;
     if (entry) message.updateSource({ [`flags.${MODULE_ID}.actionSpend`]: entry });
     else if (message.flags?.[MODULE_ID]?.actionSpend) message.updateSource({ [`flags.${MODULE_ID}.actionSpend`]: null });
   });

@@ -56,6 +56,11 @@ function movesOfCheck(slug, context) {
 // attack trait (Trip, Grapple, Escape).
 const isAttackRoll = (type, options) => type.endsWith("attack-roll") || (type.endsWith("-check") && options.includes("attack"));
 
+// Roll options another module puts on a Strike it rolls as part of an activity (Flurry of Blows,
+// Bullet Split): the activity's card has paid for it, or it doesn't count toward the multiple attack penalty.
+const PAID_FOR = "combater:included";
+const NOT_AN_ATTACK = "combater:no-map";
+
 // The card of a spell or ability that is itself an attack: it counts as soon as it is used.
 const isAttackItem = (item) => Boolean(item?.isAttack || item?.system?.traits?.value?.includes?.("attack"));
 
@@ -89,7 +94,7 @@ export function readChatAction(message) {
   const includes = movement || isStrike ? null : includedUses(item);
   const phase = type.endsWith("-roll") || type.endsWith("-check") ? "roll" : "card";
   return {
-    cost,
+    cost: options.includes(PAID_FOR) ? 0 : cost,
     slug,
     label: item?.name ?? heading.label ?? slug,
     origin: flags.origin?.uuid ?? (context.type === "self-effect" ? context.item : null),
@@ -97,7 +102,8 @@ export function readChatAction(message) {
     spell: item?.type === "spell" || Boolean(flags.casting),
     movement,
     ...(cost === 1 && isStanceImpulse(item) ? { stanceImpulse: true } : {}),
-    ...((phase === "roll" ? isAttackRoll(type, options) : isAttackItem(item)) ? { attack: true } : {}),
+    ...((phase === "roll" ? isAttackRoll(type, options) && !options.includes(NOT_AN_ATTACK) : isAttackItem(item)) ? { attack: true } : {}),
+    ...(options.includes(NOT_AN_ATTACK) ? { noMap: true } : {}),
     ...(includedMoves ? { includedMoves } : {}),
     ...(includes && phase === "card" ? { includes } : {}),
   };

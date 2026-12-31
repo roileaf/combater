@@ -89,6 +89,15 @@ assert.equal(actionBudget(trackedActionContext({ ...context, actionsSpent: { mov
   assert.equal(spent([slam, roll("demoralize"), strike]), 4, "another action in between ends what was left");
   assert.equal(spent([strike, slam]), 3, "a Strike before it isn't part of it");
   assert.equal(trackedActionContext(context, { combat, messages: [slam, strike] }).actionTracker.entries.filter((entry) => entry.slug === "strike").length, 1, "the Strike inside still counts as an attack");
+  // Strikes another module rolls for an activity say so themselves: Duo Dragon Kick's text names no Strike to include.
+  const kick = feat("Duo Dragon Kick", "duo-dragon-kick", 2, "<p>You both Leap in the same direction.</p>");
+  const part = (...options) => post({ pf2e: { origin: { uuid: "x.strike" }, context: { type: "attack-roll", options: ["action:strike", ...options] } } });
+  const attacksOf = (messages) => trackedActionContext(context, { combat, messages }).actionTracker.entries.reduce((sum, entry) => sum + (entry.attacks ?? 0), 0);
+  assert.equal(spent([kick, part()]), 3, "a Strike of its own");
+  assert.equal(spent([kick, part("combater:included")]), 2, "one the activity has paid for");
+  assert.equal(attacksOf([kick, part("combater:included"), part("combater:included")]), 2);
+  assert.equal(attacksOf([part("combater:included"), part("combater:included", "combater:no-map")]), 1, "Bullet Split is one attack");
+  assert.equal(part("combater:no-map").flags["pf2e-combater"].actionSpend.noMap, true);
   const visit = feat("Doctor's Visitation", "doctors-visitation", 1, visitationItem.system.description.value);
   assert.equal(spent([visit, roll("battle-medicine")], 1), 1, "the Stride and the Battle Medicine are Doctor's Visitation");
   const aid = post({ cost: "D", pf2e: { origin: { uuid: "x.aid" }, context: { type: "skill-check", options: ["action:administer-first-aid"] } } });
@@ -241,6 +250,28 @@ try {
   actor.isOwner = false;
   assert.equal(actionTrackerView(trackedActionContext(context)).editable, false);
   globalThis.game.user = { id: "gm", isGM: true };
+  // PF2e deletes a rolled Strike and posts its reroll: still one Strike.
+  {
+    const strikeRoll = (id, context = {}) => {
+      const made = message(id, "", { flags: { pf2e: { context: { type: "attack-roll", identifier: "sword.x.melee", options: ["action:strike"], ...context } } } });
+      made.updateSource = (changes) => { for (const [key, value] of Object.entries(changes)) assignPath(made, key, value); };
+      callbacks.get("preCreateChatMessage")[0](made);
+      return made;
+    };
+    const drop = (made, options = {}, user = "gm") => callbacks.get("deleteChatMessage")[0](made, options, user);
+    const count = (made) => { const { entries, actionsSpent } = (({ actionTracker, actionsSpent }) => ({ entries: actionTracker.entries, actionsSpent }))(trackedActionContext({ ...context, actor: { document: { ...actor, flags: {} }, profile: {} } }, { combat, messages: [made] })); return [actionsSpent.total, entries.filter(({ slug }) => slug === "strike").length]; };
+    const first = strikeRoll("first-roll");
+    assert.deepEqual(count(first), [1, 1]);
+    drop(first);
+    const again = strikeRoll("reroll", { isReroll: true });
+    assert.deepEqual(count(again), [1, 1], "the reroll is the same Strike");
+    assert.equal(again.flags["pf2e-combater"].actionSpend.rerollOf, "first-roll");
+    assert.equal(strikeRoll("reroll-2", { isReroll: true }).flags["pf2e-combater"], undefined, "carried over once");
+    drop(first);
+    assert.equal(strikeRoll("other", { isReroll: true, identifier: "bow.x.ranged" }).flags["pf2e-combater"], undefined, "another weapon's");
+    drop(first, { deleteAll: true });
+    drop(first, {}, "someone-else");
+  }
   const changed = { round: 2, turn: 0 };
   callbacks.get("preUpdateCombat")[0](combat, changed);
   combat.round = 2;

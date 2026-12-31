@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Strikes that are part of an activity count right.** A module or macro that rolls an activity's Strikes itself, like PF2e Docker's card for Flurry of Blows and Bullet Split, can add roll options to them: `combater:included` for a Strike the activity has already paid for, and `combater:no-map` for one that doesn't count toward the multiple attack penalty.
+
+### Fixed
+
+- **A rerolled Strike keeps its action.** PF2e deletes a roll before it posts its reroll, so rerolling a Strike with a Hero Point gave its action back and took the attack off the multiple attack penalty. The reroll now counts as the same Strike.
+
 ## [3.24.5]
 
 ### Fixed
