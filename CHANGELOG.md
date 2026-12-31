@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Weapons with built-in ammo start the turn loaded.** With "Ammo is Built In" ticked on a weapon's sheet, the turn plan counted it as empty and added a Reload before the first shot. Later shots in the same turn still cost their Reload.
+
 ## [3.24.4]
 
 ### Fixed

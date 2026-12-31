@@ -405,13 +405,11 @@ export function actorStrikeOptions(actor, context = null, { includeUnready = fal
         range,
         reload,
         // PF2e ammunition tracking: a reload weapon with nothing loaded can't fire until Reloaded.
-        // A spent bolt can stay listed with quantity 0.
+        // A spent bolt can stay listed with quantity 0. Built-in ammunition is never listed, and always there.
         ...(strike.ammunition?.requiresReload === true && Array.isArray(strike.ammunition?.loaded)
-          && !strike.ammunition.loaded.some((round) => Number(round?.quantity ?? 1) > 0)
-          ? { startsUnloaded: true } : {}),
-        ...(strike.ammunition?.requiresReload === true && Array.isArray(strike.ammunition?.loaded)
-          && strike.ammunition.loaded.some((round) => Number(round?.quantity ?? 1) > 0)
-          ? { startsLoaded: true } : {}),
+          ? strike.item?.system?.ammo?.builtIn === true || strike.ammunition.loaded.some((round) => Number(round?.quantity ?? 1) > 0)
+            ? { startsLoaded: true } : { startsUnloaded: true }
+          : {}),
         detected: true,
         available: strikeAvailability.available,
         unavailableReason: strikeAvailability.reason,

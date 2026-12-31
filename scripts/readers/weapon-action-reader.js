@@ -297,7 +297,9 @@ function weaponReloadValue(weapon) {
 
 // As PF2e counts it: a loaded round is an attached ammo item with quantity left (a magazine, with
 // uses left). A spent bolt can stay attached at 0, and the crossbow is still empty.
+// "Ammo is Built In" on its sheet: nothing is ever attached, and it shoots all the same.
 function weaponHasLoadedAmmo(weapon) {
+  if (weapon?.system?.ammo?.builtIn === true) return true;
   const subitems = weapon?.subitems;
   if (typeof subitems?.some !== "function") return false;
   return subitems.some((item) => {

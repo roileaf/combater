@@ -13448,6 +13448,23 @@ for (const spent of [
   };
   assert.ok(readActionSources(emptyContext).some((action) => action.slug === "reload-pistol"), `a weapon holding only a spent ${spent.id} offers Reload`);
 }
+// Outrider (Discord): "Ammo is Built In" on a weapon's sheet. PF2e lists nothing loaded and nothing to load, and shoots
+// all the same: the weapon starts the turn loaded.
+{
+  const pistol = reloadContext.actor.document.itemTypes.weapon[0];
+  const withBuiltIn = (builtIn) => ({ ...pistol, system: { ...pistol.system, ammo: { builtIn, baseType: null, capacity: 1 } } });
+  const offersReload = (weapon) => readActionSources({ ...reloadContext, actor: { ...reloadContext.actor, document: {
+    ...reloadContext.actor.document, itemTypes: { ...reloadContext.actor.document.itemTypes, weapon: [weapon] },
+  } } }).some((action) => action.slug === "reload-pistol");
+  assert.equal(offersReload(withBuiltIn(true)), false, "a weapon with built-in ammo has nothing to load");
+  assert.equal(offersReload(withBuiltIn(false)), true, "any other empty weapon still offers Reload");
+  const strikeOf = (weapon) => actorStrikeOptions({ system: { actions: [{
+    type: "strike", slug: "pistol", label: "Pistol", ready: true, item: weapon, traits: [], variants: [],
+    ammunition: { compatible: [], selected: null, loaded: [], requiresReload: true, capacity: 1, remaining: 1 },
+  }] } })[0];
+  assert.deepEqual([strikeOf(withBuiltIn(true)).startsUnloaded, strikeOf(withBuiltIn(true)).startsLoaded], [undefined, true], "built-in ammo starts loaded");
+  assert.deepEqual([strikeOf(withBuiltIn(false)).startsUnloaded, strikeOf(withBuiltIn(false)).startsLoaded], [true, undefined], "an empty pistol starts empty");
+}
 
 // A reload-0 ammunition weapon (e.g. a bow) reloads as part of firing, so it should not add a
 // separate free Reload action to the action list.
